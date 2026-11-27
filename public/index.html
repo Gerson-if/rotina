@@ -312,9 +312,13 @@
             <button type="button" id="adm-sub-VACATION" data-title="Férias" onclick="admGo('APPROVALS','VACATION')" title="Férias" class="nav-sub"><span class="sub-ico"><i class="fa-solid fa-umbrella-beach"></i></span><span class="nav-label">Férias</span><span id="sub-count-VACATION" class="sub-badge"></span></button>
             </div>
           </div>
-          <button type="button" onclick="switchAdmSubTab('SYSTEM')" id="adm-subtab-SYSTEM" data-title="Sistema" title="Sistema" class="nav-item">
-            <span class="nav-ico"><i class="fa-solid fa-server"></i></span><span class="nav-label">Sistema</span>
+          <button type="button" onclick="admParentClick('SYSTEM', event)" id="adm-subtab-SYSTEM" aria-expanded="false" data-title="Sistema" title="Sistema" class="nav-item">
+            <span class="nav-ico"><i class="fa-solid fa-server"></i></span><span class="nav-label">Sistema</span><i class="fa-solid fa-chevron-right nav-chev"></i>
           </button>
+          <div id="sub-system" class="nav-sub-list"><div class="nav-sub-inner">
+            <button type="button" id="adm-sub-SYSGEN" data-title="Geral" onclick="admGo('SYSTEM','GENERAL')" title="Geral" class="nav-sub"><span class="sub-ico"><i class="fa-solid fa-gear"></i></span><span class="nav-label">Geral</span></button>
+            <button type="button" id="adm-sub-SYSMON" data-title="Monitoramento" onclick="admGo('SYSTEM','MONITOR')" title="Monitoramento" class="nav-sub"><span class="sub-ico"><i class="fa-solid fa-heart-pulse"></i></span><span class="nav-label">Monitoramento</span></button>
+          </div></div>
         </div>
         <div class="sb-sep"></div>
         <div class="sb-cap">Ações rápidas</div>
@@ -908,6 +912,7 @@
 
       <!-- SUB-TELA ADM 4: SISTEMA (BACKUP, RESTAURAÇÃO E ATUALIZAÇÃO) -->
       <div id="adm-section-system" class="space-y-6 hidden">
+      <div id="sys-pane-general" class="space-y-6">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
           <!-- Plano de fundo da tela de login -->
@@ -1005,6 +1010,26 @@
               </button>
             </div>
             <pre id="sys-log" class="hidden bg-slate-950 border border-slate-800 rounded-xl p-3 text-[11px] text-slate-300 font-mono whitespace-pre-wrap h-40 overflow-y-auto"></pre>
+          </div>
+        </div>
+      </div>
+
+        <!-- Monitoramento: acompanhar se o sistema está fazendo o que deveria (avançado) -->
+        <div id="sys-pane-monitor" class="hidden space-y-6">
+          <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-lg font-bold text-white flex items-center gap-2"><i class="fa-solid fa-heart-pulse text-emerald-400"></i> Monitoramento</h3>
+                <p class="text-xs text-slate-400">Acompanhe o que o sistema está fazendo sozinho e se está tudo certo. Atualiza a cada 15 segundos enquanto esta página está aberta.</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0"><span id="mon-updated" class="text-[10px] text-slate-500"></span>
+                <button type="button" onclick="monLoad(true)" title="Atualizar agora" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition"><i class="fa-solid fa-rotate"></i></button></div>
+            </div>
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2"><h4 class="text-xs font-black uppercase tracking-wider text-slate-400"><i class="fa-solid fa-shuffle text-sky-400 mr-1"></i>Redistribuição de pendências</h4>
+                <button type="button" onclick="switchAdmSubTab('REDIST')" class="text-[11px] font-bold text-sky-300 hover:text-white">Ajustar regras <i class="fa-solid fa-arrow-right ml-0.5"></i></button></div>
+              <div id="mon-redist" class="space-y-3"><div class="skeleton h-24"></div></div>
+            </div>
           </div>
         </div>
       </div>
@@ -2820,10 +2845,10 @@
     // ======================= SUBMENUS DA BARRA LATERAL (ADM) =======================
     // Verificação → Conjuntos · Atribuições únicas   |   Equipe & Aprovações → Equipe · Aprovações · Gerenciar usuários
     // Cada submenu abre e fecha por conta própria: abrir um NÃO fecha o outro; só fecha quando você clicar nele de novo.
-    const SUB_KEY = { BATCHES: 'batches', APPROVALS: 'users' };
+    const SUB_KEY = { BATCHES: 'batches', APPROVALS: 'users', SYSTEM: 'system' };
     const SUB_STORE = 'rotina.subopen';
-    state.subOpen = { batches: false, users: false };
-    try { const sv = JSON.parse(localStorage.getItem(SUB_STORE) || 'null'); if (sv) state.subOpen = { batches: !!sv.batches, users: !!sv.users }; } catch (_) { /* sem armazenamento: começa fechado */ }
+    state.subOpen = { batches: false, users: false, system: false };
+    try { const sv = JSON.parse(localStorage.getItem(SUB_STORE) || 'null'); if (sv) state.subOpen = { batches: !!sv.batches, users: !!sv.users, system: !!sv.system }; } catch (_) { /* sem armazenamento: começa fechado */ }
     const subSave = () => { try { localStorage.setItem(SUB_STORE, JSON.stringify(state.subOpen)); } catch (_) { /* vale só nesta visita */ } };
     // Item pai: a setinha só abre/fecha o submenu; o resto do botão, se a seção ainda não está aberta, vai para ela (e abre o submenu);
     // se a seção já está aberta, o clique alterna o submenu.
@@ -2839,19 +2864,22 @@
         const f = state.vf;
         if (f.mode !== sub) { f.mode = sub; f.page = 1; if (sub === 'SINGLE' && !['recent', 'late', 'name'].includes(f.sort)) f.sort = 'recent'; }
       } else if (tab === 'APPROVALS') { state.usersView = sub; state.usersViewInit = true; }
+      else if (tab === 'SYSTEM') state.sysView = sub;
       switchAdmSubTab(tab);   // desenha a seção já na subseção escolhida
     }
     function sbRenderSubs() {
       const g = (id) => document.getElementById(id); if (!g('sub-batches')) return;
       const tab = state.admSubTab;
-      const openB = !!state.subOpen.batches, openU = !!state.subOpen.users;   // independentes da seção ativa
+      const openB = !!state.subOpen.batches, openU = !!state.subOpen.users, openS = !!state.subOpen.system;   // independentes da seção ativa
       g('sub-batches').classList.toggle('open', openB);
       g('sub-users').classList.toggle('open', openU);
-      [['adm-subtab-BATCHES', openB], ['adm-subtab-APPROVALS', openU]].forEach(([id, o]) => { const b = g(id); if (b) { b.dataset.open = o ? 'true' : 'false'; b.setAttribute('aria-expanded', o ? 'true' : 'false'); } });
+      if (g('sub-system')) g('sub-system').classList.toggle('open', openS);
+      [['adm-subtab-BATCHES', openB], ['adm-subtab-APPROVALS', openU], ['adm-subtab-SYSTEM', openS]].forEach(([id, o]) => { const b = g(id); if (b) { b.dataset.open = o ? 'true' : 'false'; b.setAttribute('aria-expanded', o ? 'true' : 'false'); } });
       const mark = (id, on) => { const b = g(id); if (b) { b.dataset.active = on ? 'true' : 'false'; if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); } };
       const mode = state.vf.mode, view = state.usersView;
       mark('adm-sub-BATCH', mode !== 'SINGLE'); mark('adm-sub-SINGLE', mode === 'SINGLE');
-      mark('adm-sub-TEAM', view === 'TEAM'); mark('adm-sub-APPROVALS', view === 'APPROVALS'); mark('adm-sub-MANAGE', view === 'MANAGE'); mark('adm-sub-VACATION', view === 'VACATION');
+      mark('adm-sub-TEAM', view === 'TEAM'); mark('adm-sub-APPROVALS', view === 'APPROVALS'); mark('adm-sub-MANAGE', view === 'MANAGE'); mark('adm-sub-VACATION', view === 'VACATION'); mark('adm-sub-SYSGEN', state.sysView !== 'MONITOR'); mark('adm-sub-SYSMON', state.sysView === 'MONITOR');
+      if (state.currentUser && state.currentUser.role === 'ADM') { if (!state.pf.loadedAt && !state.pf.loading) pfLoad(false); pfBadge(); }   // contadores de Pendências já no login, sem precisar abrir a tela
       if (state.currentUser && state.currentUser.role === 'ADM' && !state.vac.loaded && !state.vac.loading) vacLoad(false);   // 1ª vez: traz as férias para o selo do menu
       // contadores
       // Só conta o que ainda tem verificação em aberto: conjunto 100% concluído e atribuição única concluída saem da conta
@@ -2870,6 +2898,7 @@
       // título da barra superior com a subseção
       const t = g('topbar-title');
       if (t && tab === 'BATCHES') t.textContent = 'Verificação · ' + (mode === 'SINGLE' ? 'Atribuições únicas' : 'Conjuntos');
+      else if (t && tab === 'SYSTEM') t.textContent = 'Sistema · ' + (state.sysView === 'MONITOR' ? 'Monitoramento' : 'Geral');
       else if (t && tab === 'APPROVALS') t.textContent = 'Equipe & Aprovações · ' + ({ TEAM: 'Equipe', APPROVALS: 'Aprovações', MANAGE: 'Gerenciar usuários', VACATION: 'Férias' }[view] || 'Equipe');
     }
 
@@ -2995,7 +3024,7 @@
       if (tab === 'OVERVIEW') renderAdmCharts();
       if (tab === 'BATCHES') renderAdmBatchesView();
       if (tab === 'DATABASE') renderDbTable();
-      if (tab === 'SYSTEM') loadSystemTab();
+      if (tab === 'SYSTEM') sysSetView(state.sysView);
       if (tab === 'PROCS') openModalManageActions();      // as 4 opções do grupo "Ações rápidas" agora são páginas, não modais
       if (tab === 'REDIST') openModalRedist();
       if (tab === 'PENDING') { renderAdmPending(); pdLoadCfg(); pfLoad(true); }
@@ -3205,6 +3234,32 @@
       showToast('Plano de fundo removido. A tela de login voltou ao padrão.', 'success');
       renderBrandingAdmin();
     }
+
+    state.sysView = 'GENERAL';
+    function sysSetView(v) {
+      state.sysView = v === 'MONITOR' ? 'MONITOR' : 'GENERAL';
+      byId('sys-pane-general').classList.toggle('hidden', state.sysView !== 'GENERAL');
+      byId('sys-pane-monitor').classList.toggle('hidden', state.sysView !== 'MONITOR');
+      sbRenderSubs();
+      if (state.sysView === 'MONITOR') monLoad(true); else loadSystemTab();
+    }
+    // Monitoramento: mesma leitura da Redistribuição (admin/redistribution), mostrada completa
+    let monData = null, monBusy = false;
+    async function monLoad(force) {
+      if (monBusy) return;
+      monBusy = true;
+      const r = await sysApi('GET', 'admin/redistribution');
+      monBusy = false;
+      if (!r.ok) { if (force) showToast((r.data && r.data.error) || 'Não foi possível carregar o monitoramento.', 'error'); return; }
+      monData = r.data; monData.at = Date.now();
+      redistRenderLive(monData, 'mon-redist', false);
+      byId('mon-updated').textContent = 'atualizado ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+    setInterval(() => {
+      const sec = byId('adm-section-system');
+      if (!sec || sec.classList.contains('hidden') || state.sysView !== 'MONITOR' || document.hidden || !state.currentUser || state.currentUser.role !== 'ADM') return;
+      monLoad(false);
+    }, 15000);
 
     async function loadSystemTab() {
       loadBrandingAdmin();
@@ -3705,17 +3760,26 @@
       if (state.admSubTab === 'PENDING') renderAdmPending();
     }
     // selo vermelho no menu: enviadas a técnicos que ainda não abriram o sistema (só as abertas e não iniciadas)
-    function pfBadge() {
-      const b = byId('badge-adm-follow'); if (!b) return;
-      const n = state.pf.data ? state.pf.data.items.filter(it => !it.finalizado && !it.emExecucao && !it.seenAt).length : 0;
-      b.textContent = n; b.classList.toggle('hidden', !n);
+function pfBadge() {
+      // menu lateral + abas: valem mesmo com a tela de Pendências fechada (os números vêm dos dados já carregados)
+      const items = state.pf.data ? state.pf.data.items : [];
+      const open = items.filter(it => !it.finalizado);
+      const unseen = open.filter(it => !it.emExecucao && !it.seenAt).length;
+      const b = byId('badge-adm-follow');
+      if (b) { b.textContent = unseen; b.classList.toggle('hidden', !unseen); }
+      const queue = state.tasks.filter(t => t.pendente && !t.finalizado).length;
+      const pill = (id, n, cls) => { const e = byId(id); if (!e) return; e.textContent = n || ''; e.className = n ? `ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-black ${cls}` : 'hidden'; };
+      pill('pd-tab-n-QUEUE', queue, 'bg-orange-500 text-slate-950');
+      pill('pd-tab-n-FOLLOW', unseen || open.length, unseen ? 'bg-rose-500 text-white' : 'bg-slate-700 text-slate-200');
+      const f = byId('pd-tab-FOLLOW'); if (f) f.title = unseen ? `${unseen} ainda não abriram o sistema` : (open.length ? `${open.length} com técnicos` : '');
     }
-    // o técnico abrir o sistema não muda nenhuma verificação (não dispara a atualização automática): confere de tempos em tempos
+        // o técnico abrir o sistema não muda nenhuma verificação (não dispara a atualização automática): confere de tempos em tempos
     setInterval(() => { if (state.currentUser && state.currentUser.role === 'ADM' && !document.hidden) { pfLoad(true); vacLoad(true); } }, 45000);
     function pfSet(k, v) { state.pf[k] = v; state.pf.page = 1; renderAdmPending(); }
     function pfSetDone(v) { state.pf.done = parseInt(v, 10) || 0; state.pf.page = 1; pfLoad(true); }
     function pfGo(p) { state.pf.page = Math.max(1, p || 1); renderAdmPending(); pdTop('pf-list'); }
     // ao trocar de página com a lista longa, volta ao topo dela (senão a pessoa fica olhando o rodapé da página anterior)
+    function pdNote(el) { const open = el.style.webkitLineClamp === 'unset'; el.style.webkitLineClamp = open ? '2' : 'unset'; el.style.display = open ? '-webkit-box' : 'block'; }
     function pdTop(id) { const el = byId(id); if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     function pfPer(n) { state.pf.per = Math.max(1, parseInt(n, 10) || 10); state.pf.page = 1; renderAdmPending(); }
     const pfAgoTxt = (sec) => { const m = Math.max(0, Math.round(sec / 60)); return m < 1 ? 'agora há pouco' : m < 60 ? `${m} min` : m < 2880 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}` : `${Math.floor(m / 1440)} dias`; };
@@ -3750,8 +3814,8 @@
         LATE: open.filter(x => x.i.late).length,
         DONE: all.length - open.length
       };
-      const card = (key, label, val, cls, hint) => `<button type="button" onclick="pfSet('filter','${key}')" class="text-left bg-slate-900 border ${f.filter === key ? 'border-brand-400 ring-2 ring-brand-500/40' : 'border-slate-800 hover:border-slate-600'} p-3.5 rounded-2xl transition">
-        <div class="text-[10px] font-black uppercase ${cls}">${label}</div><div class="text-2xl font-extrabold text-white mt-0.5">${val}</div><div class="text-[10px] text-slate-500 mt-0.5">${hint}</div></button>`;
+      const card = (key, label, val, cls, hint) => `<button type="button" onclick="pfSet('filter','${key}')" class="text-left bg-slate-900 border ${f.filter === key ? 'border-brand-400 ring-2 ring-brand-500/40' : 'border-slate-800 hover:border-slate-600'} px-3 py-2 rounded-xl transition">
+        <div class="text-[10px] font-black uppercase ${cls}">${label}</div><div class="text-xl font-extrabold text-white leading-tight">${val}</div><div class="text-[10px] text-slate-500 truncate">${hint}</div></button>`;
       byId('pf-kpis').innerHTML =
         card('OPEN', 'Com o técnico', cnt.OPEN, 'text-sky-400', 'ainda não concluídas')
         + card('UNSEEN', 'Técnico não viu', cnt.UNSEEN, 'text-rose-400', 'não abriu o sistema desde o envio')
@@ -3775,45 +3839,45 @@
       rows.sort((a, b) => f.filter === 'DONE' ? String(b.it.finishedAt || '').localeCompare(String(a.it.finishedAt || ''))
         : b.i.level - a.i.level || (rank[a.it.priority] ?? 2) - (rank[b.it.priority] ?? 2) || b.it.sentAgoSec - a.it.sentAgoSec);
 
-      byId('pd-tab-n-FOLLOW').textContent = cnt.UNSEEN ? `· ${cnt.UNSEEN} sem ver` : (cnt.OPEN ? `· ${cnt.OPEN}` : '');
       if (!rows.length) {
         list.innerHTML = `<div class="p-10 text-center text-slate-500 text-sm"><i class="fa-solid fa-circle-check text-3xl text-emerald-700 mb-2 block"></i>${all.length ? 'Nada neste filtro.' : 'Nenhuma pendência foi enviada a técnicos ainda.'}</div>`;
         pager.innerHTML = ''; return;
       }
       const pages = Math.max(1, Math.ceil(rows.length / f.per));
       if (f.page > pages) f.page = pages;
-      const viaTxt = { SISTEMA: ['fa-robot', 'Redistribuição automática', 'text-sky-300'], ADM: ['fa-user-shield', 'Designada pelo ADM', 'text-violet-300'], ADM_REATRIB: ['fa-shuffle', 'Reatribuída pelo ADM', 'text-violet-300'], TECNICO: ['fa-hand', 'Técnico assumiu', 'text-teal-300'] };
-      const lab = (x) => `<div class="text-[10px] font-black uppercase tracking-wider text-slate-500 mb-0.5">${x}</div>`;
+      const viaTxt = { SISTEMA: ['fa-robot', 'Redistribuída', 'text-sky-300'], ADM: ['fa-user-shield', 'Designada', 'text-violet-300'], ADM_REATRIB: ['fa-shuffle', 'Reatribuída', 'text-violet-300'], TECNICO: ['fa-hand', 'Assumiu', 'text-teal-300'] };
       const body = rows.slice((f.page - 1) * f.per, f.page * f.per).map(({ it, i }) => {
         const v = viaTxt[it.via] || viaTxt.SISTEMA, t = it.tech;
-        const presence = t.online ? '<span class="text-emerald-300"><i class="fa-solid fa-circle text-[7px] mr-1"></i>online agora</span>'
-          : t.seenAgo != null ? `<span class="text-slate-400">visto há ${pfAgoTxt(t.seenAgo)}</span>`
-          : t.lastLoginAt ? `<span class="text-slate-400">último login ${esc(fmtDT(t.lastLoginAt))}</span>` : '<span class="text-rose-300">nunca acessou</span>';
-        const st = it.finalizado ? '<span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded text-[10px] font-bold">CONCLUÍDA</span>'
-          : it.emExecucao ? '<span class="bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded text-[10px] font-bold">EM ATENDIMENTO</span>'
-          : !it.seenAt ? '<span class="bg-rose-500/20 text-rose-300 border border-rose-500/40 px-2 py-0.5 rounded text-[10px] font-bold">NÃO ABRIU O SISTEMA</span>'
-          : '<span class="bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded text-[10px] font-bold">VIU, NÃO INICIOU</span>';
+        const presence = t.online ? '<span class="text-emerald-300"><i class="fa-solid fa-circle text-[6px] mr-1 align-middle"></i>online</span>'
+          : t.seenAgo != null ? `<span>visto há ${pfAgoTxt(t.seenAgo)}</span>`
+          : t.lastLoginAt ? `<span>último login ${esc(fmtDT(t.lastLoginAt))}</span>` : '<span class="text-rose-300">nunca acessou</span>';
+        const chip = (cls, txt) => `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${cls}">${txt}</span>`;
+        const st = it.finalizado ? chip('bg-emerald-500/15 text-emerald-300 border-emerald-500/30', 'CONCLUÍDA')
+          : it.emExecucao ? chip('bg-indigo-500/15 text-indigo-300 border-indigo-500/30', 'EM ATENDIMENTO')
+          : !it.seenAt ? chip('bg-rose-500/20 text-rose-300 border-rose-500/40', 'NÃO ABRIU O SISTEMA')
+          : chip('bg-amber-500/15 text-amber-300 border-amber-500/30', 'VIU, NÃO INICIOU');
         const sub = it.finalizado ? `concluída ${esc(fmtDT(it.finishedAt))}`
           : it.emExecucao ? `iniciada ${esc(fmtDT(it.startedAt))}`
           : it.seenAt ? `abriu ${esc(fmtDT(it.seenAt))}` : `há ${pfAgoTxt(it.sentAgoSec)} sem abrir`;
         const bar = i.level === 3 ? 'border-rose-500 bg-rose-950/20' : i.level === 2 ? 'border-amber-500/60' : 'border-transparent';
-        const prio = it.priority === 'URGENTE' ? '<span class="text-[10px] font-bold text-rose-300">🔥 Urgente</span>' : it.priority === 'ALTA' ? '<span class="text-[10px] font-bold text-amber-300">Alta</span>' : '';
-        return `<div class="px-4 py-3.5 text-sm border-l-4 ${bar} hover:bg-slate-800/30">
-          <div class="grid grid-cols-2 lg:grid-cols-12 gap-x-4 gap-y-3 items-start">
-            <div class="col-span-2 lg:col-span-3 min-w-0">${lab('Login / conjunto')}<div class="font-mono font-bold text-brand-400 break-all">${esc(it.pppoe)}${copyBtn(it.pppoe)}</div><div class="text-[10px] text-slate-500 mt-0.5 truncate"><i class="fa-solid fa-layer-group mr-1"></i>${esc(vfLabel(it.lote || VF_NONE))}</div>
-              <div class="text-[10px] mt-0.5 ${i.late ? 'text-rose-300 font-bold' : 'text-slate-500'}">Prazo ${esc(vfDate(it.date))} · ${esc(SHIFT_LABEL[it.shift] || it.shift || '')}${i.late ? ' · ATRASADA' : ''} ${prio}</div></div>
-            <div class="col-span-1 lg:col-span-3 min-w-0">${lab('Técnico que recebeu')}<div class="text-slate-100 font-semibold break-words">${esc(t.name)}${t.blocked ? ' <span class="text-[10px] text-rose-300 font-bold">(bloqueado)</span>' : ''}</div><div class="text-[10px] text-slate-500">${esc(SHIFT_LABEL[t.shift] || t.shift || '')} · ${t.queue} na fila</div><div class="text-[10px] mt-0.5">${presence}</div></div>
-            <div class="col-span-1 lg:col-span-3 min-w-0">${lab('Enviada')}<div class="text-[11px] font-semibold ${v[2]}"><i class="fa-solid ${v[0]} mr-1"></i>${v[1]}</div><div class="text-[10px] text-slate-500">${esc(fmtDT(it.sentAt))} · há ${pfAgoTxt(it.sentAgoSec)}</div>${it.from ? `<div class="text-[10px] text-slate-500">deixada por ${esc(it.from)}</div>` : ''}</div>
-            <div class="col-span-2 lg:col-span-3 min-w-0">${lab('Situação')}${st}<div class="text-[10px] text-slate-500 mt-1">${sub}</div></div>
+        const prio = it.priority === 'URGENTE' ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/15 text-rose-300">🔥 Urgente</span>' : it.priority === 'ALTA' ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-300">Alta</span>' : '';
+        return `<div class="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-3 pl-3 pr-3 py-2 text-xs border-l-4 hover:bg-slate-800/40 ${bar}">
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="font-mono font-bold text-sm text-brand-400 break-all">${esc(it.pppoe)}</span>${copyBtn(it.pppoe)}${prio}${st}<span class="text-[10px] text-slate-500">${sub}</span></div>
+            <div class="mt-0.5 text-[11px] text-slate-400 flex flex-wrap gap-x-3 gap-y-0.5">
+              <span class="text-slate-200 font-semibold" title="Técnico que recebeu"><i class="fa-solid fa-user mr-1 text-slate-500"></i>${esc(t.name)}${t.blocked ? ' <span class="text-rose-300">(bloqueado)</span>' : ''}</span>
+              <span title="${t.queue} na fila dele">${presence} · ${t.queue} na fila</span>
+              <span class="${v[2]}" title="Como chegou até ele${it.from ? ' (deixada por ' + esc(it.from) + ')' : ''}"><i class="fa-solid ${v[0]} mr-1"></i>${v[1]} · há ${pfAgoTxt(it.sentAgoSec)}</span>
+              <span class="${i.late ? 'text-rose-300 font-bold' : ''}" title="Prazo"><i class="fa-regular fa-calendar mr-1 text-slate-500"></i>${esc(vfDate(it.date))}${i.late ? ' · atrasada' : ''}</span>
+              <span class="truncate max-w-[14rem]" title="Conjunto"><i class="fa-solid fa-layer-group mr-1 text-slate-500"></i>${esc(vfLabel(it.lote || VF_NONE))}</span>
+            </div>
+            ${it.note ? `<div onclick="pdNote(this)" title="Clique para ver tudo" class="mt-1 text-[12px] leading-snug text-slate-300 break-words cursor-pointer" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(it.note)}</div>` : ''}
           </div>
-          <div class="mt-3 flex flex-col lg:flex-row lg:items-start gap-3 lg:justify-between">
-            <div class="min-w-0 flex-1 text-xs leading-relaxed text-slate-300 whitespace-pre-wrap break-words">${it.note ? `<span class="text-[10px] font-black uppercase tracking-wider text-slate-500 mr-1">Nota:</span>${esc(it.note)}` : '<span class="text-slate-600">sem nota de quem deixou</span>'}</div>
-            <div class="flex flex-wrap gap-1.5 lg:justify-end shrink-0">
-              ${it.finalizado ? '' : `<button onclick="openReassignModal('${esc(it.id)}')" title="Passar para outro técnico (ex.: quem não está acessando)" class="px-3 py-1.5 rounded-lg bg-orange-500/15 hover:bg-orange-500/30 text-orange-300 border border-orange-500/40 text-xs font-bold transition"><i class="fa-solid fa-shuffle mr-1"></i>Reatribuir</button>`}
-              <button onclick="openAuditModal('${esc(it.id)}')" title="Linha do tempo" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-bold transition"><i class="fa-solid fa-clock-rotate-left mr-1"></i>Histórico</button></div>
-          </div></div>`;
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${it.finalizado ? '' : `<button onclick="openReassignModal('${esc(it.id)}')" title="Passar para outro técnico (ex.: quem não está acessando)" class="px-2.5 py-1.5 rounded-lg bg-orange-500/15 hover:bg-orange-500/30 text-orange-300 border border-orange-500/40 text-[11px] font-bold transition"><i class="fa-solid fa-shuffle mr-1"></i>Reatribuir</button>`}
+            <button onclick="openAuditModal('${esc(it.id)}')" title="Histórico" aria-label="Histórico" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition"><i class="fa-solid fa-clock-rotate-left"></i></button></div></div>`;
       }).join('');
-      list.innerHTML = `<div class="divide-y divide-slate-800">${body}</div>`;
+      list.innerHTML = `<div class="divide-y divide-slate-800/70">${body}</div>`;
       pager.innerHTML = vfPagerMain(rows.length, f.page, f.per, 'pfGo', 'pfPer', [10, 20, 50, 100]);
     }
     function pdSet(k, v) { state.pd[k] = v; state.pd.page = 1; renderAdmPending(); }
@@ -3829,7 +3893,7 @@
     function renderAdmPending() {
       const list = document.getElementById('pd-list');
       if (!list) return;
-      const qn = byId('pd-tab-n-QUEUE'); if (qn) qn.textContent = state.tasks.filter(t => t.pendente && !t.finalizado).length || '';
+      pfBadge();
       const pv = state.pf.view;
       const on = 'bg-brand-500/15 border-brand-500/60 text-white ring-2 ring-brand-500/30', off = 'bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-600';
       for (const k of ['QUEUE', 'FOLLOW']) { const b = byId('pd-tab-' + k); if (b) { b.className = 'px-4 py-2 rounded-xl border text-xs font-bold transition ' + (pv === k ? on : off); b.setAttribute('aria-selected', pv === k); } }
@@ -3850,8 +3914,8 @@
       const sub = document.getElementById('pd-bar-sub');
       if (sub) sub.innerHTML = all.length ? `<b class="text-slate-200">${all.length}</b> aguardando${oldest ? ` · a mais antiga há <b class="${pendHours(oldest) >= PEND_ALERT_H ? 'text-rose-300' : 'text-slate-200'}">${pendAgo(oldest)}</b>` : ''}` : 'Nenhuma pendência no momento.';
 
-      const card = (key, label, val, cls, hint) => `<button type="button" onclick="pdSet('filter','${key}')" class="text-left bg-slate-900 border ${d.filter === key ? 'border-brand-400 ring-2 ring-brand-500/40' : 'border-slate-800 hover:border-slate-600'} p-3.5 rounded-2xl transition">
-        <div class="text-[10px] font-black uppercase ${cls}">${label}</div><div class="text-2xl font-extrabold text-white mt-0.5">${val}</div><div class="text-[10px] text-slate-500 mt-0.5">${hint}</div></button>`;
+      const card = (key, label, val, cls, hint) => `<button type="button" onclick="pdSet('filter','${key}')" class="text-left bg-slate-900 border ${d.filter === key ? 'border-brand-400 ring-2 ring-brand-500/40' : 'border-slate-800 hover:border-slate-600'} px-3 py-2 rounded-xl transition">
+        <div class="text-[10px] font-black uppercase ${cls}">${label}</div><div class="text-xl font-extrabold text-white leading-tight">${val}</div><div class="text-[10px] text-slate-500 truncate">${hint}</div></button>`;
       document.getElementById('pd-kpis').innerHTML =
         card('ALL', 'Pendentes', all.length, 'text-orange-400', 'na fila central')
         + card('H24', `Acima de ${PEND_ALERT_H}h`, late24.length, 'text-rose-400', 'esperando muito tempo')
@@ -3887,23 +3951,28 @@
       }
       const pages = Math.max(1, Math.ceil(items.length / d.per));
       if (d.page > pages) d.page = pages;
-      const lab = (x) => `<div class="lg:hidden text-[10px] font-black uppercase tracking-wider text-slate-500 mb-0.5">${x}</div>`;
       const rows = items.slice((d.page - 1) * d.per, d.page * d.per).map(t => {
         const alert = pendHours(t) >= PEND_ALERT_H, late = isTaskOverdue(t), tr = t.trocas || 0, esgot = max && tr >= max;
         const who = users.get(t.techEmail) || t.techEmail;
-        const prio = t.priority === 'URGENTE' ? '<span class="inline-block mt-1 text-[10px] font-bold text-rose-300">🔥 Urgente</span>' : t.priority === 'ALTA' ? '<span class="inline-block mt-1 text-[10px] font-bold text-amber-300">Alta</span>' : '';
-        return `<div class="grid grid-cols-2 lg:grid-cols-12 gap-x-4 gap-y-3 items-start px-4 py-3.5 text-sm hover:bg-slate-800/30 border-l-4 ${esgot ? 'border-fuchsia-500/70' : alert ? 'border-rose-500/70' : 'border-transparent'}">
-          <div class="col-span-2 lg:col-span-3 min-w-0">${lab('Login / conjunto')}<div class="font-mono font-bold text-brand-400 break-all">${esc(t.pppoe)}${copyBtn(t.pppoe)}</div><div class="text-[10px] text-slate-500 mt-0.5 truncate"><i class="fa-solid fa-layer-group mr-1"></i>${esc(vfLabel(t.lote || VF_NONE))}</div>${prio}</div>
-          <div class="col-span-1 lg:col-span-2 min-w-0">${lab('Deixada por')}<div class="text-slate-200 font-semibold break-words">${esc(who)}</div><div class="mt-0.5 font-bold text-xs ${alert ? 'text-rose-300' : 'text-orange-300'}"><i class="fa-regular fa-clock mr-1"></i>há ${pendAgo(t)}</div></div>
-          <div class="col-span-1 lg:col-span-2 min-w-0">${lab('Prazo e trocas')}<div class="text-slate-300">${esc(vfDate(t.date))}</div><div class="text-[10px] ${late ? 'text-rose-300 font-bold' : 'text-slate-500'}">${esc(SHIFT_LABEL[t.shift] || t.shift || '')}${late ? ' · ATRASADA' : ''}</div>
-            <span class="inline-block mt-1 px-2 py-0.5 rounded-lg border font-mono font-bold text-[11px] ${esgot ? 'bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/40' : tr ? 'bg-sky-500/15 text-sky-300 border-sky-500/30' : 'bg-slate-800 text-slate-400 border-slate-700'}" title="${tr} troca(s) de técnico pela redistribuição">${tr} troca${tr === 1 ? '' : 's'}</span></div>
-          <div class="col-span-2 lg:col-span-3 min-w-0">${lab('O que falta fazer')}<div class="text-slate-200 text-xs leading-relaxed whitespace-pre-wrap break-words">${t.pendenteNota ? esc(t.pendenteNota) : '<span class="text-slate-600">sem observação</span>'}</div></div>
-          <div class="col-span-2 lg:col-span-2 flex flex-wrap gap-1.5 lg:justify-end">
-            <button onclick="pdOpenAssign('${esc(t.id)}')" title="Escolher um técnico ou usar a redistribuição automática" class="px-3 py-1.5 rounded-lg bg-orange-500/15 hover:bg-orange-500/30 text-orange-300 border border-orange-500/40 text-xs font-bold transition"><i class="fa-solid fa-user-check mr-1"></i>Designar</button>
-            <button onclick="openAuditModal('${esc(t.id)}')" title="Linha do tempo: tudo o que já foi feito" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-bold transition"><i class="fa-solid fa-clock-rotate-left mr-1"></i>Histórico</button></div></div>`;
+        const chip = (cls, txt, tip) => `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${cls}"${tip ? ` title="${tip}"` : ''}>${txt}</span>`;
+        const prio = t.priority === 'URGENTE' ? chip('bg-rose-500/15 text-rose-300', '🔥 Urgente') : t.priority === 'ALTA' ? chip('bg-amber-500/15 text-amber-300', 'Alta') : '';
+        const trc = tr ? chip(esgot ? 'bg-fuchsia-500/15 text-fuchsia-300' : 'bg-sky-500/15 text-sky-300', `${tr} troca${tr === 1 ? '' : 's'}`, 'Vezes que a redistribuição já trocou de técnico') : '';
+        return `<div class="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-3 pl-3 pr-3 py-2 text-xs border-l-4 hover:bg-slate-800/40 ${esgot ? 'border-fuchsia-500/70' : alert ? 'border-rose-500/70' : 'border-transparent'}">
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="font-mono font-bold text-sm text-brand-400 break-all">${esc(t.pppoe)}</span>${copyBtn(t.pppoe)}${prio}${trc}</div>
+            <div class="mt-0.5 text-[11px] text-slate-400 flex flex-wrap gap-x-3 gap-y-0.5">
+              <span title="Quem deixou pendente"><i class="fa-solid fa-user-minus mr-1 text-slate-500"></i>${esc(who)}</span>
+              <span class="${alert ? 'text-rose-300 font-bold' : 'text-orange-300'}" title="Tempo na fila central"><i class="fa-regular fa-clock mr-1"></i>há ${pendAgo(t)}</span>
+              <span class="${late ? 'text-rose-300 font-bold' : ''}" title="Prazo"><i class="fa-regular fa-calendar mr-1 text-slate-500"></i>${esc(vfDate(t.date))} · ${esc(SHIFT_LABEL[t.shift] || t.shift || '')}${late ? ' · atrasada' : ''}</span>
+              <span class="truncate max-w-[16rem]" title="Conjunto"><i class="fa-solid fa-layer-group mr-1 text-slate-500"></i>${esc(vfLabel(t.lote || VF_NONE))}</span>
+            </div>
+            ${t.pendenteNota ? `<div onclick="pdNote(this)" title="Clique para ver tudo" class="mt-1 text-[12px] leading-snug text-slate-300 break-words cursor-pointer" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(t.pendenteNota)}</div>` : ''}
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="pdOpenAssign('${esc(t.id)}')" title="Escolher um técnico ou usar a redistribuição automática" class="px-2.5 py-1.5 rounded-lg bg-orange-500/15 hover:bg-orange-500/30 text-orange-300 border border-orange-500/40 text-[11px] font-bold transition"><i class="fa-solid fa-user-check mr-1"></i>Designar</button>
+            <button onclick="openAuditModal('${esc(t.id)}')" title="Histórico: tudo o que já foi feito" aria-label="Histórico" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition"><i class="fa-solid fa-clock-rotate-left"></i></button></div></div>`;
       }).join('');
-      list.innerHTML = `<div class="hidden lg:grid grid-cols-12 gap-x-4 px-4 py-2.5 bg-slate-950 text-slate-400 uppercase tracking-wider text-[10px] font-bold border-l-4 border-transparent"><div class="col-span-3">Login / conjunto</div><div class="col-span-2">Deixada por</div><div class="col-span-2" title="Quantas vezes a redistribuição já trocou de técnico">Prazo e trocas</div><div class="col-span-3">O que falta fazer (nota do técnico)</div><div class="col-span-2"></div></div>
-        <div class="divide-y divide-slate-800">${rows}</div>`;
+      list.innerHTML = `<div class="divide-y divide-slate-800/70">${rows}</div>`;
       if (pager) pager.innerHTML = vfPagerMain(items.length, d.page, d.per, 'pdGo', 'pdPer', [10, 20, 50, 100]);
     }
 
@@ -6855,7 +6924,7 @@
         card('fa-inbox', 'text-orange-400', 'Fila central', st.pool, st.pool ? ('mais antiga ' + redistAge(st.oldest) + (st.stuck ? ` · ${st.stuck} precisam de você` : '')) : 'vazia')
         + card('fa-shuffle', 'text-sky-400', 'Distribuídas hoje', st.today, 'pelo sistema')
         + card('fa-clock-rotate-left', 'text-slate-400', 'Último ciclo do motor', `<span class="text-sm">${esc(last)}</span>`, eg ? (eg.by === 'auto' ? 'automático' : 'manual') + (st.last ? ` · última movimentação ${esc(redistAge(st.last.at))}` : '') : '&nbsp;');
-      redistRenderLive();
+      redistRenderLive(redistData, 'rd-live', true);
       // Sem o agendador do servidor (cron/worker), a rotina só roda com alguém usando o sistema: avisa o ADM em vez de falhar em silêncio
       const sc = byId('rd-sched'), noSched = !!(c.on && st.sched && !st.sched.active);
       if (sc) {
@@ -6875,10 +6944,11 @@
     // ----- ao vivo: o motor está rodando? o que ele fez? o que está impedindo? -----
     const RD_STATE = { ok: 'distribuiu', partial_full: 'distribuiu parte (técnicos no limite)', waiting: 'pendências aguardando a espera', empty: 'fila vazia', no_eligible: 'sem técnico elegível', all_full: 'todos os técnicos no limite', stuck: 'trocas esgotadas', no_shift: 'nenhum turno habilitado', error: 'erro' };
     const RD_EV = { REDISTRIBUIDA: ['fa-shuffle', 'text-sky-300', 'Redistribuição automática'], DESIGNADA: ['fa-user-check', 'text-orange-300', 'Designada pelo ADM'], FERIAS_DEVOLVIDA: ['fa-umbrella-beach', 'text-amber-300', 'Devolvida à fila (técnico de férias)'] };
-    function redistRenderLive() {
-      const box = byId('rd-live'), d = redistData; if (!box || !d) return;
+    function redistRenderLive(data, boxId, compact) {
+      const box = byId(boxId || 'rd-live'), d = data || redistData; if (!box || !d) return;
+      if (compact === undefined) compact = true;
       const st = d.status, eg = st.engine, on = !!d.config.on;
-      const age = eg ? eg.ageSec + Math.max(0, Math.round((Date.now() - (redistData.at || Date.now())) / 1000)) : null;
+      const age = eg ? eg.ageSec + Math.max(0, Math.round((Date.now() - (d.at || Date.now())) / 1000)) : null;
       const alive = on && eg && age <= 180;
       const banner = !on ? ['border-slate-700 bg-slate-950', 'bg-slate-500', 'text-slate-300', 'Redistribuição desligada', 'As pendências ficam na fila central até alguém assumir ou você designar.']
         : !eg ? ['border-amber-500/40 bg-amber-500/10', 'bg-amber-400', 'text-amber-200', 'Aguardando o primeiro ciclo', 'O motor roda a cada minuto. Se esta mensagem não sumir, o agendador do servidor não está disparando.']
@@ -6888,6 +6958,12 @@
       const checks = (st.checks || []).map((c) => { const i = ico[c.level] || ico.info; return `<li class="flex items-start gap-2.5 min-w-0"><i class="fa-solid ${i[0]} ${i[1]} mt-0.5 shrink-0"></i><div class="min-w-0"><div class="font-bold text-slate-100 break-words">${esc(c.title)}</div>${c.detail ? `<div class="text-[11px] text-slate-400 leading-relaxed break-words">${esc(c.detail)}</div>` : ''}</div></li>`; }).join('');
       const rec = (st.recent || []).map((r) => { const e = RD_EV[r.event] || RD_EV.REDISTRIBUIDA; return `<li class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0"><span class="text-[10px] font-mono text-slate-500 shrink-0">${esc(sysFmt(String(r.at).replace(' ', 'T')))}</span><span class="font-mono text-slate-100 break-all">${esc(r.pppoe)}</span><span class="${e[1]} text-[11px]"><i class="fa-solid ${e[0]} mr-1"></i>${e[2]}${r.to ? ' → <b class="text-slate-100">' + esc(r.to) + '</b>' : ''}</span></li>`; }).join('');
       const runs = (st.runs || []).map((r) => `<li class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0"><span class="text-[10px] font-mono text-slate-500 shrink-0">${esc(sysFmt(String(r.at).replace(' ', 'T')))}</span><span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${r.source === 'auto' ? 'auto' : 'manual'}</span><span class="${r.moved ? 'text-emerald-300 font-bold' : 'text-slate-300'}">${r.moved ? r.moved + ' distribuída(s)' : esc(RD_STATE[r.state] || r.state)}</span><span class="text-[11px] text-slate-500 break-words">${esc(r.message || '')}</span></li>`).join('');
+      const nBad = (st.checks || []).filter(c => c.level === 'bad').length, nWarn = (st.checks || []).filter(c => c.level === 'warn').length;
+      if (compact) {   // na página de regras: só o estado e o atalho para o monitoramento completo
+        box.innerHTML = `<div class="rounded-2xl border ${banner[0]} px-4 py-3 flex flex-wrap items-center gap-3"><span class="w-2.5 h-2.5 rounded-full shrink-0 ${banner[1]}"></span><div class="min-w-0 flex-1"><div class="font-bold ${banner[2]}">${banner[3]}</div><div class="text-[11px] ${banner[2]} opacity-90 leading-relaxed break-words">${banner[4]}</div></div>
+          <button type="button" onclick="admGo('SYSTEM','MONITOR')" class="shrink-0 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-100 border border-slate-700 text-xs font-bold transition"><i class="fa-solid fa-heart-pulse text-emerald-400 mr-1.5"></i>Monitoramento${nBad ? ` <span class="ml-1 px-1.5 rounded bg-rose-500 text-white text-[10px]">${nBad}</span>` : nWarn ? ` <span class="ml-1 px-1.5 rounded bg-amber-500 text-slate-950 text-[10px]">${nWarn}</span>` : ''}</button></div>`;
+        return;
+      }
       box.innerHTML = `
         <div class="rounded-2xl border ${banner[0]} px-4 py-3 flex items-start gap-3"><span class="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0 ${banner[1]}"></span><div class="min-w-0"><div class="font-bold ${banner[2]}">${banner[3]}</div><div class="text-[11px] ${banner[2]} opacity-90 leading-relaxed break-words">${banner[4]}</div></div></div>
         <div class="rounded-2xl border border-slate-800 bg-slate-950 p-4"><div class="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2"><i class="fa-solid fa-stethoscope text-sky-400 mr-1"></i>Está tudo certo? Diagnóstico agora</div><ul class="space-y-2.5">${checks}</ul></div>
@@ -8150,6 +8226,6 @@
     }, true);
 
   </script>
-  <script src="api-adapter.js?v=1.9.0"></script>   <!-- ?v= força o navegador a buscar a versão nova -->
+  <script src="api-adapter.js?v=1.9.1"></script>   <!-- ?v= força o navegador a buscar a versão nova -->
 </body>
 </html>

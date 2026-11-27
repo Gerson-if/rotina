@@ -230,7 +230,7 @@ Botões opcionais:
 - **Simular:** mostra o que seria feito agora, **sem alterar nada**. O resultado abre num segundo modal.
 - **Distribuir agora, sem esperar:** adianta a rotina, ignorando o tempo de espera. Antes de executar, o sistema abre um aviso que mostra **quantas pendências** serão distribuídas, o que vai acontecer com elas (inclusive as que esgotaram o limite de trocas e ficam para você) e oferece **Simular primeiro**.
 
-A página mostra **ao vivo** (atualiza sozinha a cada 15 s) o que o motor está fazendo, para você não precisar adivinhar:
+Na página de regras há uma faixa com o **estado do motor** e um atalho para **Sistema → Monitoramento**, onde fica o acompanhamento completo, **ao vivo** (atualiza a cada 15 s), para você não precisar adivinhar o que o motor está fazendo:
 
 - **Faixa de estado:** verde = motor rodando (com o resultado do último ciclo, mesmo quando ele **não moveu nada**); vermelho = parou de
   rodar há mais de 3 min; cinza = desligado.
