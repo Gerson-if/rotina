@@ -120,6 +120,29 @@ e contando na sua produtividade; a nova conclusão conta para quem a fizer. Se o
 - **Equipe:** mostra quem está **online** e quem está **atendendo** agora, e permite abrir o perfil dos colegas. Uma pessoa
   aparece online enquanto estiver com o sistema aberto.
 - **Meu Dashboard:** seus números (concluídas, resultado dos atendimentos, prazo e tempo médio) por **semana, mês ou ano**.
+  No topo ficam o **Meu ranking** e as **Habilidades** (veja abaixo).
+
+### Ranking de níveis (XP)
+
+Cada verificação que você **conclui** rende **XP**. Com o XP você sobe de **nível** (por padrão: Recruta → Guardião da Conexão → Cavaleiro de Elite →
+Mestre do Suporte → Lenda do Suporte → Lendário; os nomes são do ADM), cada um com o seu **emblema**. Os pontos padrão são: **10 XP** por conclusão, **+5** se foi
+*Resolvida*, **+3** se foi entregue **no prazo**, **+2** se a prioridade era *Alta* e **+5** se era *Urgente* (o ADM pode mudar esses valores; a tela
+sempre mostra os valores em vigor). O XP é **calculado** do seu histórico, então não se perde nem "trava": reabrir um PPPoE não tira o que você já ganhou.
+
+- **Meu ranking** (em *Meu Dashboard → Ranking & Habilidades*, tela exclusiva; o painel de gráficos fica separado): seu emblema, nível, barra até o próximo nível, quanto falta e sua posição. **Todos os níveis** lista a hierarquia
+  com a faixa de XP de cada um; **Ranking da equipe** compara todos (**todo o período** ou **últimos 30 dias**).
+- Ao subir de nível o sistema avisa. Seu nível e emblema aparecem também no **cabeçalho**, no **seu perfil** e nos **cartões da Equipe**.
+
+### Habilidades
+
+As habilidades são **calculadas automaticamente** pelo que você conclui (ex.: *Fibra óptica*, *Wi-Fi e roteadores*): você não escolhe nada. Elas aparecem
+como **emblemas** (ícone + número do grau, que vai de *Iniciante* a *Referência*; os nomes dos graus são do ADM). **Passe o mouse (ou toque)** em um emblema para ver
+o detalhe: quantas atividades, a taxa de resolvidas e quanto falta para o próximo grau. Em **Meu Dashboard → Ranking & Habilidades**, **Habilidades da equipe** mostra quem tem cada
+uma; clique no colega para abrir o perfil. Um ponto amarelo no emblema indica que o **administrador** ajustou aquele grau.
+
+### Administradores na equipe
+A aba **Equipe** agora também mostra os **administradores**, misturados aos técnicos na mesma ordem (cartão roxo, com a categoria e o nível deles no **ranking dos administradores**, separado do seu).
+Clique para ver o perfil e a bio.
 
 ## 10. Mensagens comuns
 

@@ -350,7 +350,7 @@ final class Redistribution
             $u = Db::one("SELECT id, name, email, shift FROM users
                            WHERE id = ? AND role = 'TEC' AND status = 'APROVADO' AND (locked_until IS NULL OR locked_until < NOW())", [$techId]);
             if (!$u) throw new HttpError(400, 'Esse técnico não está disponível (precisa estar aprovado e liberado).', 'VALIDATION');
-            if ($until = Vacation::activeUntil($u['id'])) throw Vacation::refuse($u['name'], $until);
+            if ($until = Vacation::activeUntil($u['id'])) throw Vacation::refuse($u['name'], $until, Vacation::word($u['id']));
             $t = ['id' => $u['id'], 'name' => $u['name'], 'email' => $u['email'], 'shift' => $u['shift']];
         } else {
             if (!$cfg['en']) throw new HttpError(400, 'Habilite ao menos um turno na página Redistribuição para usar o automático.', 'VALIDATION');

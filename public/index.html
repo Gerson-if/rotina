@@ -249,6 +249,30 @@
     .copy-btn.lg { width: 2rem; height: 2rem; font-size: 13px; }
     .copy-btn.ok { color: #34d399; background: rgb(16 185 129 / .18); border-color: rgb(16 185 129 / .55); }
     .chip { display: inline-flex; align-items: center; gap: .3rem; font-size: 10px; font-weight: 700; padding: .15rem .5rem; border-radius: .5rem; border: 1px solid rgb(30 41 59); background: rgb(2 6 23 / .6); color: #94a3b8; }
+    /* emblemas do ranking: o tamanho vem inline (width/height/font-size); preset = degradê + ícone, upload = a imagem do ADM */
+    .rk-art { display: inline-flex; align-items: center; justify-content: center; border-radius: 22%; overflow: hidden; flex-shrink: 0; position: relative;
+      box-shadow: inset 0 0 0 2px rgba(255,255,255,.14), 0 6px 16px -8px rgba(0,0,0,.9); }
+    .rk-art > i { color: #fff; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
+    .rk-art > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .rk-cur { box-shadow: 0 0 0 1px rgba(56,189,248,.55), 0 0 24px -8px rgba(56,189,248,.5); }
+    .rk-skchip { display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .55rem; border-radius: .7rem; font-size: 11px; font-weight: 700;
+      background: rgb(2 6 23 / .7); border: 1px solid rgb(51 65 85); color: #e2e8f0; }
+    /* emblema de habilidade: discreto. --c = cor da habilidade (ícone), --g = cor do grau (anel e número) */
+    .sk-badge { --c: #38bdf8; --g: #94a3b8; position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 38px; height: 38px; border-radius: 13px;
+      color: var(--c); cursor: pointer; border: 0; padding: 0;
+      background: radial-gradient(120% 120% at 25% 15%, color-mix(in srgb, var(--c) 20%, #0b1220), #0b1220 70%);
+      box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--g) 65%, transparent), 0 6px 14px -9px var(--g); transition: transform .15s ease, box-shadow .15s ease; }
+    .sk-badge:hover, .sk-badge:focus-visible, .sk-badge.on { transform: translateY(-2px); outline: none; box-shadow: inset 0 0 0 1.5px var(--g), 0 10px 20px -8px var(--g); }
+    .sk-badge svg { width: 19px; height: 19px; display: block; }
+    .sk-badge > i { font-size: 15px; }
+    .sk-badge.sm { width: 30px; height: 30px; border-radius: 10px; } .sk-badge.sm svg { width: 15px; height: 15px; }
+    .sk-badge.lg { width: 48px; height: 48px; border-radius: 16px; } .sk-badge.lg svg { width: 24px; height: 24px; }
+    .sk-badge .sk-lv { position: absolute; right: -5px; bottom: -5px; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 999px; background: #020617; color: var(--g);
+      font-size: 9px; font-weight: 900; line-height: 1; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1.5px var(--g); }
+    .sk-badge.adj::after { content: ''; position: absolute; left: -3px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: #fbbf24; box-shadow: 0 0 0 2px #0b1220; }
+    .sk-pop { position: fixed; z-index: 400; width: min(272px, calc(100vw - 16px)); padding: .8rem .85rem; border-radius: 1rem; background: rgb(15 23 42 / .97); backdrop-filter: blur(8px);
+      border: 1px solid rgb(51 65 85); box-shadow: 0 18px 40px -12px rgba(0,0,0,.8); font-size: 12px; color: #cbd5e1; pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity .12s, transform .12s; }
+    .sk-pop.show { opacity: 1; transform: none; }
     .badge-add { display: inline-flex; align-items: center; gap: .3rem; font-size: 10px; font-weight: 800; padding: .1rem .45rem; border-radius: .45rem; background: rgb(245 158 11 / .15); color: #fcd34d; border: 1px solid rgb(245 158 11 / .45); white-space: nowrap; }
 
     /* linha do tempo da auditoria */
@@ -309,7 +333,7 @@
             <button type="button" id="adm-sub-TEAM" data-title="Equipe" onclick="admGo('APPROVALS','TEAM')" title="Equipe" class="nav-sub"><span class="sub-ico"><i class="fa-solid fa-signal"></i></span><span class="nav-label">Equipe</span><span id="sub-count-TEAM" class="sub-badge"></span></button>
             <button type="button" id="adm-sub-APPROVALS" data-title="Aprovações" onclick="admGo('APPROVALS','APPROVALS')" title="Aprovações" class="nav-sub"><span class="sub-ico"><i class="fa-solid fa-user-check"></i></span><span class="nav-label">Aprovações</span><span id="sub-count-APPROVALS" class="sub-badge"></span></button>
             <button type="button" id="adm-sub-MANAGE" data-title="Gerenciar usuários" onclick="admGo('APPROVALS','MANAGE')" title="Gerenciar usuários" class="nav-sub"><span class="sub-ico"><i class="fa-solid fa-user-pen"></i></span><span class="nav-label">Gerenciar usuários</span><span id="sub-count-MANAGE" class="sub-badge"></span></button>
-            <button type="button" id="adm-sub-VACATION" data-title="Férias" onclick="admGo('APPROVALS','VACATION')" title="Férias" class="nav-sub"><span class="sub-ico"><i class="fa-solid fa-umbrella-beach"></i></span><span class="nav-label">Férias</span><span id="sub-count-VACATION" class="sub-badge"></span></button>
+            <button type="button" id="adm-sub-VACATION" data-title="Férias e afastamentos" onclick="admGo('APPROVALS','VACATION')" title="Férias e afastamentos" class="nav-sub"><span class="sub-ico"><i class="fa-solid fa-umbrella-beach"></i></span><span class="nav-label">Férias e afastamentos</span><span id="sub-count-VACATION" class="sub-badge"></span></button>
             </div>
           </div>
           <button type="button" onclick="admParentClick('SYSTEM', event)" id="adm-subtab-SYSTEM" aria-expanded="false" data-title="Sistema" title="Sistema" class="nav-item">
@@ -331,6 +355,9 @@
           </button>
           <button type="button" onclick="switchAdmSubTab('PENDING')" id="adm-subtab-PENDING" data-title="Pendências" title="Pendências" class="nav-item">
             <span class="nav-ico"><i class="fa-solid fa-phone-volume"></i></span><span class="nav-label">Pendências</span><span id="badge-adm-pending" class="bg-orange-500 text-slate-950 font-black text-[10px] px-1.5 py-0.5 rounded-full hidden">0</span><span id="badge-adm-follow" title="Pendências enviadas a técnicos que ainda não abriram o sistema" class="bg-rose-500 text-white font-black text-[10px] px-1.5 py-0.5 rounded-full hidden">0</span>
+          </button>
+          <button type="button" onclick="switchAdmSubTab('RANK')" id="adm-subtab-RANK" data-title="Ranking & Habilidades" title="Ranking & Habilidades" class="nav-item">
+            <span class="nav-ico"><i class="fa-solid fa-ranking-star"></i></span><span class="nav-label">Ranking & Habilidades</span>
           </button>
           <button type="button" onclick="switchAdmSubTab('NEWSINGLE')" id="adm-subtab-NEWSINGLE" data-title="Atribuição Única" title="Atribuição Única" class="nav-item">
             <span class="nav-ico"><i class="fa-solid fa-plus"></i></span><span class="nav-label">Atribuição Única</span>
@@ -358,9 +385,13 @@
           <button type="button" onclick="switchTecMainSection('TEAM')" id="tec-sec-TEAM" data-title="Equipe" title="Equipe" class="nav-item">
             <span class="nav-ico"><i class="fa-solid fa-user-group"></i></span><span class="nav-label">Equipe</span><span id="badge-tec-team-online" title="Colegas online agora" class="bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded-full text-[10px] inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 ic-blink"></span><span id="team-online-n">0</span></span>
           </button>
-          <button type="button" onclick="switchTecMainSection('ANALYTICS')" id="tec-sec-ANALYTICS" data-title="Meu Dashboard" title="Meu Dashboard" class="nav-item">
-            <span class="nav-ico"><i class="fa-solid fa-chart-pie"></i></span><span class="nav-label">Meu Dashboard</span>
+          <button type="button" onclick="tecParentClick(event)" id="tec-sec-ANALYTICS" aria-expanded="false" data-title="Meu Dashboard" title="Meu Dashboard" class="nav-item">
+            <span class="nav-ico"><i class="fa-solid fa-chart-pie"></i></span><span class="nav-label">Meu Dashboard</span><i class="fa-solid fa-chevron-right nav-chev"></i>
           </button>
+          <div id="sub-tecdash" class="nav-sub-list"><div class="nav-sub-inner">
+            <button type="button" id="tec-sub-PANEL" data-title="Meu Dashboard" onclick="tecDashGo('PANEL')" title="Painel" class="nav-sub"><span class="sub-ico"><i class="fa-solid fa-chart-column"></i></span><span class="nav-label">Painel</span></button>
+            <button type="button" id="tec-sub-RANK" data-title="Ranking & Habilidades" onclick="tecDashGo('RANK')" title="Ranking & Habilidades" class="nav-sub"><span class="sub-ico"><i class="fa-solid fa-ranking-star"></i></span><span class="nav-label">Ranking & Habilidades</span></button>
+          </div></div>
         </div>
       </div>
     </div>
@@ -408,7 +439,7 @@
             <div id="user-display-name" class="font-bold text-slate-100 flex items-center gap-1.5">
               <span>Carregando...</span>
             </div>
-            <div id="user-display-role" class="text-[11px] text-slate-400 flex items-center gap-2"></div>
+            <div class="flex items-center gap-2"><div id="user-display-role" class="text-[11px] text-slate-400 flex items-center gap-2"></div><span id="user-rank-chip" class="hidden"></span></div>
           </div>
           <i class="fa-solid fa-gear text-slate-500 text-xs ml-1 hidden md:inline"></i>
         </div>
@@ -889,10 +920,13 @@
         <div id="users-pane-vacation" class="hidden bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4">
           <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div>
-              <h3 class="text-lg font-bold text-white flex items-center gap-2"><i class="fa-solid fa-umbrella-beach text-amber-400"></i> Férias da equipe</h3>
-              <p class="text-xs text-slate-400">Quem está de férias <b class="text-slate-300">não recebe verificações</b> (nem pela redistribuição, nem por designação) e a equipe vê o status no perfil. Ao começar, o que ele tinha aberto e não iniciou volta para a fila central.</p>
+              <h3 class="text-lg font-bold text-white flex items-center gap-2"><i class="fa-solid fa-umbrella-beach text-amber-400"></i> Férias e afastamentos</h3>
+              <p class="text-xs text-slate-400">Quem está de férias ou afastado (atestado médico, licença...) <b class="text-slate-300">não recebe verificações</b> (nem pela redistribuição, nem por designação) e a equipe vê o status no perfil. Ao começar, o que ele tinha aberto e não iniciou volta para a fila central.</p>
             </div>
-            <button type="button" onclick="vacOpen()" class="shrink-0 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs transition flex items-center gap-2"><i class="fa-solid fa-plus"></i>Registrar férias</button>
+            <div class="shrink-0 flex flex-wrap gap-2">
+              <button type="button" onclick="vacOpen()" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs transition flex items-center gap-2"><i class="fa-solid fa-plus"></i>Registrar férias</button>
+              <button type="button" onclick="vacOpen(null, 'AFASTAMENTO')" class="px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs transition flex items-center gap-2"><i class="fa-solid fa-user-injured"></i>Registrar afastamento</button>
+            </div>
           </div>
           <div id="vac-adm-list" class="space-y-5"></div>
         </div>
@@ -1282,6 +1316,18 @@
         </div>
       </div>
 
+      <!-- PÁGINA: RANKING & HABILIDADES (níveis, emblemas, regra de XP e catálogo de habilidades) -->
+      <div id="adm-section-rank" class="hidden">
+        <div class="adm-bar max-w-5xl">
+          <div class="min-w-0">
+            <div class="font-bold text-white text-sm flex items-center gap-2"><i class="fa-solid fa-ranking-star text-amber-400"></i> Ranking & Habilidades</div>
+            <div class="text-[11px] text-slate-400">Técnicos e administradores: níveis e emblemas, regra de XP, graus e catálogo de habilidades (identificadas automaticamente).</div>
+          </div>
+          <button type="button" onclick="openRankModal('board')" class="bar-btn bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"><i class="fa-solid fa-trophy text-amber-400"></i> Ver ranking da equipe</button>
+        </div>
+        <div id="adm-rank-body" class="max-w-5xl mx-auto space-y-5"></div>
+      </div>
+
       <!-- PÁGINA: PENDÊNCIAS (acompanhamento do ADM) -->
       <div id="adm-section-pending" class="hidden">
         <div class="adm-bar max-w-6xl">
@@ -1666,6 +1712,16 @@
           </div>
         </div>
         <div id="team-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- SEÇÃO TÉCNICO: RANKING & HABILIDADES (subseção do Meu Dashboard, tela exclusiva) -->
+      <div id="tec-view-rank" class="space-y-6 hidden">
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
+          <h3 class="text-lg font-bold text-white flex items-center gap-2"><i class="fa-solid fa-ranking-star text-amber-400"></i> Ranking & Habilidades</h3>
+          <p class="text-xs text-slate-400">Seu nível e XP, a hierarquia da equipe e as habilidades de cada técnico.</p>
+        </div>
+        <div id="tec-rank-card"></div>
+        <div id="tec-skills-area" class="space-y-4"></div>
       </div>
 
       <!-- SEÇÃO 3 TÉCNICO: DASHBOARD DE GRÁFICOS DO TÉCNICO -->
@@ -2101,6 +2157,72 @@
     </div>
   </div>
 
+  <!-- MODAL: NÍVEIS E RANKING DA EQUIPE -->
+  <div id="modal-rank" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-[73] flex items-center justify-center p-3 sm:p-4 hidden">
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-xl h-[88vh] flex flex-col shadow-2xl animate-fadeIn overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-800 flex justify-between items-start gap-3 shrink-0">
+        <div class="flex items-start gap-3 min-w-0">
+          <div class="tile bg-amber-500/15 text-amber-300 border border-amber-500/30"><i class="fa-solid fa-ranking-star text-lg"></i></div>
+          <div class="min-w-0">
+            <span class="mdl-eyebrow block text-[10px] font-black text-amber-400 uppercase tracking-widest">Hierarquia da equipe</span>
+            <h3 class="mdl-title font-black text-2xl text-white">Níveis e ranking</h3>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-rank')" class="text-slate-400 hover:text-white p-1.5 shrink-0"><i class="fa-solid fa-xmark text-xl"></i></button>
+      </div>
+      <div class="px-3 sm:px-4 pt-3 shrink-0 flex flex-wrap items-center gap-1.5 text-xs font-bold">
+        <button id="rk-tab-levels" onclick="rankModalTab('levels')" class="px-3.5 py-2 rounded-xl transition flex items-center gap-2"><i class="fa-solid fa-layer-group"></i> Níveis</button>
+        <button id="rk-tab-board" onclick="rankModalTab('board')" class="px-3.5 py-2 rounded-xl transition flex items-center gap-2"><i class="fa-solid fa-trophy"></i> Ranking da equipe</button>
+        <button id="rk-tab-adm" onclick="rankModalTab('adm')" class="px-3.5 py-2 rounded-xl transition flex items-center gap-2"><i class="fa-solid fa-user-shield"></i> Administradores</button>
+      </div>
+      <div id="rk-modal-body" class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4"></div>
+      <div class="p-3 sm:p-4 border-t border-slate-800 flex justify-end shrink-0">
+        <button type="button" onclick="closeModal('modal-rank')" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: AJUSTAR HABILIDADES (só o ADM; o grau normal é calculado pelo sistema) -->
+  <div id="modal-skills-edit" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-[74] flex items-center justify-center p-3 sm:p-4 hidden">
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-xl max-h-[90vh] flex flex-col shadow-2xl animate-fadeIn overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-800 flex justify-between items-start gap-3 shrink-0">
+        <div class="min-w-0">
+          <span class="mdl-eyebrow block text-[10px] font-black text-brand-400 uppercase tracking-widest">Habilidades</span>
+          <h3 id="ske-title" class="mdl-title font-black text-xl text-white truncate">Habilidades</h3>
+          <p class="text-[11px] text-slate-400 mt-0.5">Só o administrador ajusta. O sistema já calcula o grau de cada técnico pelo que ele concluiu.</p>
+        </div>
+        <button onclick="closeModal('modal-skills-edit')" class="text-slate-400 hover:text-white p-1.5 shrink-0"><i class="fa-solid fa-xmark text-xl"></i></button>
+      </div>
+      <div id="ske-body" class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-2"></div>
+      <div class="p-3 sm:p-4 border-t border-slate-800 flex justify-between items-center gap-2 shrink-0">
+        <span id="ske-count" class="text-[11px] text-slate-500"></span>
+        <div class="flex gap-2 text-xs font-bold">
+          <button type="button" onclick="closeModal('modal-skills-edit')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition">Cancelar</button>
+          <button type="button" id="ske-save" onclick="skeSave()" class="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white transition">Salvar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ARTE DO EMBLEMA (o ADM escolhe uma arte pronta ou envia a própria imagem) -->
+  <div id="modal-rank-art" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-[74] flex items-center justify-center p-3 sm:p-4 hidden">
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl animate-fadeIn overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-800 flex justify-between items-start gap-3 shrink-0">
+        <div class="min-w-0">
+          <span class="mdl-eyebrow block text-[10px] font-black text-amber-400 uppercase tracking-widest">Emblema do nível</span>
+          <h3 id="rka-title" class="mdl-title font-black text-xl text-white truncate">Escolher arte</h3>
+        </div>
+        <button onclick="closeModal('modal-rank-art')" class="text-slate-400 hover:text-white p-1.5 shrink-0"><i class="fa-solid fa-xmark text-xl"></i></button>
+      </div>
+      <div id="rka-body" class="flex-1 min-h-0 overflow-y-auto p-4 space-y-4"></div>
+      <div class="p-3 sm:p-4 border-t border-slate-800 flex justify-end shrink-0">
+        <button type="button" onclick="closeModal('modal-rank-art')" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition">Fechar</button>
+      </div>
+    </div>
+  </div>
+  <input type="file" id="rank-art-file" accept="image/*" onchange="rkaFileChosen(this)" tabindex="-1" aria-hidden="true"
+    style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0">
+
   <!-- seletor de foto (único, usado pelos dois perfis); fora de tela em vez de display:none para funcionar em qualquer celular -->
   <input type="file" id="photo-file-input" accept="image/*" onchange="profPhotoChosen(this)" tabindex="-1" aria-hidden="true"
     style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0">
@@ -2337,8 +2459,15 @@
         <div class="w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center text-lg bg-amber-500/20 text-amber-300 border border-amber-500/30"><i class="fa-solid fa-umbrella-beach"></i></div>
         <div class="min-w-0 flex-1 space-y-3 text-xs text-slate-300">
           <div><h3 id="vac-title" class="text-base font-extrabold text-white">Registrar férias</h3><p id="vac-sub" class="text-[11px] text-slate-400 mt-0.5"></p></div>
+          <div id="vac-kind-wrap" class="flex bg-slate-950 border border-slate-800 rounded-xl p-1 text-[11px] font-bold">
+            <button type="button" id="vac-kind-FERIAS" onclick="vacKind('FERIAS')" class="flex-1 px-3 py-2 rounded-lg transition"><i class="fa-solid fa-umbrella-beach mr-1.5"></i>Férias</button>
+            <button type="button" id="vac-kind-AFASTAMENTO" onclick="vacKind('AFASTAMENTO')" class="flex-1 px-3 py-2 rounded-lg transition"><i class="fa-solid fa-user-injured mr-1.5"></i>Afastamento</button></div>
           <div id="vac-tech-wrap"><label for="vac-tech" class="block font-bold text-slate-300 uppercase tracking-wider mb-1 text-[10px]">Técnico</label>
             <select id="vac-tech" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-white focus:outline-none focus:border-amber-500"></select></div>
+          <div id="vac-reason-wrap" class="hidden"><label for="vac-reason" class="block font-bold text-slate-300 uppercase tracking-wider mb-1 text-[10px]">Motivo do afastamento</label>
+            <select id="vac-reason" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-white focus:outline-none focus:border-violet-500">
+              <option value="MEDICO">Atestado médico</option><option value="LICENCA">Licença</option><option value="TREINAMENTO">Treinamento</option><option value="FOLGA">Folga / compensação</option><option value="OUTRO">Outro motivo</option></select>
+            <p class="text-[10px] text-slate-500 mt-1">O motivo só aparece para você e para o próprio técnico. A equipe vê apenas "afastado".</p></div>
           <div class="grid grid-cols-2 gap-3">
             <div><label for="vac-from" class="block font-bold text-slate-300 uppercase tracking-wider mb-1 text-[10px]">Primeiro dia</label>
               <input id="vac-from" type="date" oninput="vacHint()" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-white focus:outline-none focus:border-amber-500"></div>
@@ -2847,8 +2976,8 @@
     // Cada submenu abre e fecha por conta própria: abrir um NÃO fecha o outro; só fecha quando você clicar nele de novo.
     const SUB_KEY = { BATCHES: 'batches', APPROVALS: 'users', SYSTEM: 'system' };
     const SUB_STORE = 'rotina.subopen';
-    state.subOpen = { batches: false, users: false, system: false };
-    try { const sv = JSON.parse(localStorage.getItem(SUB_STORE) || 'null'); if (sv) state.subOpen = { batches: !!sv.batches, users: !!sv.users, system: !!sv.system }; } catch (_) { /* sem armazenamento: começa fechado */ }
+    state.subOpen = { batches: false, users: false, system: false, tecdash: false };
+    try { const sv = JSON.parse(localStorage.getItem(SUB_STORE) || 'null'); if (sv) state.subOpen = { batches: !!sv.batches, users: !!sv.users, system: !!sv.system, tecdash: !!sv.tecdash }; } catch (_) { /* sem armazenamento: começa fechado */ }
     const subSave = () => { try { localStorage.setItem(SUB_STORE, JSON.stringify(state.subOpen)); } catch (_) { /* vale só nesta visita */ } };
     // Item pai: a setinha só abre/fecha o submenu; o resto do botão, se a seção ainda não está aberta, vai para ela (e abre o submenu);
     // se a seção já está aberta, o clique alterna o submenu.
@@ -2899,7 +3028,7 @@
       const t = g('topbar-title');
       if (t && tab === 'BATCHES') t.textContent = 'Verificação · ' + (mode === 'SINGLE' ? 'Atribuições únicas' : 'Conjuntos');
       else if (t && tab === 'SYSTEM') t.textContent = 'Sistema · ' + (state.sysView === 'MONITOR' ? 'Monitoramento' : 'Geral');
-      else if (t && tab === 'APPROVALS') t.textContent = 'Equipe & Aprovações · ' + ({ TEAM: 'Equipe', APPROVALS: 'Aprovações', MANAGE: 'Gerenciar usuários', VACATION: 'Férias' }[view] || 'Equipe');
+      else if (t && tab === 'APPROVALS') t.textContent = 'Equipe & Aprovações · ' + ({ TEAM: 'Equipe', APPROVALS: 'Aprovações', MANAGE: 'Gerenciar usuários', VACATION: 'Férias e afastamentos' }[view] || 'Equipe');
     }
 
     // ======================= BARRA LATERAL =======================
@@ -3011,7 +3140,7 @@
     function switchAdmSubTab(tab) {
       if (state.admSubTab !== tab && SUB_KEY[tab] && !state.subOpen[SUB_KEY[tab]]) { state.subOpen[SUB_KEY[tab]] = true; subSave(); }
       state.admSubTab = tab;
-      const admTabs = ['OVERVIEW', 'BATCHES', 'DATABASE', 'APPROVALS', 'SYSTEM', 'PROCS', 'REDIST', 'PENDING', 'NEWSINGLE', 'NEWSHEET'];
+      const admTabs = ['OVERVIEW', 'BATCHES', 'DATABASE', 'APPROVALS', 'SYSTEM', 'PROCS', 'REDIST', 'PENDING', 'RANK', 'NEWSINGLE', 'NEWSHEET'];
       admTabs.forEach(t => {
         const sec = document.getElementById(`adm-section-${t.toLowerCase()}`);
         const was = !sec.classList.contains('hidden');
@@ -3028,6 +3157,7 @@
       if (tab === 'PROCS') openModalManageActions();      // as 4 opções do grupo "Ações rápidas" agora são páginas, não modais
       if (tab === 'REDIST') openModalRedist();
       if (tab === 'PENDING') { renderAdmPending(); pdLoadCfg(); pfLoad(true); }
+      if (tab === 'RANK') renderAdmRank(true);
       if (tab === 'NEWSINGLE') openNewTaskModal();
       if (tab === 'NEWSHEET') openModalBatchAssign();
       if (tab === 'APPROVALS') {
@@ -5498,16 +5628,45 @@ function pfBadge() {
 
     function switchTecMainSection(section) {
       state.tecMainSection = section;
-      const tecSecs = ['ACTIVE', 'GLOBAL', 'PENDING', 'HISTORY', 'ANALYTICS', 'TEAM'];
+      const tecSecs = ['ACTIVE', 'GLOBAL', 'PENDING', 'HISTORY', 'ANALYTICS', 'RANK', 'TEAM'];
       tecSecs.forEach(s => {
         const view = document.getElementById(`tec-view-${s.toLowerCase()}`);
         const was = !view.classList.contains('hidden');
         view.classList.toggle('hidden', s !== section);
         if (s === section && !was) { view.classList.remove('sec-in'); void view.offsetWidth; view.classList.add('sec-in'); }
       });
-      sbSetActive(tecSecs.map(s => `tec-sec-${s}`), `tec-sec-${section}`, 'Minha Verificação');
+      // Ranking & Habilidades é subseção de Meu Dashboard: o item pai fica marcado nas duas telas
+      state.tecDashView = section === 'RANK' ? 'RANK' : 'PANEL';
+      sbSetActive(tecSecs.filter(s => s !== 'RANK').map(s => `tec-sec-${s}`), `tec-sec-${section === 'RANK' ? 'ANALYTICS' : section}`, 'Minha Verificação');
+      tecRenderSubs();
 
       renderTecDashboard();
+    }
+
+    // ======================= SUBMENU DO TÉCNICO: Meu Dashboard → Painel · Ranking & Habilidades =======================
+    state.tecDashView = 'PANEL';
+    function tecParentClick(ev) {
+      const naSeta = ev && ev.target && ev.target.closest && ev.target.closest('.nav-chev');
+      const naSecao = state.tecMainSection === 'ANALYTICS' || state.tecMainSection === 'RANK';
+      if (naSeta || naSecao) { state.subOpen.tecdash = !state.subOpen.tecdash; subSave(); tecRenderSubs(); return; }
+      state.subOpen.tecdash = true; subSave();
+      switchTecMainSection('ANALYTICS');
+    }
+    function tecDashGo(view) {
+      state.subOpen.tecdash = true; subSave();
+      switchTecMainSection(view === 'RANK' ? 'RANK' : 'ANALYTICS');
+    }
+    function tecRenderSubs() {
+      const g = (id) => document.getElementById(id); if (!g('sub-tecdash')) return;
+      const open = !!state.subOpen.tecdash, view = state.tecDashView;
+      g('sub-tecdash').classList.toggle('open', open);
+      const par = g('tec-sec-ANALYTICS');
+      if (par) { par.dataset.open = open ? 'true' : 'false'; par.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+      const mark = (id, on) => { const b = g(id); if (b) { b.dataset.active = on ? 'true' : 'false'; if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); } };
+      const inDash = state.tecMainSection === 'ANALYTICS' || state.tecMainSection === 'RANK';
+      mark('tec-sub-PANEL', inDash && view !== 'RANK'); mark('tec-sub-RANK', inDash && view === 'RANK');
+      const t = g('topbar-title');
+      if (t && inDash) t.textContent = view === 'RANK' ? 'Meu Dashboard · Ranking & Habilidades' : 'Meu Dashboard';
     }
 
     function renderTecDashboard() {
@@ -5580,6 +5739,8 @@ function pfBadge() {
       } else if (state.tecMainSection === 'TEAM') {
         renderTeam();
       }
+      rankTouch(myCompletedTasks.length);
+      if (state.tecMainSection === 'RANK') { renderTecRankCard(); renderTecSkillsArea(); skLoad(); }
       tickTimers();
     }
 
@@ -6583,7 +6744,8 @@ function pfBadge() {
 
           <div class="flex items-center gap-2">
             ${u.role === 'TEC' ? `<button onclick="vacOpen('${esc(u.id)}')" title="Registrar férias deste técnico" class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/30 text-amber-300 font-bold border border-amber-500/40 transition flex items-center gap-1"><i class="fa-solid fa-umbrella-beach"></i> Férias</button>` : ''}
-            ${u.role === 'TEC' ? `<button onclick="openTechProfile('${esc(u.id)}')" class="px-3 py-1.5 rounded-xl bg-brand-500/15 hover:bg-brand-500/30 text-brand-300 font-bold border border-brand-500/40 transition flex items-center gap-1"><i class="fa-solid fa-id-badge"></i> Ver perfil</button>` : ''}
+            ${u.role === 'TEC' ? `<button onclick="vacOpen('${esc(u.id)}', 'AFASTAMENTO')" title="Registrar afastamento (atestado, licença...) deste técnico" class="px-3 py-1.5 rounded-xl bg-violet-500/15 hover:bg-violet-500/30 text-violet-300 font-bold border border-violet-500/40 transition flex items-center gap-1"><i class="fa-solid fa-user-injured"></i> Afastamento</button>` : ''}
+            ${u.status === 'APROVADO' ? `<button onclick="openTechProfile('${esc(u.id)}')" class="px-3 py-1.5 rounded-xl bg-brand-500/15 hover:bg-brand-500/30 text-brand-300 font-bold border border-brand-500/40 transition flex items-center gap-1"><i class="fa-solid fa-id-badge"></i> Ver perfil</button>` : ''}
             <button onclick="openModalUserProfile('${u.id}')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-brand-400 font-bold border border-slate-700 transition flex items-center gap-1">
               <i class="fa-solid fa-user-pen"></i> Editar / Redefinir Senha
             </button>
@@ -7156,6 +7318,8 @@ function pfBadge() {
     // m: { online, seenAgo (s), running, runningPppoe, pending }
     function presenceInfo(m) {
       const idle = m.pending > 0;
+      if (m.vacation && m.vacation.active && isLeave(m.vacation)) return { key: 'VAC', dot: 'bg-violet-400 text-violet-400', ring: false, txt: 'text-violet-300', border: 'border-violet-500/40',
+        label: `<i class="fa-solid fa-user-injured"></i> Afastado${m.vacation.reason && VAC_REASONS[m.vacation.reason] ? ' · ' + esc(VAC_REASONS[m.vacation.reason]) : ''} até ${esc(vfDate(m.vacation.to))}` };
       if (m.vacation && m.vacation.active) return { key: 'VAC', dot: 'bg-amber-400 text-amber-400', ring: false, txt: 'text-amber-300', border: 'border-amber-500/40',
         label: `<i class="fa-solid fa-umbrella-beach"></i> De férias até ${esc(vfDate(m.vacation.to))}` };
       if (m.online && (m.running > 0 || m.runningPppoe)) return { key: 'RUN', dot: 'bg-indigo-400 text-indigo-400', ring: true, txt: 'text-indigo-300', border: 'border-indigo-500/40',
@@ -7269,6 +7433,7 @@ function pfBadge() {
       try { r = await rotinaApi('GET', '/api/team'); } finally { teamPulsing = false; }
       if (!r.ok) return;
       teamState.list = r.data.team; teamState.at = Date.now(); teamState.loaded = true;
+      rankTouch();
       byId('team-online-n').textContent = teamState.list.filter((m) => m.online && !m.me).length;
       if (state.currentUser.role === 'ADM') renderAdmTeam();
       else if (state.tecMainSection === 'TEAM') renderTeam();
@@ -7283,6 +7448,27 @@ function pfBadge() {
 
     function teamSet(k, v) { teamState[k] = v; renderTeam(); }
 
+    // cartão de um ADMINISTRADOR na equipe: sem fila nem indicadores de atendimento; mostra a categoria superior e o nível no ranking dos ADM
+    function admMemberCard(m, pi, showAccess) {
+      const fmtAbs = (sec) => new Date(Date.now() - sec * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+      return `<div onclick="openTechProfile('${esc(m.id)}')" role="button" tabindex="0" onkeydown="if (event.key === 'Enter') openTechProfile('${esc(m.id)}')" title="Abrir perfil" class="tcard cursor-pointer bg-slate-900 border border-violet-500/30 rounded-3xl p-5 flex flex-col gap-3 shadow-xl hover:border-violet-400/60 transition">
+        <div class="flex items-start gap-3">
+          ${avatarHtml(m.name, 'w-14 h-14 text-lg', pi, m.id, m.avatarV)}
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 flex-wrap"><h4 class="font-extrabold text-white truncate">${esc(m.name)}</h4>${m.me ? '<span class="chip">Você</span>' : ''}</div>
+            <div class="mt-0.5"><span class="chip !text-violet-200 !border-violet-500/40 !bg-violet-500/10"><i class="fa-solid fa-user-shield"></i>Administrador · ${esc(RK.adm.category)}</span></div>
+            <div class="text-[11px] font-bold mt-1 flex items-center gap-1.5 ${pi.txt} truncate">${pi.label}</div>
+            ${rankChipHtml(m.id, 'ADM')}
+          </div>
+        </div>
+        <p class="text-xs leading-relaxed clamp3 ${m.bio ? 'text-slate-300' : 'text-slate-600 italic'}">${m.bio ? esc(m.bio) : 'Ainda sem bio.'}</p>
+        ${showAccess ? `<div class="text-[11px] text-slate-400 space-y-0.5">
+          <div><i class="fa-regular fa-clock w-4 text-slate-500"></i>Visto por último: <b class="text-slate-200">${m.online ? 'agora' : (m.seenAgo == null ? 'nunca' : fmtAbs(m.seenAgo))}</b></div>
+          <div><i class="fa-solid fa-right-to-bracket w-4 text-slate-500"></i>Último login: <b class="text-slate-200">${m.lastLoginAt ? esc(fmtDT(m.lastLoginAt)) : 'nunca'}</b></div></div>` : ''}
+        <button type="button" tabindex="-1" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-violet-500/20 text-violet-300 border border-slate-700 hover:border-violet-500/40 text-xs font-bold transition flex items-center justify-center gap-2"><i class="fa-solid fa-id-badge"></i> ${m.me ? 'Meu perfil' : 'Ver perfil'}</button>
+      </div>`;
+    }
+
     function renderTeam() {
       const only = byId('team-only-online');
       only.className = 'px-3 py-2 rounded-xl border font-bold transition whitespace-nowrap ' + (teamState.onlyOnline ? 'bg-emerald-600 text-white border-emerald-500' : 'bg-slate-950 text-slate-300 border-slate-700 hover:text-white');
@@ -7295,7 +7481,7 @@ function pfBadge() {
         .filter(({ m, pi }) => (!teamState.onlyOnline || (pi.key !== 'OFF' && pi.key !== 'VAC')) && (!q || norm(m.name).includes(q)))
         .sort((a, b) => rank[a.pi.key] - rank[b.pi.key] || a.m.name.localeCompare(b.m.name));
       if (!items.length) { grid.innerHTML = '<div class="md:col-span-2 lg:col-span-3 p-10 text-center text-slate-500 bg-slate-900/50 border border-slate-800 rounded-3xl">Ninguém encontrado com esses filtros.</div>'; return; }
-      grid.innerHTML = items.map(({ m, pi }) => `
+      const techCard = ({ m, pi }) => `
         <div onclick="openTechProfile('${esc(m.id)}')" role="button" tabindex="0" onkeydown="if (event.key === 'Enter') openTechProfile('${esc(m.id)}')" title="Abrir perfil" class="tcard cursor-pointer bg-slate-900 border ${pi.border} rounded-3xl p-5 flex flex-col gap-3 shadow-xl hover:border-brand-500/50 transition">
           <div class="flex items-start gap-3">
             ${avatarHtml(m.name, 'w-14 h-14 text-lg', pi, m.id, m.avatarV)}
@@ -7303,6 +7489,7 @@ function pfBadge() {
               <div class="flex items-center gap-1.5 flex-wrap"><h4 class="font-extrabold text-white truncate">${esc(m.name)}</h4>${m.me ? '<span class="chip">Você</span>' : ''}</div>
               <div class="text-[11px] font-bold mt-0.5 flex items-center gap-1.5 ${pi.txt} truncate">${pi.label}</div>
               <div class="text-[10px] text-slate-500 mt-0.5">Turno ${esc(m.shift)}</div>${vacTag(m)}
+              ${rankChipHtml(m.id, m.role)}
             </div>
           </div>
           <p class="text-xs leading-relaxed clamp3 min-h-[3.6rem] ${m.bio ? 'text-slate-300' : 'text-slate-600 italic'}">${m.bio ? esc(m.bio) : 'Ainda sem bio.'}</p>
@@ -7314,7 +7501,8 @@ function pfBadge() {
           <button type="button" tabindex="-1" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-brand-500/20 text-brand-300 border border-slate-700 hover:border-brand-500/40 text-xs font-bold transition flex items-center justify-center gap-2">
             <i class="fa-solid fa-id-badge"></i> ${m.me ? 'Meu perfil' : 'Ver perfil'}
           </button>
-        </div>`).join('');
+        </div>`;
+      grid.innerHTML = items.map((it) => it.m.role === 'ADM' ? admMemberCard(it.m, it.pi, false) : techCard(it)).join('');   // todos juntos, na mesma ordem (presença e nome)
     }
 
     // ---------- Equipe & Aprovações: sub-seções (Equipe · Aprovações · Gerenciar) ----------
@@ -7327,7 +7515,7 @@ function pfBadge() {
       const pend = state.users.filter(u => u.status === 'PENDENTE').length;
       const act = state.users.filter(u => u.status === 'APROVADO').length;
       const online = teamState.loaded ? teamState.list.filter(m => m.online).length : null;
-      const total = teamState.loaded ? teamState.list.length : state.users.filter(u => u.status === 'APROVADO' && u.role === 'TEC').length;
+      const total = teamState.loaded ? teamState.list.length : state.users.filter(u => u.status === 'APROVADO').length;
       const card = (id, icon, title, sub, n, alert) => {
         const on = v === id;
         return `<button onclick="usersSetView('${id}')" class="text-left rounded-2xl border p-3.5 transition flex items-center gap-3 ${on ? 'bg-brand-500/15 border-brand-500/60 ring-2 ring-brand-500/30' : (alert ? 'bg-amber-500/10 border-amber-500/50 hover:border-amber-400' : 'bg-slate-900 border-slate-800 hover:border-slate-600')}">
@@ -7336,10 +7524,10 @@ function pfBadge() {
           <span class="text-lg font-extrabold font-mono ${on ? 'text-brand-300' : (alert ? 'text-amber-300' : 'text-slate-400')}">${n}</span></button>`;
       };
       bar.innerHTML =
-        card('TEAM', 'fa-signal', 'Equipe', 'Presença, último acesso e perfis', online == null ? total : `${online}<span class="text-xs text-slate-500">/${total}</span>`, false)
+        card('TEAM', 'fa-signal', 'Equipe', 'Técnicos e administradores: presença e perfis', online == null ? total : `${online}<span class="text-xs text-slate-500">/${total}</span>`, false)
         + card('APPROVALS', 'fa-user-check', 'Aprovações', pend ? `${pend} solicitaç${pend === 1 ? 'ão aguardando' : 'ões aguardando'} você` : 'Nenhuma solicitação pendente', pend, pend > 0)
         + card('MANAGE', 'fa-users-gear', 'Gerenciar usuários', 'Cadastrar, editar, turnos e senhas', act, false)
-        + (() => { const vs = vacSummary(); return card('VACATION', 'fa-umbrella-beach', 'Férias', vs.requests ? `${vs.requests} solicitaç${vs.requests === 1 ? 'ão aguardando' : 'ões aguardando'} você` : (vs.active ? `${vs.active} de férias agora` : 'Registrar e aprovar'), vs.requests || vs.active || 0, vs.requests > 0); })();
+        + (() => { const vs = vacSummary(); return card('VACATION', 'fa-umbrella-beach', 'Férias e afastamentos', vs.requests ? `${vs.requests} solicitaç${vs.requests === 1 ? 'ão aguardando' : 'ões aguardando'} você` : (vs.active ? `${vs.active} ausente${vs.active === 1 ? '' : 's'} agora` : 'Registrar, aprovar e acompanhar'), vs.requests || vs.active || 0, vs.requests > 0); })();
     }
     function usersSetView(v) {
       state.usersView = v;
@@ -7364,8 +7552,8 @@ function pfBadge() {
       only.innerHTML = '<i class="fa-solid fa-circle text-[8px] mr-1.5 text-emerald-300"></i>Só online';
       if (!teamState.loaded) { grid.innerHTML = '<div class="skeleton h-40"></div><div class="skeleton h-40 hidden md:block"></div><div class="skeleton h-40 hidden xl:block"></div>'; return; }
       renderUsersModeBar();
-      const online = teamState.list.filter((m) => m.online).length;
-      byId('adm-team-count').textContent = `${online} online de ${teamState.list.length} técnico${teamState.list.length === 1 ? '' : 's'}.`;
+      const online = teamState.list.filter((m) => m.online).length, nT = teamState.list.filter((m) => m.role !== 'ADM').length, nA = teamState.list.length - nT;
+      byId('adm-team-count').textContent = `${online} online de ${teamState.list.length}: ${nT} técnico${nT === 1 ? '' : 's'} e ${nA} administrador${nA === 1 ? '' : 'es'}.`;
       const q = norm(teamState.q);
       const rank = { RUN: 0, IDLE: 1, ON: 2, OFF: 3, VAC: 4 };
       const items = teamState.list.map((m) => ({ m, pi: presenceInfo(m) }))
@@ -7373,11 +7561,12 @@ function pfBadge() {
         .sort((a, b) => rank[a.pi.key] - rank[b.pi.key] || a.m.name.localeCompare(b.m.name));
       if (!items.length) { grid.innerHTML = '<div class="md:col-span-2 xl:col-span-3 p-8 text-center text-slate-500 bg-slate-950 border border-slate-800 rounded-2xl text-sm">Ninguém encontrado com esses filtros.</div>'; return; }
       const fmtAbs = (sec) => new Date(Date.now() - sec * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-      grid.innerHTML = items.map(({ m, pi }) => `
+      const techCard = ({ m, pi }) => `
         <div onclick="openTechProfile('${esc(m.id)}')" role="button" tabindex="0" onkeydown="if (event.key === 'Enter') openTechProfile('${esc(m.id)}')" title="Abrir perfil" class="cursor-pointer bg-slate-950 border ${pi.border} hover:border-brand-500/60 rounded-2xl p-4 space-y-3 transition">
           <div class="flex items-start gap-3">
             ${avatarHtml(m.name, 'w-12 h-12 text-base', pi, m.id, m.avatarV)}
             <div class="min-w-0 flex-1">
+              ${rankChipHtml(m.id, m.role)}
               <h4 class="font-extrabold text-white truncate">${esc(m.name)}</h4>
               <div class="text-[11px] font-bold mt-0.5 flex items-center gap-1.5 ${pi.txt} truncate">${pi.label}</div>
               <div class="text-[10px] text-slate-500 mt-0.5 truncate">Turno ${esc(m.shift)}${m.email ? ' · ' + esc(m.email) : ''}</div>${vacTag(m)}
@@ -7392,7 +7581,8 @@ function pfBadge() {
             <div class="bg-slate-900 border border-slate-800 rounded-xl py-1.5"><div class="text-base font-extrabold text-emerald-300">${m.doneToday}</div><div class="text-[9px] uppercase font-black text-slate-500">Hoje</div></div>
             <div class="bg-slate-900 border border-slate-800 rounded-xl py-1.5"><div class="text-base font-extrabold text-indigo-300">${m.running}</div><div class="text-[9px] uppercase font-black text-slate-500">Atendendo</div></div>
           </div>
-        </div>`).join('');
+        </div>`;
+      grid.innerHTML = items.map((it) => it.m.role === 'ADM' ? admMemberCard(it.m, it.pi, true) : techCard(it)).join('');
     }
 
     // ======================= FÉRIAS =======================
@@ -7402,19 +7592,25 @@ function pfBadge() {
     const vacAdd = (ymd, n) => { const d = new Date(ymd + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); };
     const vacDays = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000) + 1;
     const vacRange = (v) => `${vfDate(v.from)} a ${vfDate(v.to)}`;
+    const VAC_REASONS = { MEDICO: 'Atestado médico', LICENCA: 'Licença', TREINAMENTO: 'Treinamento', FOLGA: 'Folga / compensação', OUTRO: 'Outro motivo' };
+    const isLeave = (x) => !!x && x.kind === 'AFASTAMENTO';
     const VAC_BADGE = { ATIVA: ['amber', 'DE FÉRIAS'], AGENDADA: ['sky', 'AGENDADA'], SOLICITADA: ['orange', 'AGUARDANDO'], CONCLUIDA: ['slate', 'CONCLUÍDA'], RECUSADA: ['rose', 'RECUSADA'], CANCELADA: ['slate', 'CANCELADA'], ENCERRADA: ['slate', 'ENCERRADA'] };
-    function vacBadge(v) { const b = VAC_BADGE[v.phase] || VAC_BADGE[v.status] || ['slate', v.status]; return `<span class="px-2 py-0.5 rounded text-[10px] font-bold border bg-${b[0]}-500/15 text-${b[0]}-300 border-${b[0]}-500/30">${b[1]}</span>`; }
+    function vacBadge(v) {
+      let b = VAC_BADGE[v.phase] || VAC_BADGE[v.status] || ['slate', v.status];
+      if (isLeave(v) && v.phase === 'ATIVA') b = ['violet', 'AFASTADO']; else if (isLeave(v) && v.phase === 'AGENDADA') b = ['violet', 'AFASTAMENTO AGENDADO']; return `<span class="px-2 py-0.5 rounded text-[10px] font-bold border bg-${b[0]}-500/15 text-${b[0]}-300 border-${b[0]}-500/30">${b[1]}</span>`; }
     function vacSummary() { const it = state.vac.items; return { requests: it.filter(v => v.status === 'SOLICITADA').length, active: it.filter(v => v.phase === 'ATIVA').length }; }
     function vacOf(uid) { const l = state.vac.items.filter(v => v.userId === uid); return l.find(v => v.phase === 'ATIVA') || l.find(v => v.phase === 'AGENDADA') || l.find(v => v.status === 'SOLICITADA') || null; }
     function vacUserBadge(uid) {
       const v = vacOf(uid); if (!v) return '';
-      const t = v.phase === 'ATIVA' ? ['amber', `🌴 Férias até ${vfDate(v.to)}`] : v.phase === 'AGENDADA' ? ['sky', `Férias ${vacRange(v)}`] : ['orange', 'Solicitou férias'];
+      const L = isLeave(v), why = L && v.reason ? ` (${VAC_REASONS[v.reason] || ''})` : '';
+      const t = v.phase === 'ATIVA' ? (L ? ['violet', `Afastado${why} até ${vfDate(v.to)}`] : ['amber', `🌴 Férias até ${vfDate(v.to)}`]) : v.phase === 'AGENDADA' ? [L ? 'violet' : 'sky', `${L ? 'Afastamento' : 'Férias'} ${vacRange(v)}`] : ['orange', 'Solicitou férias'];
       return `<span class="ml-1 text-[10px] px-2 py-0.5 rounded font-bold border bg-${t[0]}-500/15 text-${t[0]}-300 border-${t[0]}-500/40">${esc(t[1])}</span>`;
     }
     // férias que ainda vão começar (as em andamento já aparecem no status de presença)
     function vacTag(m) {
       if (!m || !m.vacation || m.vacation.active) return '';
-      return `<div class="text-[10px] text-sky-300 mt-0.5"><i class="fa-solid fa-umbrella-beach mr-1"></i>Férias de ${esc(vfDate(m.vacation.from))} a ${esc(vfDate(m.vacation.to))}</div>`;
+      const L = isLeave(m.vacation);
+      return `<div class="text-[10px] ${L ? 'text-violet-300' : 'text-sky-300'} mt-0.5"><i class="fa-solid ${L ? 'fa-user-injured' : 'fa-umbrella-beach'} mr-1"></i>${L ? 'Afastamento' : 'Férias'} de ${esc(vfDate(m.vacation.from))} a ${esc(vfDate(m.vacation.to))}</div>`;
     }
     async function vacLoad(force) {
       const v = state.vac;
@@ -7435,8 +7631,8 @@ function pfBadge() {
       if (profileState.data && profileState.data.user.me && !byId('modal-tech-profile').classList.contains('hidden')) renderProfile(true);
     }
     function vacCardAdm(v, actions) {
-      const days = vacDays(v.from, v.to);
-      const border = v.status === 'SOLICITADA' ? 'border-orange-500/50' : v.phase === 'ATIVA' ? 'border-amber-500/50' : 'border-slate-800';
+      const days = vacDays(v.from, v.to), L = isLeave(v);
+      const border = v.status === 'SOLICITADA' ? 'border-orange-500/50' : v.phase === 'ATIVA' ? (L ? 'border-violet-500/50' : 'border-amber-500/50') : 'border-slate-800';
       const who = v.byTech ? 'solicitada pelo técnico' : `registrada por ${esc(v.requestedBy || 'administrador')}`;
       let info = '';
       if (v.status === 'SOLICITADA') info = v.openNow ? `${v.openNow} verificação(ões) em aberto com ele hoje` : 'sem verificações em aberto';
@@ -7445,13 +7641,16 @@ function pfBadge() {
       const btn = (cls, ico, txt, fn) => `<button type="button" onclick="${fn}" class="px-3 py-1.5 rounded-lg border text-xs font-bold transition ${cls}"><i class="fa-solid ${ico} mr-1"></i>${txt}</button>`;
       let act = '';
       if (actions) {
+        const ext = btn('bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700', 'fa-calendar-plus', 'Alterar fim', `vacExtend('${esc(v.id)}')`);
         if (v.status === 'SOLICITADA') act = btn('bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 border-emerald-500/40', 'fa-check', 'Aprovar', `vacDecide('${esc(v.id)}', true)`) + btn('bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 border-rose-500/40', 'fa-xmark', 'Recusar', `vacDecide('${esc(v.id)}', false)`);
-        else if (v.phase === 'ATIVA') act = btn('bg-amber-500/15 hover:bg-amber-500/30 text-amber-300 border-amber-500/40', 'fa-flag-checkered', 'Encerrar férias', `vacCancel('${esc(v.id)}', true)`);
-        else if (v.phase === 'AGENDADA') act = btn('bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700', 'fa-ban', 'Cancelar', `vacCancel('${esc(v.id)}', false)`);
+        else if (v.phase === 'ATIVA') act = ext + btn(L ? 'bg-violet-500/15 hover:bg-violet-500/30 text-violet-300 border-violet-500/40' : 'bg-amber-500/15 hover:bg-amber-500/30 text-amber-300 border-amber-500/40', 'fa-flag-checkered', L ? 'Encerrar afastamento' : 'Encerrar férias', `vacCancel('${esc(v.id)}', true)`);
+        else if (v.phase === 'AGENDADA') act = ext + btn('bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700', 'fa-ban', 'Cancelar', `vacCancel('${esc(v.id)}', false)`);
+      } else if (!['SOLICITADA', 'ATIVA', 'AGENDADA'].includes(v.phase)) {
+        act = `<button type="button" onclick="vacClear({ id: '${esc(v.id)}' })" title="Apagar este registro do histórico" aria-label="Apagar este registro do histórico" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-rose-600/30 text-slate-400 hover:text-rose-200 border border-slate-700 transition"><i class="fa-solid fa-trash-can text-xs"></i></button>`;
       }
       return `<div class="bg-slate-950 border ${border} rounded-2xl p-4 flex flex-col sm:flex-row sm:items-start gap-3 justify-between min-w-0">
         <div class="min-w-0 space-y-1 text-xs">
-          <div class="flex flex-wrap items-center gap-2"><span class="font-bold text-white text-sm break-words">${esc(v.user)}</span>${vacBadge(v)}<span class="text-[10px] text-slate-500">${esc(SHIFT_LABEL[v.shift] || v.shift || '')}</span></div>
+          <div class="flex flex-wrap items-center gap-2"><span class="font-bold text-white text-sm break-words">${esc(v.user)}</span>${vacBadge(v)}${L && v.reasonLabel ? `<span class="chip !text-violet-200 !border-violet-500/40">${esc(v.reasonLabel)}</span>` : ''}<span class="text-[10px] text-slate-500">${esc(SHIFT_LABEL[v.shift] || v.shift || '')}</span></div>
           <div class="text-slate-300"><i class="fa-regular fa-calendar mr-1 text-slate-500"></i>${esc(vacRange(v))} · ${days} dia${days === 1 ? '' : 's'}</div>
           ${v.note ? `<div class="text-slate-300 break-words">“${esc(v.note)}”</div>` : ''}
           <div class="text-[10px] text-slate-500">${who}${info ? ' · ' + info : ''}</div>
@@ -7468,9 +7667,10 @@ function pfBadge() {
       const sec = (title, ico, cls, arr, empty, actions) => `<section><h4 class="text-xs font-black uppercase tracking-wider ${cls} mb-2 flex items-center gap-2"><i class="fa-solid ${ico}"></i>${title} <span class="text-slate-500 font-mono">${arr.length}</span></h4>
         ${arr.length ? `<div class="grid grid-cols-1 xl:grid-cols-2 gap-3">${arr.map(x => vacCardAdm(x, actions)).join('')}</div>` : `<div class="text-xs text-slate-500 border border-dashed border-slate-800 rounded-2xl p-4">${empty}</div>`}</section>`;
       box.innerHTML = sec('Aguardando sua decisão', 'fa-inbox', 'text-orange-300', req, 'Nenhuma solicitação no momento.', true)
-        + sec('De férias agora', 'fa-umbrella-beach', 'text-amber-300', act, 'Ninguém de férias hoje.', true)
-        + sec('Agendadas', 'fa-calendar-days', 'text-sky-300', up, 'Nenhuma férias agendada.', true)
-        + (hist.length ? `<section><h4 class="text-xs font-black uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left"></i>Histórico <span class="text-slate-500 font-mono">${hist.length}</span></h4>
+        + sec('Ausentes agora (férias e afastamentos)', 'fa-umbrella-beach', 'text-amber-300', act, 'Ninguém ausente hoje.', true)
+        + sec('Agendadas', 'fa-calendar-days', 'text-sky-300', up, 'Nada agendado.', true)
+        + (hist.length ? `<section><div class="flex items-center justify-between gap-2 mb-2 flex-wrap"><h4 class="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left"></i>Histórico <span class="text-slate-500 font-mono">${hist.length}</span></h4>
+            <button type="button" onclick="vacClearAsk()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600/30 text-slate-300 hover:text-rose-200 border border-slate-700 text-[11px] font-bold transition"><i class="fa-solid fa-broom mr-1"></i>Limpar histórico</button></div>
             <div class="grid grid-cols-1 xl:grid-cols-2 gap-3">${hist.slice(0, v.hist).map(x => vacCardAdm(x, false)).join('')}</div>
             ${hist.length > v.hist ? `<button type="button" onclick="state.vac.hist += 15; vacRenderAdm()" class="mt-3 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold">Mostrar mais (${hist.length - v.hist})</button>` : ''}</section>` : '');
     }
@@ -7498,35 +7698,78 @@ function pfBadge() {
       const v = state.vac.items.find(x => x.id === id); if (!v) return;
       const adm = state.currentUser.role === 'ADM';
       const html = running ? `<p><b class="text-slate-100">${esc(v.user)}</b> volta a receber verificações agora.</p>` : `<p>${adm ? `<b class="text-slate-100">${esc(v.user)}</b>: ` : ''}${esc(vacRange(v))}.</p>`;
-      if (await askConfirm({ tone: 'warn', title: running ? 'Encerrar as férias agora?' : (v.status === 'SOLICITADA' ? 'Cancelar a solicitação?' : 'Cancelar as férias?'), html, ok: running ? 'Encerrar' : 'Cancelar férias', cancel: 'Voltar' })) {
-        await vacCall('/api/vacations/cancel', { id }, running ? 'Férias encerradas.' : 'Cancelada.');
+      const nome = isLeave(v) ? 'afastamento' : 'férias';
+      if (await askConfirm({ tone: 'warn', title: running ? `Encerrar o ${nome} agora?`.replace('o férias', 'as férias') : (v.status === 'SOLICITADA' ? 'Cancelar a solicitação?' : (isLeave(v) ? 'Cancelar o afastamento?' : 'Cancelar as férias?')), html, ok: running ? 'Encerrar' : (isLeave(v) ? 'Cancelar afastamento' : 'Cancelar férias'), cancel: 'Voltar' })) {
+        await vacCall('/api/vacations/cancel', { id }, running ? (isLeave(v) ? 'Afastamento encerrado.' : 'Férias encerradas.') : 'Cancelado.');
       }
     }
-    // registrar (ADM) ou solicitar (técnico)
-    function vacOpen(userId) {
+    // ADM: muda o último dia de férias/afastamento que ainda não terminou (prorrogar ou antecipar)
+    async function vacExtend(id) {
+      const v = state.vac.items.find(x => x.id === id); if (!v) return;
+      const html = `<p><b class="text-slate-100">${esc(v.user)}</b>: ${esc(vacRange(v))}.</p><label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-2 mb-1" for="vac-ext-to">Novo último dia</label><input id="vac-ext-to" type="date" min="${todayStr}" value="${esc(v.to)}" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white text-xs focus:outline-none focus:border-brand-500">`;
+      if (!(await askConfirm({ tone: 'primary', icon: 'fa-calendar-plus', title: isLeave(v) ? 'Prorrogar o afastamento?' : 'Alterar o fim das férias?', html, ok: 'Salvar nova data', cancel: 'Voltar' }))) return;
+      const to = (byId('vac-ext-to') || {}).value || '';
+      if (!to || to === v.to) return;
+      await vacCall('/api/vacations/extend', { id, to }, 'Período atualizado.');
+    }
+    // ADM: apaga registros que já não valem (recusados, cancelados, encerrados, concluídos). Nunca apaga o que está em andamento, agendado ou aguardando.
+    async function vacClear(body, okMsg) {
+      const r = await rotinaApi('POST', '/api/vacations/clear', body);
+      if (!r.ok) { showToast((r.data && r.data.error) || 'Não foi possível limpar o histórico.', 'error'); return; }
+      showToast(r.data.deleted ? `${r.data.deleted} registro${r.data.deleted === 1 ? '' : 's'} apagado${r.data.deleted === 1 ? '' : 's'} do histórico.` : 'Nada para apagar.', r.data.deleted ? 'success' : 'info');
+      await vacLoad(true);
+    }
+    async function vacClearAsk() {
+      const html = `<p>Apaga do histórico os registros que <b class="text-slate-100">já terminaram</b> (concluídos, recusados, cancelados e encerrados). O que está em andamento, agendado ou aguardando decisão <b class="text-slate-100">nunca é apagado</b>. Não dá para desfazer.</p>
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-2 mb-1" for="vac-clr-scope">O que apagar</label>
+        <select id="vac-clr-scope" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white text-xs focus:outline-none focus:border-rose-500">
+          <option value="ALL">Todo o histórico</option><option value="90">Só o que terminou há mais de 90 dias</option><option value="30">Só o que terminou há mais de 30 dias</option></select>`;
+      if (!(await askConfirm({ tone: 'danger', icon: 'fa-broom', title: 'Limpar o histórico?', html, ok: 'Apagar histórico', cancel: 'Voltar' }))) return;
+      const sc = (byId('vac-clr-scope') || {}).value || 'ALL';
+      await vacClear(sc === 'ALL' ? {} : { before: vacAdd(todayStr, -parseInt(sc, 10)) });
+    }
+    // registrar férias ou afastamento (ADM) ou solicitar férias (técnico). kind = 'AFASTAMENTO' só para o ADM
+    function vacOpen(userId, kind) {
       const adm = state.currentUser.role === 'ADM';
-      state.vac.ctx = { adm, busy: false };
-      byId('vac-title').textContent = adm ? 'Registrar férias' : 'Solicitar férias';
-      byId('vac-sub').textContent = adm ? 'Já fica aprovada. No período o técnico não recebe verificações.' : 'Sua solicitação vai para o administrador. Você só sai das verificações depois de aprovada.';
+      state.vac.ctx = { adm, busy: false, kind: adm && kind === 'AFASTAMENTO' ? 'AFASTAMENTO' : 'FERIAS' };
+      byId('vac-kind-wrap').classList.toggle('hidden', !adm);
       byId('vac-tech-wrap').classList.toggle('hidden', !adm);
       byId('vac-ret-wrap').classList.toggle('hidden', !adm);
-      byId('vac-ok-txt').textContent = adm ? 'Registrar férias' : 'Enviar solicitação';
       if (adm) {
         const techs = state.users.filter(u => u.role === 'TEC' && u.status === 'APROVADO').sort((a, b) => a.name.localeCompare(b.name));
         byId('vac-tech').innerHTML = techs.map(u => `<option value="${esc(u.id)}" ${u.id === userId ? 'selected' : ''}>${esc(u.name)}</option>`).join('');
         byId('vac-tech').onchange = vacHint;
       }
-      byId('vac-from').value = todayStr; byId('vac-to').value = vacAdd(todayStr, 29); byId('vac-note').value = ''; byId('vac-ret').checked = true;
-      vacHint(); openModal('modal-vacation');
+      byId('vac-note').value = ''; byId('vac-ret').checked = true; byId('vac-reason').value = 'MEDICO';
+      vacKind(state.vac.ctx.kind, true); openModal('modal-vacation');
+    }
+    function vacKind(k, fresh) {
+      const c = state.vac.ctx; if (!c) return;
+      c.kind = k; const L = k === 'AFASTAMENTO', adm = c.adm;
+      byId('vac-title').textContent = L ? 'Registrar afastamento' : (adm ? 'Registrar férias' : 'Solicitar férias');
+      byId('vac-sub').textContent = L ? 'Atestado médico, licença etc. Já fica valendo: no período o técnico não recebe verificações nem redistribuição.'
+        : (adm ? 'Já fica aprovada. No período o técnico não recebe verificações.' : 'Sua solicitação vai para o administrador. Você só sai das verificações depois de aprovada.');
+      byId('vac-ok-txt').textContent = L ? 'Registrar afastamento' : (adm ? 'Registrar férias' : 'Enviar solicitação');
+      byId('vac-ok').className = `px-5 py-2.5 rounded-xl font-extrabold text-xs transition flex items-center justify-center gap-2 text-white ${L ? 'bg-violet-600 hover:bg-violet-500' : 'bg-amber-600 hover:bg-amber-500'}`;
+      byId('vac-reason-wrap').classList.toggle('hidden', !L);
+      const on = (kk) => `flex-1 px-3 py-2 rounded-lg transition ${k === kk ? (kk === 'AFASTAMENTO' ? 'bg-violet-600 text-white' : 'bg-amber-600 text-white') : 'text-slate-400 hover:text-white'}`;
+      byId('vac-kind-FERIAS').className = on('FERIAS'); byId('vac-kind-AFASTAMENTO').className = on('AFASTAMENTO');
+      if (fresh || !byId('vac-from').value) { byId('vac-from').value = todayStr; byId('vac-to').value = vacAdd(todayStr, L ? 6 : 29); }
+      else if (L && byId('vac-to').value === vacAdd(todayStr, 29)) byId('vac-to').value = vacAdd(todayStr, 6);
+      else if (!L && byId('vac-to').value === vacAdd(todayStr, 6)) byId('vac-to').value = vacAdd(todayStr, 29);
+      vacHint();
     }
     function vacHint() {
       const a = byId('vac-from').value, b = byId('vac-to').value, h = byId('vac-hint'), ok = byId('vac-ok');
+      const L = !!(state.vac.ctx && state.vac.ctx.kind === 'AFASTAMENTO');
       let msg, bad = true;
       if (!a || !b) msg = 'Escolha o primeiro e o último dia.';
       else if (b < a) msg = 'O último dia não pode ser antes do primeiro.';
-      else if (a < todayStr) msg = 'O primeiro dia não pode ser uma data que já passou.';
-      else if (vacDays(a, b) > 90) msg = 'No máximo 90 dias por período.';
-      else { bad = false; const n = vacDays(a, b); msg = `${n} dia${n === 1 ? '' : 's'}${a === todayStr ? ' · começa hoje' : ''}`; }
+      else if (L && a < vacAdd(todayStr, -60)) msg = 'O afastamento pode começar, no máximo, 60 dias atrás.';
+      else if (L && b < todayStr) msg = 'O afastamento precisa terminar hoje ou depois.';
+      else if (!L && a < todayStr) msg = 'O primeiro dia não pode ser uma data que já passou.';
+      else if (vacDays(a, b) > (L ? 365 : 90)) msg = `No máximo ${L ? 365 : 90} dias por período.`;
+      else { bad = false; const n = vacDays(a, b); msg = `${n} dia${n === 1 ? '' : 's'}${a === todayStr ? ' · começa hoje' : (a < todayStr ? ' · já começou (registro retroativo)' : '')}`; }
       h.className = 'text-[11px] ' + (bad ? 'text-rose-300' : 'text-slate-400'); h.textContent = msg;
       ok.disabled = bad; ok.classList.toggle('opacity-50', bad); ok.classList.toggle('cursor-not-allowed', bad);
       if (state.vac.ctx && state.vac.ctx.adm) {
@@ -7538,9 +7781,13 @@ function pfBadge() {
     async function vacSubmit() {
       const c = state.vac.ctx; if (!c || c.busy) return;
       const body = { from: byId('vac-from').value, to: byId('vac-to').value, note: byId('vac-note').value.trim() };
-      if (c.adm) { body.userId = byId('vac-tech').value; body.returnOpen = byId('vac-ret').checked; if (!body.userId) { showToast('Escolha o técnico.', 'warning'); return; } }
+      if (c.adm) {
+        body.userId = byId('vac-tech').value; body.returnOpen = byId('vac-ret').checked; body.kind = c.kind;
+        if (c.kind === 'AFASTAMENTO') body.reason = byId('vac-reason').value;
+        if (!body.userId) { showToast('Escolha o técnico.', 'warning'); return; }
+      }
       c.busy = true; byId('vac-ok').disabled = true;
-      const ok = await vacCall(c.adm ? '/api/vacations/create' : '/api/vacations/request', body, c.adm ? 'Férias registradas.' : 'Solicitação enviada ao administrador.');
+      const ok = await vacCall(c.adm ? '/api/vacations/create' : '/api/vacations/request', body, c.adm ? (c.kind === 'AFASTAMENTO' ? 'Afastamento registrado.' : 'Férias registradas.') : 'Solicitação enviada ao administrador.');
       c.busy = false; byId('vac-ok').disabled = false;
       if (ok) closeModal('modal-vacation');
     }
@@ -7551,13 +7798,783 @@ function pfBadge() {
       const past = v.items.filter(x => !open.includes(x)).slice(0, 3);
       const line = (x) => `<div class="flex flex-wrap items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs min-w-0">
         ${vacBadge(x)}<span class="text-slate-200">${esc(vacRange(x))}</span><span class="text-slate-500">${vacDays(x.from, x.to)} dia(s)</span>
+        ${isLeave(x) && x.reasonLabel ? `<span class="chip !text-violet-200 !border-violet-500/40">${esc(x.reasonLabel)}</span>` : ''}
         ${x.status === 'RECUSADA' && x.decisionNote ? `<span class="text-rose-300 break-words">“${esc(x.decisionNote)}”</span>` : ''}
-        ${(x.status === 'SOLICITADA' || x.phase === 'AGENDADA') ? `<button type="button" onclick="vacCancel('${esc(x.id)}', false)" class="ml-auto px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-600/30 text-slate-300 hover:text-rose-200 border border-slate-700 text-[11px] font-bold">Cancelar</button>` : ''}</div>`;
+        ${!isLeave(x) && (x.status === 'SOLICITADA' || x.phase === 'AGENDADA') ? `<button type="button" onclick="vacCancel('${esc(x.id)}', false)" class="ml-auto px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-600/30 text-slate-300 hover:text-rose-200 border border-slate-700 text-[11px] font-bold">Cancelar</button>` : ''}</div>`;
       return `<div class="py-4 border-b border-slate-800">
-        <div class="flex items-center justify-between gap-2 mb-2"><span class="text-[11px] font-black uppercase tracking-wider text-slate-400"><i class="fa-solid fa-umbrella-beach text-amber-400 mr-1"></i>Minhas férias</span>
+        <div class="flex items-center justify-between gap-2 mb-2"><span class="text-[11px] font-black uppercase tracking-wider text-slate-400"><i class="fa-solid fa-umbrella-beach text-amber-400 mr-1"></i>Minhas férias e afastamentos</span>
           <button type="button" onclick="vacOpen()" class="text-[11px] font-bold text-amber-300 hover:text-white"><i class="fa-solid fa-plus mr-1"></i>Solicitar férias</button></div>
         ${!v.loaded ? '<div class="text-xs text-slate-500">Carregando…</div>' : (open.length || past.length) ? `<div class="space-y-1.5">${open.map(line).join('')}${past.map(line).join('')}</div>` : '<div class="text-xs text-slate-500">Nenhuma solicitação. Quando entrar de férias você não recebe verificações e a equipe vê o seu status.</div>'}
       </div>`;
+    }
+
+    // ======================= RANKING DE NÍVEIS (XP + EMBLEMAS) E HABILIDADES =======================
+    // O XP é calculado pelo servidor das verificações concluídas (nunca gravado). A tela só mostra: nível, barra de progresso,
+    // emblema (arte pronta ou imagem enviada pelo ADM), ranking da equipe e as habilidades que cada técnico declara.
+    const fmtNum = (n) => Number(n || 0).toLocaleString('pt-BR');
+
+    // Artes prontas do sistema (a mesma lista vale no servidor: app/Rank.php PRESETS). Cada uma é um degradê + um ícone.
+    const RK_PRESETS = {
+      recruta:   { n: 'Recruta',   ico: 'fa-user',               a: '#38bdf8', b: '#1d4ed8' },
+      escudo:    { n: 'Escudo',    ico: 'fa-shield-halved',      a: '#94a3b8', b: '#334155' },
+      cavaleiro: { n: 'Cavaleiro', ico: 'fa-chess-knight',       a: '#fbbf24', b: '#b45309' },
+      mago:      { n: 'Mago',      ico: 'fa-hat-wizard',         a: '#a78bfa', b: '#5b21b6' },
+      dragao:    { n: 'Dragão',    ico: 'fa-dragon',             a: '#34d399', b: '#047857' },
+      coroa:     { n: 'Coroa',     ico: 'fa-crown',              a: '#fb923c', b: '#b91c1c' },
+      estrela:   { n: 'Estrela',   ico: 'fa-star',               a: '#fde047', b: '#ca8a04' },
+      raio:      { n: 'Raio',      ico: 'fa-bolt',               a: '#67e8f9', b: '#0e7490' },
+      fogo:      { n: 'Fogo',      ico: 'fa-fire',               a: '#fb7185', b: '#be123c' },
+      gema:      { n: 'Gema',      ico: 'fa-gem',                a: '#f0abfc', b: '#a21caf' },
+      trofeu:    { n: 'Troféu',    ico: 'fa-trophy',             a: '#fcd34d', b: '#a16207' },
+      medalha:   { n: 'Medalha',   ico: 'fa-medal',              a: '#fdba74', b: '#9a3412' },
+      foguete:   { n: 'Foguete',   ico: 'fa-rocket',             a: '#93c5fd', b: '#1e40af' },
+      aguia:     { n: 'Águia',     ico: 'fa-feather-pointed',    a: '#bef264', b: '#4d7c0f' },
+      lobo:      { n: 'Lobo',      ico: 'fa-paw',                a: '#cbd5e1', b: '#475569' },
+      fenix:     { n: 'Fênix',     ico: 'fa-fire-flame-curved',  a: '#fda4af', b: '#c2410c' },
+      comando:   { n: 'Comando',   ico: 'fa-user-shield',        a: '#818cf8', b: '#3730a3' },
+      torre:     { n: 'Torre',     ico: 'fa-chess-rook',         a: '#c4b5fd', b: '#5b21b6' },
+      rei:       { n: 'Rei',       ico: 'fa-chess-king',         a: '#fcd34d', b: '#92400e' },
+      sol:       { n: 'Sol',       ico: 'fa-sun',                a: '#fde68a', b: '#ea580c' },
+    };
+    // cor da etiqueta de XP de cada nível (como na hierarquia: cinza, cinza, azul, roxo, verde, laranja)
+    const RK_TONE = {
+      1: 'bg-slate-800 text-slate-200 border-slate-700', 2: 'bg-slate-800 text-slate-200 border-slate-700',
+      3: 'bg-blue-500/15 text-blue-300 border-blue-500/30', 4: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
+      5: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', 6: 'bg-orange-500/15 text-orange-300 border-orange-500/30',
+    };
+    // ícones de habilidade: traço fino (SVG), discretos e modernos. Uma chave sem desenho aqui cai no ícone padrão do Font Awesome.
+    const SK_SVG = {
+      "fa-satellite-dish": ["Antena", "<path d='M5 11a8 8 0 0 1 8 8'/><path d='M5 4a15 15 0 0 1 15 15'/><circle cx='6' cy='18' r='1.8'/>"],
+      "fa-tower-cell": ["Torre", "<circle cx='12' cy='8' r='1.6'/><path d='M8.2 4.6a5.2 5.2 0 0 0 0 6.8M15.8 4.6a5.2 5.2 0 0 1 0 6.8'/><path d='M12 9.6 9 21M12 9.6 15 21M9.8 17h4.4'/>"],
+      "fa-wifi": ["Wi-Fi", "<path d='M2.5 9a14 14 0 0 1 19 0'/><path d='M5.6 12.4a9.5 9.5 0 0 1 12.8 0'/><path d='M8.8 15.7a5 5 0 0 1 6.4 0'/><circle cx='12' cy='19' r='.9' fill='currentColor'/>"],
+      "fa-network-wired": ["Rede", "<rect x='9' y='3' width='6' height='5' rx='1.2'/><rect x='2.5' y='16' width='6' height='5' rx='1.2'/><rect x='15.5' y='16' width='6' height='5' rx='1.2'/><path d='M12 8v4M5.5 16v-4h13v4'/>"],
+      "fa-ethernet": ["Cabo de rede", "<path d='M5 4h14v9h-3v3h-8v-3H5z'/><path d='M9 7.5v2.5M12 7.5v2.5M15 7.5v2.5M12 16v4.5'/>"],
+      "fa-magnifying-glass-chart": ["Diagnóstico", "<circle cx='10.5' cy='10.5' r='6.5'/><path d='m15.5 15.5 5 5'/><path d='M8 12.5v-1.5M10.5 12.5v-4M13 12.5V9.5'/>"],
+      "fa-headset": ["Atendimento", "<path d='M4 14v-2a8 8 0 0 1 16 0v2'/><rect x='3' y='13' width='4' height='6' rx='1.6'/><rect x='17' y='13' width='4' height='6' rx='1.6'/><path d='M19 19v.5a2 2 0 0 1-2 2h-3'/>"],
+      "fa-phone": ["Telefone", "<path d='M21 16.5v3a2 2 0 0 1-2.2 2 19 19 0 0 1-8.3-3 18.7 18.7 0 0 1-5.8-5.8 19 19 0 0 1-3-8.4A2 2 0 0 1 3.7 2.2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L7.6 9.9a16 16 0 0 0 6 6l1.1-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z'/>"],
+      "fa-wrench": ["Ferramenta", "<path d='M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z'/>"],
+      "fa-file-pen": ["Documentação", "<path d='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z'/><path d='M14 3v5h5M9 13h6M9 17h4'/>"],
+      "fa-server": ["Servidor", "<rect x='3' y='4' width='18' height='6' rx='2'/><rect x='3' y='14' width='18' height='6' rx='2'/><path d='M7 7h.01M7 17h.01'/>"],
+      "fa-database": ["Banco de dados", "<ellipse cx='12' cy='5.5' rx='8' ry='3'/><path d='M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3'/>"],
+      "fa-globe": ["Internet", "<circle cx='12' cy='12' r='9'/><path d='M3 12h18M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.400 5.600 12 3z'/>"],
+      "fa-shield-halved": ["Segurança", "<path d='M12 3 4.5 6v6c0 4.4 3.1 7.7 7.5 9 4.4-1.3 7.5-4.600 7.5-9V6z'/><path d='M12 3v18'/>"],
+      "fa-lock": ["Acesso", "<rect x='5' y='11' width='14' height='10' rx='2'/><path d='M8 11V7.500a4 4 0 0 1 8 0V11'/>"],
+      "fa-bug": ["Falhas", "<rect x='8' y='7' width='8' height='12' rx='4'/><path d='M9 7a3 3 0 0 1 6 0M4 9.500l4 2M20 9.500l-4 2M4 17l4-2M20 17l-4-2M3 13.500h5M16 13.500h5'/>"],
+      "fa-code": ["Código", "<path d='m8 7-5 5 5 5M16 7l5 5-5 5M14 5l-4 14'/>"],
+      "fa-computer": ["Computador", "<rect x='3' y='4' width='18' height='12' rx='2'/><path d='M8 20h8M12 16v4'/>"],
+      "fa-microchip": ["Equipamento", "<rect x='6' y='6' width='12' height='12' rx='2'/><rect x='9.500' y='9.500' width='5' height='5' rx='.8'/><path d='M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3'/>"],
+      "fa-mobile-screen": ["Celular", "<rect x='7' y='2.500' width='10' height='19' rx='2.500'/><path d='M11 18h2'/>"],
+      "fa-tv": ["TV", "<rect x='3' y='6.500' width='18' height='12.500' rx='2'/><path d='m8 2.500 4 4 4-4'/>"],
+      "fa-plug": ["Energia", "<path d='M9 2.500v5.500M15 2.500v5.500M6.500 8h11v3.500a5.500 5.500 0 0 1-11 0zM12 17v4.500'/>"],
+      "fa-handshake": ["Relacionamento", "<circle cx='9' cy='8' r='3'/><path d='M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1'/><circle cx='17' cy='9' r='2.400'/><path d='M17.500 14.200a4.500 4.500 0 0 1 3.500 4.300V20'/>"],
+      "fa-lightbulb": ["Ideias", "<path d='M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.7.600 1 1.400 1 2.100h5c0-.7.3-1.500 1-2.100A6 6 0 0 0 12 3z'/>"],
+      "fa-clock": ["Agilidade", "<circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/>"],
+      "fa-star": ["Estrela", "<path d='m12 3 2.700 5.600 6.100.9-4.400 4.300 1 6.100L12 17l-5.400 2.900 1-6.100-4.400-4.300 6.100-.9z'/>"],
+      "fa-bolt": ["Rapidez", "<path d='M13 2.500 4.500 14H11l-1 7.500L19.500 10H13z'/>"],
+      "fa-gauge-high": ["Desempenho", "<path d='M4 17a8 8 0 1 1 16 0'/><path d='m12 17 4-5'/><circle cx='12' cy='17' r='1' fill='currentColor'/>"],
+    };
+    const SK_ICON_LIST = Object.entries(SK_SVG).map(([k, v]) => [k, v[0]]);
+    const skIcon = (key, px) => SK_SVG[key]
+      ? `<svg viewBox="0 0 24 24" ${px ? `width="${px}" height="${px}"` : ''} fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SK_SVG[key][1]}</svg>`
+      : `<i class="fa-solid ${esc(key)}"></i>`;
+    const SK_METRICS = { manual: ['Só o administrador atribui', 'Nada é calculado: o ADM define o grau de cada técnico.'], action: ['Procedimentos escolhidos', 'Conta as verificações concluídas com um dos procedimentos marcados.'],
+      resolved: ['Verificações resolvidas', 'Conta as concluídas marcadas como resolvidas.'], os: ['O.S. criadas', 'Conta as concluídas em que o técnico abriu ordem de serviço.'],
+      contact: ['Contato com o cliente', 'Conta as concluídas em que o técnico falou com o cliente.'], docs: ['Observações completas', 'Conta as concluídas com observação de 80 caracteres ou mais.'] };
+    const SK_DEF_GRADES = [{ lvl: 1, name: 'Iniciante', mult: 1, color: '#94a3b8', desc: '' }, { lvl: 2, name: 'Intermediário', mult: 4, color: '#38bdf8', desc: '' },
+      { lvl: 3, name: 'Avançado', mult: 10, color: '#a78bfa', desc: '' }, { lvl: 4, name: 'Referência', mult: 25, color: '#fbbf24', desc: '' }];
+
+    const RK = { loaded: false, levels: [], rules: null, board: [], me: null, adm: { category: 'Comando', levels: [], rules: null, board: [], me: null }, at: 0, loading: null, again: false, lastDone: null, tab: 'levels', by: 'xp' };
+    const SK = { loaded: false, catalog: [], grades: SK_DEF_GRADES, team: [], at: 0, loading: null };
+    const skGrade = (lvl) => SK.grades.find((g) => g.lvl === lvl) || SK.grades[SK.grades.length - 1] || SK_DEF_GRADES[0];
+
+    // ---------- emblemas ----------
+    // art = 'preset:<chave>' (arte pronta) ou 'upload' (imagem do ADM; imgV vai na URL e muda a cada troca, então o navegador atualiza)
+    function rankArtRaw(art, lvl, imgV, px, track) {
+      const st = `width:${px}px;height:${px}px`;
+      if (art === 'upload') return `<span class="rk-art" style="${st}"><img src="api.php?r=rank/art&lvl=${lvl}&v=${imgV}${track === 'adm' ? '&track=adm' : ''}" alt="" draggable="false"></span>`;
+      const P = RK_PRESETS[String(art).replace('preset:', '')] || RK_PRESETS.recruta;
+      return `<span class="rk-art" style="${st};background:linear-gradient(145deg,${P.a},${P.b})"><i class="fa-solid ${P.ico}" style="font-size:${Math.round(px * 0.5)}px"></i></span>`;
+    }
+    // track: 'tec' (técnicos) ou 'adm' (administradores: categoria superior, níveis e ranking próprios)
+    const rkLevels = (track) => track === 'adm' ? RK.adm.levels : RK.levels;
+    const rankLevel = (lvl, track) => { const l = rkLevels(track); return l.find((x) => x.lvl === lvl) || l[0] || null; };
+    function rankArt(lvl, px, track) { const L = rankLevel(lvl, track); return L ? rankArtRaw(L.art, L.lvl, L.imgV, px, track) : ''; }
+    // "0 – 499 XP" ... "5.000+ XP"
+    function rankRange(i, track) { const l = rkLevels(track), L = l[i], N = l[i + 1]; return N ? `${fmtNum(L.min)} – ${fmtNum(N.min - 1)} XP` : `${fmtNum(L.min)}+ XP`; }
+
+    // ---------- carregamento ----------
+    async function rankLoad(force) {
+      if (RK.loading) { if (force) RK.again = true; return RK.loading; }
+      if (!force && RK.loaded && Date.now() - RK.at < 60000) return RK;
+      RK.loading = (async () => {
+        try {
+          const r = await rotinaApi('GET', '/api/rank');
+          if (r.ok) { Object.assign(RK, { levels: r.data.levels, rules: r.data.rules, board: r.data.board, me: r.data.me, adm: r.data.adm || RK.adm, loaded: true, at: Date.now() }); rankAfterLoad(); }
+        } finally { RK.loading = null; }
+        if (RK.again) { RK.again = false; rankLoad(true); }
+        return RK;
+      })();
+      return RK.loading;
+    }
+    // chamado a cada atualização do painel do técnico: recarrega se passou 1 min ou se ele concluiu algo (o XP mudou)
+    function rankTouch(done) {
+      const changed = typeof done === 'number' && RK.lastDone != null && done !== RK.lastDone;
+      if (typeof done === 'number') RK.lastDone = done;
+      if (!RK.loaded || changed || Date.now() - RK.at > 60000) rankLoad(changed);
+    }
+    // subiu de nível? avisa uma vez (guarda o último nível visto neste navegador)
+    function rankLevelUpCheck() {
+      const me = state.currentUser;
+      if (!me || me.role !== 'TEC' || !RK.me) return;   // (o ADM não recebe aviso de nível)
+      const key = 'rotina_rank_lvl_' + me.id; let prev = 0;
+      try { prev = parseInt(localStorage.getItem(key) || '0', 10) || 0; localStorage.setItem(key, String(RK.me.lvl)); } catch (_) { return; }
+      const L = rankLevel(RK.me.lvl);
+      if (prev && L && RK.me.lvl > prev) showToast(`Você subiu para o Nível ${L.lvl}: ${L.name}!`, 'success');
+    }
+    function rankAfterLoad() {
+      rankLevelUpCheck();
+      renderHeaderRank();
+      const me = state.currentUser;
+      if (me && me.role === 'TEC') {
+        if (state.tecMainSection === 'RANK') renderTecRankCard();
+        if (state.tecMainSection === 'TEAM' && teamState.loaded) renderTeam();
+      }
+      if (me && me.role === 'ADM' && state.admSubTab === 'APPROVALS' && state.usersView === 'TEAM' && teamState.loaded) renderAdmTeam();
+      if (me && me.role === 'TEC' && state.tecMainSection === 'TEAM' && teamState.loaded) renderTeam();
+      if (!byId('modal-rank').classList.contains('hidden')) renderRankModal();
+      if (!byId('modal-tech-profile').classList.contains('hidden') && profileState.data) renderProfile(true);
+    }
+    async function skLoad(force) {
+      if (SK.loading) return SK.loading;
+      if (!force && SK.loaded && Date.now() - SK.at < 60000) return SK;
+      SK.loading = (async () => {
+        try {
+          const r = await rotinaApi('GET', '/api/skills');
+          if (r.ok) { Object.assign(SK, { catalog: r.data.catalog, grades: r.data.grades && r.data.grades.length ? r.data.grades : SK_DEF_GRADES, team: r.data.team, loaded: true, at: Date.now() }); skAfterLoad(); }
+        } finally { SK.loading = null; }
+        return SK;
+      })();
+      return SK.loading;
+    }
+    function skAfterLoad() {
+      const me = state.currentUser;
+      if (me && me.role === 'TEC' && state.tecMainSection === 'RANK') renderTecSkillsArea();
+      if (!byId('modal-tech-profile').classList.contains('hidden') && profileState.data) renderProfile(true);
+    }
+
+    // ---------- peças reutilizáveis ----------
+    function renderHeaderRank() {
+      const el = byId('user-rank-chip'); if (!el) return;
+      const me = state.currentUser;
+      const adm = me && me.role === 'ADM', P = adm ? RK.adm.me : (me && me.role === 'TEC' ? RK.me : null), tr = adm ? 'adm' : 'tec';
+      const L = P ? rankLevel(P.lvl, tr) : null;
+      if (!L) { el.className = 'hidden'; el.innerHTML = ''; return; }
+      el.className = 'inline-flex items-center gap-1.5 text-[11px] text-amber-200 font-bold';
+      el.title = `${adm ? RK.adm.category + ' · ' : ''}${fmtNum(P.xp)} XP`;
+      el.innerHTML = `${rankArt(L.lvl, 18, tr)}<span class="truncate max-w-[9rem]">${esc(L.name)}</span>`;
+    }
+    // etiqueta "emblema + Nv 3 · Nome" nos cartões da equipe (o nível vem do ranking já carregado). role = 'ADM' usa a categoria superior.
+    function rankChipHtml(id, role) {
+      const adm = role === 'ADM', b = (adm ? RK.adm.board : RK.board).find((x) => x.id === id), L = b && rankLevel(b.lvl, adm ? 'adm' : 'tec');
+      return L ? `<div class="flex items-center gap-1.5 mt-1" title="${fmtNum(b.xp)} XP${adm ? ' · ' + esc(RK.adm.category) : ''}">${rankArt(L.lvl, 18, adm ? 'adm' : 'tec')}<span class="text-[10px] font-bold ${adm ? 'text-violet-200' : 'text-amber-200'} truncate">Nv ${L.lvl} · ${esc(L.name)}</span></div>` : '';
+    }
+    // cartão: emblema, nível, barra de progresso e quanto falta. o.track = 'adm' para administradores
+    function rankCardHtml(p, o = {}) {
+      const tr = o.track === 'adm' ? 'adm' : 'tec', L = rankLevel(p.lvl, tr), N = p.next ? rankLevel(p.next, tr) : null;
+      if (!L) return '';
+      const board = tr === 'adm' ? RK.adm.board : RK.board;
+      const pos = o.id ? board.findIndex((x) => x.id === o.id) + 1 : 0;
+      return `<div class="bg-slate-950 border ${tr === 'adm' ? 'border-violet-500/30' : 'border-slate-800'} rounded-2xl p-4 flex items-center gap-4">
+        ${rankArtRaw(L.art, L.lvl, L.imgV, o.compact ? 64 : 84, tr)}
+        <div class="min-w-0 flex-1">
+          <div class="text-[10px] font-black uppercase tracking-wider ${tr === 'adm' ? 'text-violet-300' : 'text-slate-500'}">${tr === 'adm' ? esc(RK.adm.category) + ' · ' : ''}Nível ${L.lvl}${pos ? ` · ${pos}º no ranking${tr === 'adm' ? ' dos administradores' : ''}` : ''}</div>
+          <div class="text-lg font-black text-white truncate">${esc(L.name)}</div>
+          <div class="mt-1.5 h-2.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r ${tr === 'adm' ? 'from-violet-500 to-fuchsia-400' : 'from-brand-500 to-cyan-400'}" style="width:${p.pct}%;transition:width .8s ease"></div></div>
+          <div class="flex flex-wrap justify-between gap-x-3 text-[11px] mt-1 text-slate-400">
+            <span><b class="text-white">${fmtNum(p.xp)}</b> XP${p.xp30 != null ? ` · <span class="text-slate-500">${fmtNum(p.xp30)} nos últimos 30 dias</span>` : ''}</span>
+            <span>${N ? `faltam <b class="text-slate-200">${fmtNum(p.toNext)}</b> XP para <b class="text-slate-200">${esc(N.name)}</b>` : 'Nível máximo alcançado!'}</span>
+          </div>
+        </div>
+      </div>`;
+    }
+    function rankRulesChips() {
+      const R = RK.rules; if (!R) return '';
+      const c = (txt) => `<span class="chip">${txt}</span>`;
+      return [R.base ? c(`Concluir uma verificação: <b class="text-slate-200">${R.base} XP</b>`) : '', R.res ? c(`Resolvida: <b class="text-slate-200">+${R.res}</b>`) : '',
+        R.time ? c(`No prazo: <b class="text-slate-200">+${R.time}</b>`) : '', R.alta ? c(`Prioridade alta: <b class="text-slate-200">+${R.alta}</b>`) : '',
+        R.urg ? c(`Urgente: <b class="text-slate-200">+${R.urg}</b>`) : ''].join('');
+    }
+    // ---------- emblemas de habilidade: só ícone + grau; os detalhes aparecem ao passar o mouse (ou tocar) ----------
+    const SKD = {};   // detalhes de cada emblema desenhado: chave -> { s: dado da habilidade do técnico, name: de quem }
+    let skdSeq = 0;
+    function skBadge(s, o = {}) {
+      const S = SK.catalog.find((c) => c.id === s.id); if (!S) return '';
+      const G = skGrade(s.level), key = 'k' + (++skdSeq);
+      SKD[key] = { s, S, G, who: o.who || '' };
+      if (skdSeq > 4000) { skdSeq = 0; for (const k in SKD) delete SKD[k]; SKD[key] = { s, S, G, who: o.who || '' }; }
+      return `<button type="button" class="sk-badge ${o.size || ''} ${s.src === 'adm' ? 'adj' : ''}" data-skk="${key}" style="--c:${esc(S.color || '#38bdf8')};--g:${esc(G.color)}" aria-label="${esc(S.label)}: ${esc(G.name)}">${skIcon(S.icon)}<span class="sk-lv">${s.level}</span></button>`;
+    }
+    function skPopHtml(d) {
+      const { s, S, G } = d;
+      const nx = s.next, pct = nx ? Math.max(0, Math.min(100, Math.floor(s.n * 100 / nx.need))) : 100, NG = nx ? skGrade(nx.lvl) : null;
+      const manual = S.metric === 'manual';
+      return `<div class="flex items-center gap-2.5 mb-2">
+          <span class="sk-badge sm" style="--c:${esc(S.color || '#38bdf8')};--g:${esc(G.color)};cursor:default">${skIcon(S.icon)}</span>
+          <div class="min-w-0"><div class="font-extrabold text-white text-[13px] leading-tight truncate">${esc(S.label)}</div>
+            <div class="text-[11px] font-bold" style="color:${esc(G.color)}">${esc(G.name)} <span class="text-slate-500 font-semibold">· grau ${s.level} de ${SK.grades.length}</span></div></div></div>
+        ${S.desc ? `<div class="text-[11px] text-slate-400 leading-snug mb-2">${esc(S.desc)}</div>` : ''}
+        ${manual ? '' : `<div class="text-[11px] text-slate-400 mb-1"><b class="text-slate-100">${fmtNum(s.n)}</b> atividade${s.n === 1 ? '' : 's'} concluída${s.n === 1 ? '' : 's'}${s.rate ? ` · <b class="text-slate-100">${Math.round(s.rate)}%</b> resolvidas` : ''}</div>
+          ${nx ? `<div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full rounded-full" style="width:${pct}%;background:${esc(NG.color)}"></div></div>
+            <div class="text-[10px] text-slate-500 mt-1">${nx.left > 0 ? `faltam <b class="text-slate-300">${fmtNum(nx.left)}</b> para <b style="color:${esc(NG.color)}">${esc(NG.name)}</b>` : `volume atingido para <b style="color:${esc(NG.color)}">${esc(NG.name)}</b>; falta melhorar a taxa de resolvidas (mín. ${S.minRate}%)`}</div>` : '<div class="text-[10px] text-emerald-300 font-bold">Grau máximo</div>'}`}
+        <div class="text-[10px] mt-2 pt-2 border-t border-slate-800 ${s.src === 'adm' ? 'text-amber-300' : 'text-slate-500'}"><i class="fa-solid ${s.src === 'adm' ? 'fa-user-shield' : 'fa-wand-magic-sparkles'} mr-1"></i>${s.src === 'adm' ? 'Definida pelo administrador' : 'Calculada automaticamente'}${s.src === 'adm' && s.note ? ': ' + esc(s.note) : ''}</div>`;
+    }
+    let skPopEl = null, skPopFor = null, skPopTimer = null;
+    function skPopShow(btn, pinned) {
+      const d = SKD[btn.dataset.skk]; if (!d) return;
+      clearTimeout(skPopTimer);
+      if (!skPopEl) { skPopEl = document.createElement('div'); skPopEl.className = 'sk-pop'; skPopEl.setAttribute('role', 'tooltip'); document.body.appendChild(skPopEl); }
+      if (skPopFor && skPopFor !== btn) skPopFor.classList.remove('on');
+      skPopFor = btn; btn.classList.add('on'); skPopEl.dataset.pinned = pinned ? '1' : '';
+      skPopEl.innerHTML = skPopHtml(d);
+      const r = btn.getBoundingClientRect(), w = skPopEl.offsetWidth, h = skPopEl.offsetHeight;
+      let x = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+      let y = r.bottom + 8; if (y + h > window.innerHeight - 8) y = Math.max(8, r.top - h - 8);
+      skPopEl.style.left = x + 'px'; skPopEl.style.top = y + 'px';
+      requestAnimationFrame(() => skPopEl && skPopEl.classList.add('show'));
+    }
+    function skPopHide() {
+      clearTimeout(skPopTimer);
+      if (skPopFor) skPopFor.classList.remove('on'); skPopFor = null;
+      if (skPopEl) { skPopEl.classList.remove('show'); skPopEl.dataset.pinned = ''; }
+    }
+    // mouse: abre ao passar e fecha ao sair; toque/clique: abre fixo, e fecha ao tocar fora (ou no mesmo emblema)
+    document.addEventListener('mouseover', (e) => { const b = e.target.closest && e.target.closest('.sk-badge[data-skk]'); if (b && !(skPopEl && skPopEl.dataset.pinned === '1')) skPopShow(b, false); });
+    document.addEventListener('mouseout', (e) => { const b = e.target.closest && e.target.closest('.sk-badge[data-skk]'); if (b && !(skPopEl && skPopEl.dataset.pinned === '1')) skPopTimer = setTimeout(skPopHide, 80); });
+    document.addEventListener('focusin', (e) => { const b = e.target.closest && e.target.closest('.sk-badge[data-skk]'); if (b) skPopShow(b, false); });
+    document.addEventListener('focusout', (e) => { if (e.target.closest && e.target.closest('.sk-badge[data-skk]') && !(skPopEl && skPopEl.dataset.pinned === '1')) skPopHide(); });
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('.sk-badge[data-skk]');
+      if (b) { e.stopPropagation(); if (skPopFor === b && skPopEl && skPopEl.dataset.pinned === '1') skPopHide(); else skPopShow(b, true); return; }
+      if (skPopEl && skPopEl.dataset.pinned === '1') skPopHide();
+    }, true);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') skPopHide(); });
+    window.addEventListener('scroll', () => { if (skPopFor) skPopHide(); }, true);
+    const skMiniAvatar = (m, s) => `<button type="button" onclick="openTechProfile('${esc(m.id)}')" title="${esc(m.name)} · ${esc(skGrade(s.level).name)}" class="relative shrink-0">
+      <span class="w-8 h-8 rounded-lg bg-gradient-to-br ${avatarCls(m.name)} flex items-center justify-center text-[10px] font-black text-white overflow-hidden">${avatarInner(m.name, m.id, m.avatarV || 0)}</span>
+      <span class="absolute -bottom-1 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-slate-950 text-[8px] font-black flex items-center justify-center" style="color:${esc(skGrade(s.level).color)};box-shadow:inset 0 0 0 1.5px ${esc(skGrade(s.level).color)}">${s.level}</span></button>`;
+
+    // ---------- dashboard do técnico ----------
+    function renderTecRankCard() {
+      const box = byId('tec-rank-card'); if (!box) return;
+      if (!RK.loaded || !RK.me) { box.innerHTML = '<div class="skeleton h-40"></div>'; return; }
+      const me = state.currentUser;
+      box.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2"><i class="fa-solid fa-ranking-star text-amber-400"></i> Meu ranking</h3>
+          <div class="flex gap-2 text-[11px] font-bold">
+            <button onclick="openRankModal('levels')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"><i class="fa-solid fa-layer-group mr-1 text-brand-400"></i>Todos os níveis</button>
+            <button onclick="openRankModal('board')" class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-500/40 transition"><i class="fa-solid fa-trophy mr-1"></i>Ranking da equipe</button>
+          </div>
+        </div>
+        ${rankCardHtml(RK.me, { id: me.id })}
+        <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500"><span class="font-bold uppercase tracking-wider text-[10px]">Como ganhar XP</span>${rankRulesChips()}</div>
+      </div>`;
+    }
+    function renderTecSkillsArea() {
+      const box = byId('tec-skills-area'); if (!box) return;
+      if (!SK.loaded) { box.innerHTML = '<div class="skeleton h-28"></div>'; return; }
+      const me = state.currentUser, mine = (SK.team.find((t) => t.id === me.id) || { skills: [] }).skills;
+      const mineHtml = mine.length ? mine.map((s) => skBadge(s, { who: me.name })).join('')
+        : '<span class="text-xs text-slate-500">Ainda sem emblemas. Eles aparecem sozinhos conforme você conclui verificações; o administrador também pode conceder.</span>';
+      const teamHtml = SK.catalog.length ? SK.catalog.map((S) => {
+        const who = SK.team.map((m) => ({ m, s: m.skills.find((x) => x.id === S.id) })).filter((x) => x.s).sort((a, b) => b.s.level - a.s.level || a.m.name.localeCompare(b.m.name));
+        return `<div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center gap-2.5">
+            <span class="sk-badge sm" style="--c:${esc(S.color || '#38bdf8')};--g:#334155;cursor:default">${skIcon(S.icon)}</span>
+            <div class="min-w-0 flex-1"><div class="text-sm font-bold text-white truncate">${esc(S.label)}</div><div class="text-[10px] text-slate-500">${who.length ? `${who.length} técnico${who.length === 1 ? '' : 's'}` : 'ninguém ainda'}</div></div>
+          </div>
+          <div class="flex flex-wrap gap-2 min-h-[2rem]">${who.length ? who.slice(0, 10).map((x) => skMiniAvatar(x.m, x.s)).join('') + (who.length > 10 ? `<span class="text-[10px] text-slate-500 self-center">+${who.length - 10}</span>` : '') : '<span class="text-[11px] text-slate-600 italic self-center">Ninguém alcançou ainda.</span>'}</div>
+        </div>`;
+      }).join('') : '<div class="md:col-span-2 xl:col-span-3 p-6 text-center text-slate-500 text-sm">O administrador ainda não cadastrou habilidades.</div>';
+      box.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2"><i class="fa-solid fa-medal text-brand-400"></i> Habilidades</h3>
+          <span class="text-[11px] text-slate-500"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Calculadas automaticamente pelo seu desempenho</span>
+        </div>
+        <div><div class="text-[10px] font-black uppercase tracking-wider text-slate-500 mb-2">Meus emblemas <span class="normal-case font-semibold text-slate-600">· passe o mouse ou toque para ver os detalhes</span></div><div class="flex flex-wrap gap-3">${mineHtml}</div></div>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">${SK.grades.map((g) => `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:${esc(g.color)}"></span><b class="text-slate-300">${g.lvl}</b> ${esc(g.name)}</span>`).join('')}</div>
+        <div><div class="text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">Habilidades da equipe <span class="normal-case font-semibold text-slate-600">· o número é o grau. Clique em um colega para abrir o perfil.</span></div>
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">${teamHtml}</div></div>
+      </div>`;
+    }
+
+    // ---------- perfil ----------
+    function profileRankHtml(d) {
+      if (!RK.loaded || !d.rank) return '<div class="py-4 border-b border-slate-800"><div class="skeleton h-24"></div></div>';
+      const adm = d.user.role === 'ADM', c = d.rank.counts;
+      const cnt = (n, label) => `<span class="chip">${fmtNum(n)} ${label}</span>`;
+      return `<div class="py-4 border-b border-slate-800">
+        <div class="flex items-center justify-between mb-2"><span class="text-[11px] font-black uppercase tracking-wider ${adm ? 'text-violet-300' : 'text-slate-400'}">${adm ? 'Ranking dos administradores' : 'Ranking'}</span>
+          <button onclick="openRankModal('${adm ? 'adm' : 'levels'}')" class="text-[11px] font-bold text-brand-400 hover:text-white"><i class="fa-solid fa-layer-group mr-1"></i>${adm ? 'Ver ranking dos ADM' : 'Ver todos os níveis'}</button></div>
+        ${rankCardHtml(d.rank, { compact: true, id: d.user.id, track: adm ? 'adm' : 'tec' })}
+        ${adm && c ? `<div class="flex flex-wrap items-center gap-1.5 mt-2 text-[11px] text-slate-500"><span class="font-bold uppercase tracking-wider text-[10px]">Atividade</span>${cnt(c.day, 'dias de acesso')}${cnt(c.people, 'em pessoas')}${cnt(c.ops, 'em operação')}${cnt(c.sys, 'no sistema')}</div>` : ''}</div>`;
+    }
+    function profileSkillsHtml(d) {
+      const u = d.user, isAdm = state.currentUser && state.currentUser.role === 'ADM';
+      if (u.role === 'ADM') return '';
+      if (!SK.loaded) return '<div class="py-4 border-b border-slate-800"><div class="skeleton h-16"></div></div>';
+      const badges = (d.skills || []).map((s) => skBadge(s, { who: u.name })).join('');
+      return `<div class="py-4 border-b border-slate-800">
+        <div class="flex items-center justify-between mb-2.5"><span class="text-[11px] font-black uppercase tracking-wider text-slate-400">Habilidades</span>
+          ${isAdm ? `<button onclick="skeOpen('${esc(u.id)}', '${esc(u.name)}')" class="text-[11px] font-bold text-brand-400 hover:text-white"><i class="fa-solid fa-sliders mr-1"></i>Ajustar</button>` : ''}</div>
+        <div class="flex flex-wrap gap-3">${badges || `<span class="text-sm text-slate-600 italic">${u.me ? 'Ainda sem emblemas. Eles surgem conforme você conclui verificações.' : 'Nenhuma habilidade ainda.'}</span>`}</div></div>`;
+    }
+
+    // ---------- modal: níveis e ranking da equipe ----------
+    function openRankModal(tab) { RK.tab = tab || RK.tab || 'levels'; if (state.currentUser && state.currentUser.role === 'ADM' && RK.tab === 'levels') RK.tab = 'board'; openModal('modal-rank'); renderRankModal(); rankLoad(true); }
+    function rankModalTab(t) { RK.tab = t; renderRankModal(); }
+    function rankBy(k) { RK.by = k; renderRankModal(); }
+    function renderRankModal() {
+      const on = 'bg-brand-500 text-white', off = 'bg-slate-800 text-slate-300 hover:bg-slate-700';
+      byId('rk-tab-levels').className = `px-3.5 py-2 rounded-xl transition flex items-center gap-2 ${RK.tab === 'levels' ? on : off}`;
+      byId('rk-tab-board').className = `px-3.5 py-2 rounded-xl transition flex items-center gap-2 ${RK.tab === 'board' ? on : off}`;
+      byId('rk-tab-adm').className = `px-3.5 py-2 rounded-xl transition flex items-center gap-2 ${RK.tab === 'adm' ? 'bg-violet-600 text-white' : off}`;
+      byId('rk-tab-levels').classList.toggle('hidden', !!(state.currentUser && state.currentUser.role === 'ADM'));
+      const box = byId('rk-modal-body');
+      if (!RK.loaded) { box.innerHTML = '<div class="space-y-3"><div class="skeleton h-20"></div><div class="skeleton h-20"></div><div class="skeleton h-20"></div></div>'; return; }
+      if (RK.tab === 'levels') {
+        const meLvl = RK.me ? RK.me.lvl : 0;
+        box.innerHTML = `<div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 pb-3 mb-1 border-b border-slate-800"><span class="font-bold uppercase tracking-wider text-[10px]">Como ganhar XP</span>${rankRulesChips()}</div>`
+          + RK.levels.map((L, i) => `<div class="flex items-center gap-3.5 py-3.5 ${i ? 'border-t border-slate-800/80' : ''} ${meLvl === L.lvl ? 'rk-cur rounded-2xl px-3 bg-sky-500/5' : ''}">
+              ${rankArtRaw(L.art, L.lvl, L.imgV, 64)}
+              <div class="min-w-0 flex-1">
+                <div class="font-extrabold text-white text-[15px] leading-tight">Nível ${L.lvl} – ${esc(L.name)}${meLvl === L.lvl ? ' <span class="chip align-middle !text-sky-300 !border-sky-500/40">Você está aqui</span>' : ''}</div>
+                <span class="inline-block mt-1 px-2 py-0.5 rounded-md border text-[11px] font-bold ${RK_TONE[L.lvl] || RK_TONE[1]}">${rankRange(i)}</span>
+                <div class="text-[12px] text-slate-400 mt-1">${esc(L.desc)}</div>
+              </div></div>`).join('');
+        return;
+      }
+      if (RK.tab === 'adm') { renderAdmRankTab(box); return; }
+      const key = RK.by, rows = [...RK.board].sort((a, b) => b[key] - a[key] || a.name.localeCompare(b.name));
+      const seg = (k, label) => `<button onclick="rankBy('${k}')" class="px-3 py-1.5 rounded-lg transition ${RK.by === k ? 'bg-brand-500 text-white' : 'text-slate-400 hover:text-white'}">${label}</button>`;
+      const medal = ['text-amber-300', 'text-slate-300', 'text-orange-400'];
+      const meId = state.currentUser && state.currentUser.id;
+      box.innerHTML = `<div class="flex items-center justify-between pb-3"><span class="text-[11px] text-slate-500">${rows.length} técnico${rows.length === 1 ? '' : 's'}</span>
+          <div class="flex bg-slate-950 border border-slate-800 rounded-xl p-1 text-[11px] font-bold">${seg('xp', 'Todo o período')}${seg('xp30', 'Últimos 30 dias')}</div></div>`
+        + (rows.length ? rows.map((b, i) => {
+          const L = rankLevel(b.lvl);
+          return `<button type="button" onclick="closeModal('modal-rank'); openTechProfile('${esc(b.id)}')" class="w-full text-left flex items-center gap-3 p-2.5 rounded-2xl border mb-1.5 transition hover:border-brand-500/50 ${b.id === meId ? 'border-sky-500/50 bg-sky-500/5' : 'border-slate-800 bg-slate-950'}">
+            <span class="w-7 text-center font-black ${i < 3 ? medal[i] : 'text-slate-500'} text-sm shrink-0">${i < 3 ? `<i class="fa-solid fa-medal"></i>` : i + 1}</span>
+            <span class="w-9 h-9 rounded-xl bg-gradient-to-br ${avatarCls(b.name)} flex items-center justify-center text-xs font-black text-white overflow-hidden shrink-0">${avatarInner(b.name, b.id, b.avatarV)}</span>
+            <span class="min-w-0 flex-1"><span class="block text-sm font-bold text-white truncate">${esc(b.name)}${b.id === meId ? ' <span class="chip align-middle">Você</span>' : ''}</span>
+              <span class="flex items-center gap-1.5 text-[11px] text-slate-400 truncate">${L ? `${rankArt(L.lvl, 16)}Nv ${L.lvl} · ${esc(L.name)}` : ''}</span></span>
+            <span class="text-right shrink-0"><span class="block text-sm font-black text-white">${fmtNum(b[key])}</span><span class="block text-[9px] uppercase font-black text-slate-500">XP</span></span></button>`;
+        }).join('') : '<div class="p-8 text-center text-slate-500 text-sm">Ainda não há técnicos no ranking.</div>');
+    }
+
+    // aba "Administradores": categoria superior, níveis próprios e o ranking só dos ADM
+    function renderAdmRankTab(box) {
+      const A = RK.adm, meId = state.currentUser && state.currentUser.id, key = RK.by;
+      const rows = [...A.board].sort((a, b) => b[key] - a[key] || a.name.localeCompare(b.name));
+      const seg = (k, label) => `<button onclick="rankBy('${k}')" class="px-3 py-1.5 rounded-lg transition ${RK.by === k ? 'bg-violet-600 text-white' : 'text-slate-400 hover:text-white'}">${label}</button>`;
+      const medal = ['text-amber-300', 'text-slate-300', 'text-orange-400'];
+      const cur = A.board.find((b) => b.id === meId);
+      box.innerHTML = `<div class="rounded-2xl border border-violet-500/30 bg-violet-500/5 p-3.5 mb-3 flex items-center gap-3">
+          <span class="w-10 h-10 rounded-xl bg-violet-500/20 text-violet-300 border border-violet-500/40 flex items-center justify-center shrink-0"><i class="fa-solid fa-user-shield"></i></span>
+          <div class="min-w-0"><div class="text-[10px] font-black uppercase tracking-wider text-violet-300">Categoria superior</div><div class="text-base font-black text-white truncate">${esc(A.category)}</div>
+            <div class="text-[11px] text-slate-400 leading-snug">Todo administrador pertence a esta categoria, separada do ranking dos técnicos. O XP vem do trabalho de gestão: acessos, pessoas, operação e sistema.</div></div></div>
+        <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 pb-3 mb-1 border-b border-slate-800"><span class="font-bold uppercase tracking-wider text-[10px]">Como ganhar XP</span>
+          ${A.rules ? `<span class="chip">Dia de acesso: <b class="text-slate-200">${A.rules.day}</b></span><span class="chip">Pessoas e férias: <b class="text-slate-200">${A.rules.people}</b></span><span class="chip">Operação: <b class="text-slate-200">${A.rules.ops}</b></span><span class="chip">Sistema: <b class="text-slate-200">${A.rules.sys}</b></span>` : ''}</div>`
+        + A.levels.map((L, i) => `<div class="flex items-center gap-3 py-2.5 ${i ? 'border-t border-slate-800/80' : ''} ${cur && cur.lvl === L.lvl ? 'rounded-2xl px-3 bg-violet-500/5' : ''}">
+            ${rankArtRaw(L.art, L.lvl, L.imgV, 48, 'adm')}
+            <div class="min-w-0 flex-1"><div class="font-extrabold text-white text-sm leading-tight">Nível ${L.lvl} – ${esc(L.name)}${cur && cur.lvl === L.lvl ? ' <span class="chip align-middle !text-violet-300 !border-violet-500/40">Você está aqui</span>' : ''}</div>
+              <div class="text-[11px] text-slate-400">${rankRange(i, 'adm')}${L.desc ? ' · ' + esc(L.desc) : ''}</div></div></div>`).join('')
+        + `<div class="flex items-center justify-between pt-4 pb-3"><span class="text-[11px] text-slate-500">${rows.length} administrador${rows.length === 1 ? '' : 'es'}</span>
+          <div class="flex bg-slate-950 border border-slate-800 rounded-xl p-1 text-[11px] font-bold">${seg('xp', 'Todo o período')}${seg('xp30', 'Últimos 30 dias')}</div></div>`
+        + (rows.length ? rows.map((b, i) => {
+          const L = rankLevel(b.lvl, 'adm');
+          return `<button type="button" onclick="closeModal('modal-rank'); openTechProfile('${esc(b.id)}')" class="w-full text-left flex items-center gap-3 p-2.5 rounded-2xl border mb-1.5 transition hover:border-violet-500/50 ${b.id === meId ? 'border-violet-500/50 bg-violet-500/5' : 'border-slate-800 bg-slate-950'}">
+            <span class="w-7 text-center font-black ${i < 3 ? medal[i] : 'text-slate-500'} text-sm shrink-0">${i < 3 ? '<i class="fa-solid fa-medal"></i>' : i + 1}</span>
+            <span class="w-9 h-9 rounded-xl bg-gradient-to-br ${avatarCls(b.name)} flex items-center justify-center text-xs font-black text-white overflow-hidden shrink-0">${avatarInner(b.name, b.id, b.avatarV)}</span>
+            <span class="min-w-0 flex-1"><span class="block text-sm font-bold text-white truncate">${esc(b.name)}${b.id === meId ? ' <span class="chip align-middle">Você</span>' : ''}</span>
+              <span class="flex items-center gap-1.5 text-[11px] text-slate-400 truncate">${L ? `${rankArt(L.lvl, 16, 'adm')}Nv ${L.lvl} · ${esc(L.name)}` : ''}</span></span>
+            <span class="text-right shrink-0"><span class="block text-sm font-black text-white">${fmtNum(b[key])}</span><span class="block text-[9px] uppercase font-black text-slate-500">XP</span></span></button>`;
+        }).join('') : '<div class="p-8 text-center text-slate-500 text-sm">Nenhum administrador no ranking.</div>');
+    }
+
+    // ---------- modal: ajustar habilidades de um técnico (SÓ o administrador) ----------
+    // SKE.rows = quadro completo do técnico: [{id, level (efetivo), auto, override (null | 0 | grau), n, rate, ...}]; SKE.ov = ajuste em edição por habilidade
+    let SKE = { userId: null, rows: [], ov: {}, init: {}, notes: {} };
+    async function skeOpen(userId, name) {
+      if (!state.currentUser || state.currentUser.role !== 'ADM') return;
+      await skLoad(true);
+      if (!SK.loaded) { showToast('Não foi possível carregar as habilidades.', 'error'); return; }
+      const r = await rotinaApi('GET', '/api/profile?id=' + encodeURIComponent(userId));
+      if (!r.ok || !r.data.skillsEdit) { showToast('Não foi possível carregar as habilidades deste técnico.', 'error'); return; }
+      SKE = { userId, rows: r.data.skillsEdit, ov: {}, init: {}, notes: {} };
+      SKE.rows.forEach((x) => { SKE.ov[x.id] = x.override; SKE.init[x.id] = x.override; });
+      byId('ske-title').textContent = `Habilidades de ${name}`;
+      skeRender(); openModal('modal-skills-edit');
+    }
+    function skeRender() {
+      const box = byId('ske-body');
+      if (!SK.catalog.length) { box.innerHTML = '<div class="p-6 text-center text-slate-500 text-sm">Cadastre habilidades em Ranking & Habilidades.</div>'; byId('ske-save').disabled = true; byId('ske-count').textContent = ''; return; }
+      byId('ske-save').disabled = false;
+      const btn = (sid, v, label, title, on) => `<button type="button" onclick="skeSet('${esc(sid)}', ${v === null ? 'null' : v})" title="${esc(title)}" class="min-w-[2rem] h-8 px-2 rounded-lg text-[11px] font-black transition ${on ? 'bg-brand-500 text-white' : 'bg-slate-900 text-slate-400 hover:bg-slate-800 border border-slate-800'}">${label}</button>`;
+      box.innerHTML = `<div class="text-[11px] text-slate-400 leading-relaxed pb-1">As habilidades são <b class="text-slate-200">calculadas sozinhas</b> pelas verificações concluídas. Aqui você pode <b class="text-slate-200">definir um grau</b>, <b class="text-slate-200">ocultar</b> uma habilidade ou voltar ao <b class="text-slate-200">automático</b>. O ponto amarelo marca o que foi ajustado por você.</div>`
+        + SK.catalog.map((S) => {
+          const x = SKE.rows.find((r) => r.id === S.id); if (!x) return '';
+          const ov = SKE.ov[S.id], eff = ov === null || ov === undefined ? x.auto : ov, G = eff > 0 ? skGrade(eff) : null;
+          const grades = SK.grades.map((g) => btn(S.id, g.lvl, g.lvl, g.name, ov === g.lvl)).join('');
+          return `<div class="bg-slate-950 border ${ov !== null && ov !== undefined ? 'border-amber-500/40' : 'border-slate-800'} rounded-xl px-3 py-2.5 space-y-2">
+            <div class="flex items-center gap-2.5">
+              <span class="sk-badge sm ${ov !== null && ov !== undefined ? 'adj' : ''}" style="--c:${esc(S.color || '#38bdf8')};--g:${G ? esc(G.color) : '#334155'};cursor:default;${eff > 0 ? '' : 'opacity:.45'}">${skIcon(S.icon)}</span>
+              <div class="min-w-0 flex-1"><div class="text-sm font-semibold ${eff > 0 ? 'text-white' : 'text-slate-400'} truncate">${esc(S.label)}</div>
+                <div class="text-[10px] text-slate-500 truncate">${S.metric === 'manual' ? 'Só o administrador atribui' : `Automático: ${x.auto > 0 ? '<b style="color:' + esc(skGrade(x.auto).color) + '">' + esc(skGrade(x.auto).name) + '</b>' : 'nenhum grau ainda'} · ${fmtNum(x.n)} atividade${x.n === 1 ? '' : 's'}`}</div></div>
+              <div class="text-[11px] font-bold shrink-0 ${G ? '' : 'text-slate-600'}" ${G ? `style="color:${esc(G.color)}"` : ''}>${G ? esc(G.name) : 'Oculta'}</div>
+            </div>
+            <div class="flex flex-wrap gap-1">${S.metric === 'manual' ? '' : btn(S.id, null, '<i class="fa-solid fa-wand-magic-sparkles"></i> Auto', 'Voltar ao cálculo automático', ov === null || ov === undefined)}${btn(S.id, 0, '<i class="fa-solid fa-eye-slash"></i>', 'Ocultar esta habilidade', ov === 0)}${grades}</div>
+          </div>`;
+        }).join('');
+      const n = Object.keys(SKE.ov).filter((k) => (SKE.ov[k] ?? null) !== (SKE.init[k] ?? null)).length;
+      byId('ske-count').textContent = n ? `${n} alteraç${n === 1 ? 'ão' : 'ões'} para salvar` : 'Nenhuma alteração';
+    }
+    function skeSet(id, v) {
+      const x = SKE.rows.find((r) => r.id === id), S = SK.catalog.find((c) => c.id === id);
+      SKE.ov[id] = (v === null && S && S.metric === 'manual') ? 0 : v;   // manual não tem "automático": volta a oculta
+      skeRender();
+    }
+    async function skeSave() {
+      const btn = byId('ske-save'); btn.disabled = true;
+      try {
+        const skills = Object.keys(SKE.ov).filter((k) => (SKE.ov[k] ?? null) !== (SKE.init[k] ?? null)).map((k) => ({ id: k, level: SKE.ov[k] ?? null }));
+        if (!skills.length) { closeModal('modal-skills-edit'); return; }
+        const r = await rotinaApi('POST', '/api/profile/skills', { userId: SKE.userId, skills });
+        if (!r.ok) { showToast((r.data && r.data.error) || 'Não foi possível salvar as habilidades.', 'error'); return; }
+        const t = SK.team.find((x) => x.id === SKE.userId); if (t) t.skills = r.data.skills;
+        if (profileState.data && profileState.data.user.id === SKE.userId) { profileState.data.skills = r.data.skills; profileState.data.skillsEdit = r.data.all; }
+        closeModal('modal-skills-edit');
+        if (!byId('modal-tech-profile').classList.contains('hidden') && profileState.data) renderProfile(true);
+        showToast('Habilidades atualizadas!', 'success');
+        skLoad(true);
+      } finally { btn.disabled = false; }
+    }
+
+    // ======================= ADM: níveis, emblemas, regra de XP e catálogo de habilidades =======================
+    // Tudo é editado em RASCUNHO (RKA) e só vale ao salvar. A única exceção é a imagem do emblema: ela é enviada na hora (o servidor guarda a imagem).
+    // track: 'tec' = ranking, regra, catálogo e graus das habilidades dos técnicos · 'adm' = categoria, níveis e regra de XP dos administradores
+    const RKA = { track: 'tec', levels: null, admLevels: null, rules: null, admRules: null, category: '', skills: null, grades: null, artIdx: null, busy: false };
+    const rkaLv = () => RKA.track === 'adm' ? RKA.admLevels : RKA.levels;
+    async function renderAdmRank(fresh) {
+      const box = byId('adm-rank-body'); if (!box) return;
+      if (fresh || !RKA.levels) {
+        box.innerHTML = '<div class="skeleton h-48"></div><div class="skeleton h-40"></div><div class="skeleton h-40"></div>';
+        await Promise.all([rankLoad(true), skLoad(true)]);
+        if (!RK.loaded || !SK.loaded) { box.innerHTML = '<div class="p-10 text-center text-slate-500 bg-slate-900/50 border border-slate-800 rounded-3xl">Não foi possível carregar. Abra a página de novo.</div>'; RKA.levels = null; return; }
+        RKA.levels = RK.levels.map((l) => ({ ...l })); RKA.rules = { ...RK.rules }; RKA.skills = SK.catalog.map((c) => ({ ...c, actions: [...(c.actions || [])] }));
+        RKA.grades = SK.grades.map((g) => ({ ...g })); RKA.admLevels = RK.adm.levels.map((l) => ({ ...l })); RKA.admRules = { ...RK.adm.rules }; RKA.category = RK.adm.category;
+      }
+      const tab = (k, ico, label) => `<button type="button" onclick="rkaTrack('${k}')" class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 ${RKA.track === k ? (k === 'adm' ? 'bg-violet-600 text-white' : 'bg-brand-500 text-white') : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}"><i class="fa-solid ${ico}"></i>${label}</button>`;
+      box.innerHTML = `<div class="flex flex-wrap gap-2">${tab('tec', 'fa-users', 'Técnicos')}${tab('adm', 'fa-user-shield', 'Administradores')}</div>`
+        + (RKA.track === 'adm' ? '<div id="rka-levels"></div><div id="rka-rules"></div>' : '<div id="rka-levels"></div><div id="rka-rules"></div><div id="rka-grades"></div><div id="rka-skills"></div>');
+      rkaRenderLevels(); rkaRenderRules(); if (RKA.track === 'tec') { rkaRenderGrades(); rkaRenderSkills(); }
+    }
+    function rkaTrack(t) { RKA.track = t; renderAdmRank(false); }
+    const rkaCard = (ico, title, help, body, foot) => `<div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-2xl space-y-4">
+      <div><h3 class="text-sm font-bold text-white flex items-center gap-2"><i class="fa-solid ${ico}"></i> ${title}</h3><p class="text-[12px] text-slate-400 leading-relaxed mt-1">${help}</p></div>${body}${foot || ''}</div>`;
+    const rkaInput = 'w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-500';
+
+    // --- níveis e emblemas (a lista é um rascunho: adicionar, remover e editar só valem ao salvar)
+    // L.lvl = número que o nível tem hoje no servidor (null = nível novo); a numeração mostrada é sempre a posição na lista
+    const RKA_MAX_LEVELS = 10, RKA_MIN_LEVELS = 2;
+    function rkaRenderLevels() {
+      const box = byId('rka-levels'); if (!box) return;
+      const adm = RKA.track === 'adm', tr = RKA.track, LV = rkaLv();
+      LV[0].min = 0;
+      const rows = LV.map((L, i) => `<div class="flex flex-col sm:flex-row gap-3 bg-slate-950 border border-slate-800 rounded-2xl p-3">
+          <button type="button" onclick="rkaPickArt(${i})" title="Escolher a arte do emblema" class="group relative shrink-0 self-start rounded-2xl">
+            ${rankArtRaw(L.art, L.lvl, L.imgV, 76, tr)}
+            <span class="absolute inset-x-0 bottom-0 text-center text-[9px] font-black bg-slate-950/85 text-white py-0.5 opacity-0 group-hover:opacity-100 focus:opacity-100 transition rounded-b-[22%]">TROCAR ARTE</span>
+          </button>
+          <div class="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-6 gap-2 text-xs">
+            <label class="sm:col-span-4"><span class="block text-[10px] font-black uppercase text-slate-500 mb-1">Nível ${i + 1} · nome${L.lvl === null ? ' <span class="text-emerald-300 normal-case">(novo)</span>' : ''}</span>
+              <input type="text" maxlength="60" value="${esc(L.name)}" oninput="rkaLevel(${i}, 'name', this.value)" class="${rkaInput}"></label>
+            <label class="sm:col-span-2"><span class="block text-[10px] font-black uppercase text-slate-500 mb-1">XP mínimo</span>
+              <input type="number" min="0" step="1" value="${L.min}" ${i === 0 ? 'disabled title="O primeiro nível sempre começa em 0"' : ''} oninput="rkaLevel(${i}, 'min', this.value)" class="${rkaInput} ${i === 0 ? 'opacity-60' : ''}"></label>
+            <label class="sm:col-span-5"><span class="block text-[10px] font-black uppercase text-slate-500 mb-1">Descrição</span>
+              <input type="text" maxlength="160" value="${esc(L.desc)}" oninput="rkaLevel(${i}, 'desc', this.value)" class="${rkaInput}"></label>
+            <div class="sm:col-span-1 flex items-end"><button type="button" onclick="rkaLevelDel(${i})" ${LV.length <= RKA_MIN_LEVELS ? 'disabled' : ''} title="${LV.length <= RKA_MIN_LEVELS ? 'É preciso manter pelo menos ' + RKA_MIN_LEVELS + ' níveis' : 'Remover este nível'}" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-rose-600/30 text-slate-400 hover:text-rose-200 border border-slate-700 transition disabled:opacity-30 disabled:hover:bg-slate-800 disabled:hover:text-slate-400"><i class="fa-solid fa-trash"></i></button></div>
+          </div></div>`).join('');
+      const cat = adm ? `<label class="block text-xs"><span class="block text-[10px] font-black uppercase text-violet-300 mb-1"><i class="fa-solid fa-user-shield mr-1"></i>Categoria superior (todo administrador pertence a ela)</span>
+          <input type="text" maxlength="40" value="${esc(RKA.category)}" oninput="RKA.category = this.value" class="${rkaInput}" placeholder="Ex.: Comando"></label>` : '';
+      box.innerHTML = rkaCard(adm ? 'fa-user-shield text-violet-300' : 'fa-shield-halved text-amber-400', adm ? 'Administradores: categoria e níveis' : 'Níveis e emblemas',
+        (adm ? 'Os administradores têm uma categoria própria, acima e separada do ranking dos técnicos. Dê um nome a ela e defina os níveis internos e seus emblemas. '
+             : 'Defina o nome, o XP mínimo e a descrição de cada nível, e escolha a arte do emblema: uma arte pronta ou uma imagem sua. ')
+        + `Você pode <b class="text-slate-200">adicionar</b> e <b class="text-slate-200">remover</b> níveis (de ${RKA_MIN_LEVELS} a ${RKA_MAX_LEVELS}); a numeração se refaz sozinha. O nível de cada pessoa é o maior cujo XP mínimo ela já atingiu.`,
+        cat + `<div class="space-y-2.5">${rows}</div>
+         <div class="flex flex-wrap items-center gap-2"><button type="button" onclick="rkaLevelAdd()" ${LV.length >= RKA_MAX_LEVELS ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition disabled:opacity-40"><i class="fa-solid fa-plus mr-1.5 ${adm ? 'text-violet-300' : 'text-amber-400'}"></i>Adicionar nível</button>
+           <span class="text-[11px] text-slate-500">${LV.length} de ${RKA_MAX_LEVELS} níveis · o novo nível entra no fim; ajuste o XP mínimo para a ordem certa</span></div>`,
+        `<div class="flex items-center justify-between gap-3 flex-wrap"><span class="text-[11px] text-slate-500"><i class="fa-solid fa-circle-info mr-1"></i>Nível novo, removido, nome, XP e descrição só valem depois de salvar. A imagem enviada é guardada na hora.</span>
+          <button type="button" onclick="rkaSaveLevels()" class="px-5 py-2.5 rounded-xl ${adm ? 'bg-violet-600 hover:bg-violet-500' : 'bg-brand-500 hover:bg-brand-600'} text-white font-bold text-xs transition flex items-center gap-2 shadow-lg"><i class="fa-solid fa-floppy-disk"></i> Salvar ${adm ? 'categoria e níveis' : 'níveis'}</button></div>`);
+    }
+    function rkaLevel(i, f, v) {
+      const L = rkaLv()[i]; if (!L) return;
+      L[f] = f === 'min' ? (parseInt(v, 10) || 0) : v;
+      if (f === 'min') rkaRuleExample();
+    }
+    function rkaLevelAdd() {
+      const LV = rkaLv(); if (LV.length >= RKA_MAX_LEVELS) return;
+      const last = LV[LV.length - 1], used = new Set(LV.map((l) => l.art));
+      const pool = Object.keys(RK_PRESETS).map((k) => 'preset:' + k), art = pool.find((a) => !used.has(a)) || 'preset:estrela';
+      LV.push({ lvl: null, name: 'Novo nível', min: last.min + Math.max(100, Math.round(last.min * 0.5 / 100) * 100), desc: '', art, imgV: 0, hasImg: false });
+      rkaRenderLevels(); rkaRuleExample();
+    }
+    async function rkaLevelDel(i) {
+      const LV = rkaLv(); if (LV.length <= RKA_MIN_LEVELS) return;
+      const L = LV[i];
+      if (L.hasImg && !(await askConfirm({ tone: 'warn', title: 'Remover este nível?', ok: 'Remover', html: `<p>O nível <b class="text-slate-100">${esc(L.name)}</b> tem uma imagem de emblema enviada. Ao salvar, a imagem é apagada junto com o nível.</p>` }))) return;
+      LV.splice(i, 1); rkaRenderLevels(); rkaRuleExample();
+    }
+    async function rkaSaveLevels() {
+      if (RKA.busy) return;
+      const adm = RKA.track === 'adm', LV = rkaLv();
+      const removed = (adm ? RK.adm.levels : RK.levels).length - LV.filter((l) => l.lvl !== null).length;
+      if (removed > 0 && !(await askConfirm({ tone: 'warn', title: 'Remover níveis?', ok: 'Remover e salvar', html: `<p>Você está removendo <b class="text-slate-100">${removed}</b> nível${removed === 1 ? '' : 'is'}. Quem estava neles passa ao nível mais próximo pelo XP, e o ranking é recalculado.</p>` }))) return;
+      RKA.busy = true;
+      try {
+        const body = { levels: LV.map((l) => ({ lvl: l.lvl, name: l.name, min: l.min, desc: l.desc, art: l.art })) };
+        if (adm) Object.assign(body, { track: 'adm', category: RKA.category });
+        const r = await rotinaApi('POST', '/api/admin/rank', body);
+        if (!r.ok) { showToast((r.data && r.data.error) || 'Não foi possível salvar os níveis.', 'error'); return; }
+        RK.levels = r.data.levels; RK.board = r.data.board; RK.adm = r.data.adm;
+        RKA.levels = r.data.levels.map((l) => ({ ...l })); RKA.admLevels = r.data.adm.levels.map((l) => ({ ...l })); RKA.category = r.data.adm.category;
+        rkaRenderLevels(); rkaRuleExample(); rankLoad(true);
+        showToast(adm ? 'Categoria e níveis dos administradores salvos!' : 'Níveis salvos! O ranking foi recalculado.', 'success');
+      } finally { RKA.busy = false; }
+    }
+    // --- escolha da arte (RKA.artIdx = posição do nível na lista em edição)
+    function rkaPickArt(i) { RKA.artIdx = i; rkaRenderPicker(); openModal('modal-rank-art'); }
+    function rkaRenderPicker() {
+      const L = rkaLv()[RKA.artIdx]; if (!L) return;
+      byId('rka-title').textContent = `Nível ${RKA.artIdx + 1} · ${L.name}`;
+      const tile = (art, label, on, js) => `<button type="button" onclick="${js}" class="flex flex-col items-center gap-1.5 p-2 rounded-2xl border transition ${on ? 'border-brand-500 bg-brand-500/10' : 'border-slate-800 bg-slate-950 hover:border-slate-600'}">${rankArtRaw(art, L.lvl, L.imgV, 56, RKA.track)}<span class="text-[10px] font-bold ${on ? 'text-brand-100' : 'text-slate-400'}">${label}</span></button>`;
+      const isNew = L.lvl === null;
+      byId('rka-body').innerHTML = `
+        <div><div class="text-[10px] font-black uppercase tracking-wider text-slate-500 mb-2">Sua imagem</div>
+          ${isNew ? '<p class="text-[11px] text-slate-500 leading-relaxed">Este nível é novo. <b class="text-slate-300">Salve os níveis</b> primeiro e depois volte aqui para enviar uma imagem própria.</p>' : `<div class="flex flex-wrap items-center gap-3">
+            ${L.hasImg ? tile('upload', 'Imagem enviada', L.art === 'upload', `rkaUse('upload')`) : ''}
+            <div class="flex-1 min-w-[12rem] space-y-2">
+              <button type="button" onclick="byId('rank-art-file').value = ''; byId('rank-art-file').click()" class="px-3.5 py-2 rounded-xl bg-brand-500/20 hover:bg-brand-500 text-brand-100 hover:text-white border border-brand-500/40 text-xs font-bold transition"><i class="fa-solid fa-upload mr-1.5"></i>${L.hasImg ? 'Enviar outra imagem' : 'Enviar uma imagem'}</button>
+              ${L.hasImg ? `<button type="button" onclick="rkaRemoveImg()" class="ml-2 px-3 py-2 rounded-xl bg-slate-800 hover:bg-rose-600/30 text-slate-300 hover:text-rose-200 border border-slate-700 text-xs font-bold transition"><i class="fa-solid fa-trash mr-1"></i>Remover</button>` : ''}
+              <p class="text-[11px] text-slate-500 leading-relaxed">JPG, PNG ou WebP. A imagem é cortada no centro, em quadrado (256 × 256), e fica guardada na hora. PNG/WebP com fundo transparente funcionam bem.</p>
+            </div></div>`}</div>
+        <div><div class="text-[10px] font-black uppercase tracking-wider text-slate-500 mb-2">Artes prontas</div>
+          <div class="grid grid-cols-4 gap-2">${Object.entries(RK_PRESETS).map(([k, P]) => tile('preset:' + k, P.n, L.art === 'preset:' + k, `rkaUse('preset:${k}')`)).join('')}</div></div>
+        <p class="text-[11px] text-slate-500"><i class="fa-solid fa-circle-info mr-1"></i>Escolher uma arte pronta só vale depois de clicar em <b class="text-slate-300">Salvar níveis</b>.</p>`;
+    }
+    function rkaUse(art) {
+      const L = rkaLv()[RKA.artIdx]; if (!L) return;
+      L.art = art; rkaRenderLevels(); rkaRenderPicker();
+    }
+    async function rkaRemoveImg() {
+      const L = rkaLv()[RKA.artIdx]; if (!L || L.lvl === null) return; const lvl = L.lvl;
+      if (!(await askConfirm({ tone: 'danger', title: 'Remover a imagem enviada?', ok: 'Remover', html: `<p>O emblema deste nível volta à arte pronta padrão. A imagem é apagada do sistema.</p>` }))) return;
+      const r = await rotinaApi('POST', '/api/admin/rank/art', { lvl, image: null, track: RKA.track });
+      if (!r.ok) { showToast((r.data && r.data.error) || 'Não foi possível remover a imagem.', 'error'); return; }
+      const sv = r.data.levels.find((x) => x.lvl === lvl); if (RKA.track === 'adm') RK.adm.levels = r.data.levels; else RK.levels = r.data.levels;
+      Object.assign(L, { art: sv.art, imgV: sv.imgV, hasImg: sv.hasImg });
+      rkaRenderLevels(); rkaRenderPicker(); rankAfterLoad(); showToast('Imagem removida.', 'info');
+    }
+    // recorta no centro (quadrado) e reduz para 256x256 mantendo a transparência: WebP (ou PNG, se o navegador não gerar WebP)
+    function rkResizeImage(file) {
+      return new Promise((resolve, reject) => {
+        const fail = () => reject(new Error('Não foi possível ler esta imagem. Tente outra (JPG, PNG ou WebP).'));
+        const fr = new FileReader(); fr.onerror = fail;
+        fr.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const side = Math.min(img.width, img.height); if (!side) return fail();
+              for (const S of [256, 192, 128]) {
+                const c = document.createElement('canvas'); c.width = c.height = S;
+                c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, S, S);
+                let out = c.toDataURL('image/webp', 0.92);
+                if (!out.startsWith('data:image/webp')) out = c.toDataURL('image/png');
+                if (out.length * 0.75 < 340000) return resolve(out);
+              }
+              reject(new Error('A imagem ficou grande demais mesmo reduzida. Use uma arte mais simples.'));
+            } catch (_) { fail(); }
+          };
+          img.onerror = fail; img.src = fr.result;
+        };
+        fr.readAsDataURL(file);
+      });
+    }
+    async function rkaFileChosen(input) {
+      const f = input.files && input.files[0]; input.value = '';
+      const L = rkaLv() && rkaLv()[RKA.artIdx];
+      if (!f || !L || L.lvl === null) return; const lvl = L.lvl;
+      if (f.type && !/^image\//.test(f.type)) { showToast('Escolha um arquivo de imagem (JPG, PNG ou WebP).', 'warning'); return; }
+      if (f.size > 15 * 1024 * 1024) { showToast('Imagem muito grande (máx. 15 MB).', 'warning'); return; }
+      try {
+        const dataUrl = await rkResizeImage(f);
+        const r = await rotinaApi('POST', '/api/admin/rank/art', { lvl, image: dataUrl, track: RKA.track });
+        if (!r.ok) { showToast((r.data && r.data.error) || 'Não foi possível enviar a imagem.', 'error'); return; }
+        const sv = r.data.levels.find((x) => x.lvl === lvl); if (RKA.track === 'adm') RK.adm.levels = r.data.levels; else RK.levels = r.data.levels;
+        Object.assign(L, { art: sv.art, imgV: sv.imgV, hasImg: sv.hasImg });
+        rkaRenderLevels(); rkaRenderPicker(); rankAfterLoad(); showToast('Imagem do emblema enviada!', 'success');
+      } catch (e) { showToast(e.message || 'Não foi possível processar a imagem.', 'error'); }
+    }
+
+    // --- regra de XP
+    const RKA_RULES = [['base', 'Por verificação concluída'], ['res', 'Bônus: resolvida'], ['time', 'Bônus: entregue no prazo'], ['alta', 'Bônus: prioridade Alta'], ['urg', 'Bônus: prioridade Urgente']];
+    const RKA_ADM_RULES = [['day', 'Por dia de acesso'], ['people', 'Pessoas, férias e afastamentos'], ['ops', 'Operação (atribuições)'], ['sys', 'Sistema (ajustes e rotinas)']];
+    function rkaRenderRules() {
+      const box = byId('rka-rules'); if (!box) return;
+      const adm = RKA.track === 'adm', list = adm ? RKA_ADM_RULES : RKA_RULES, R = adm ? RKA.admRules : RKA.rules;
+      box.innerHTML = rkaCard('fa-bolt text-cyan-400', adm ? 'Como o XP dos administradores é calculado' : 'Como o XP é calculado',
+        adm ? 'O XP vem do trabalho de gestão registrado na auditoria (últimos 365 dias): dias em que entrou no sistema, ações sobre pessoas, férias e afastamentos, atribuições e ajustes do sistema. É recalculado sempre; mudar a regra vale também para o que já foi feito.'
+            : 'O XP de cada técnico é recalculado sempre a partir das verificações concluídas, então mudar a regra vale também para o que já foi feito. Reabrir um PPPoE não tira o XP de quem concluiu antes.',
+        `<div class="grid grid-cols-2 ${adm ? 'md:grid-cols-4' : 'md:grid-cols-5'} gap-2.5">${list.map(([k, label]) => `<label class="text-xs"><span class="block text-[10px] font-black uppercase text-slate-500 mb-1 leading-tight min-h-[1.5rem]">${label}</span>
+            <input type="number" min="0" max="1000" step="1" value="${R[k]}" oninput="rkaRule('${k}', this.value)" class="${rkaInput}"></label>`).join('')}</div>
+         <div id="rka-example" class="text-[12px] text-slate-300 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5"></div>`,
+        `<div class="flex justify-end"><button type="button" onclick="rkaSaveRules()" class="px-5 py-2.5 rounded-xl ${adm ? 'bg-violet-600 hover:bg-violet-500' : 'bg-brand-500 hover:bg-brand-600'} text-white font-bold text-xs transition flex items-center gap-2 shadow-lg"><i class="fa-solid fa-floppy-disk"></i> Salvar regra</button></div>`);
+      rkaRuleExample();
+    }
+    function rkaRule(k, v) { (RKA.track === 'adm' ? RKA.admRules : RKA.rules)[k] = Math.max(0, Math.min(1000, parseInt(v, 10) || 0)); rkaRuleExample(); }
+    function rkaRuleExample() {
+      const el = byId('rka-example'); if (!el) return;
+      const adm = RKA.track === 'adm', LV = rkaLv(), n2 = LV && LV[1] ? LV[1].min : 0;
+      if (adm) {
+        const R = RKA.admRules, week = R.day * 5 + R.people * 3 + R.ops * 10 + R.sys * 2;
+        el.innerHTML = `<i class="fa-solid fa-calculator text-slate-500 mr-1.5"></i>Exemplo: uma semana com <b class="text-white">5 acessos, 3 ações em pessoas, 10 atribuições e 2 ajustes</b> vale <b class="text-violet-300">${fmtNum(week)} XP</b>.`
+          + (n2 > 0 && week > 0 ? ` Para chegar ao nível 2 (${fmtNum(n2)} XP) são cerca de <b class="text-white">${fmtNum(Math.ceil(n2 / week))}</b> semanas assim.` : '');
+        return;
+      }
+      if (!RKA.rules) return;
+      const R = RKA.rules, best = R.base + R.res + R.time + R.urg, plain = R.base;
+      el.innerHTML = `<i class="fa-solid fa-calculator text-slate-500 mr-1.5"></i>Uma verificação <b class="text-white">urgente, resolvida e no prazo</b> vale <b class="text-cyan-300">${best} XP</b>; uma simples, concluída fora do prazo e sem resolver, <b class="text-cyan-300">${plain} XP</b>.`
+        + (n2 > 0 && best > 0 ? ` Para chegar ao nível 2 (${fmtNum(n2)} XP) são cerca de <b class="text-white">${fmtNum(Math.ceil(n2 / best))}</b> a <b class="text-white">${plain > 0 ? fmtNum(Math.ceil(n2 / plain)) : '—'}</b> verificações.` : '');
+    }
+    async function rkaSaveRules() {
+      if (RKA.busy) return; RKA.busy = true;
+      const adm = RKA.track === 'adm';
+      try {
+        const r = await rotinaApi('POST', '/api/admin/rank', adm ? { track: 'adm', rules: RKA.admRules } : { rules: RKA.rules });
+        if (!r.ok) { showToast((r.data && r.data.error) || 'Não foi possível salvar a regra.', 'error'); return; }
+        RK.rules = r.data.rules; RK.board = r.data.board; RK.adm = r.data.adm; RKA.rules = { ...r.data.rules }; RKA.admRules = { ...r.data.adm.rules };
+        rkaRenderRules(); rankLoad(true);
+        showToast('Regra de XP salva! O ranking foi recalculado.', 'success');
+      } finally { RKA.busy = false; }
+    }
+
+    // --- graus das habilidades (nome, cor e exigência de cada grau)
+    function rkaRenderGrades() {
+      const box = byId('rka-grades'); if (!box) return;
+      const G = RKA.grades;
+      const rows = G.map((g, i) => `<div class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl p-2">
+          <span class="sk-badge sm shrink-0" style="--c:#e2e8f0;--g:${esc(g.color)};cursor:default">${skIcon('fa-star')}<span class="sk-lv">${i + 1}</span></span>
+          <input type="color" value="${esc(g.color)}" oninput="rkaGrade(${i}, 'color', this.value)" title="Cor do grau" class="w-9 h-9 shrink-0 rounded-lg bg-slate-900 border border-slate-700 cursor-pointer p-0.5">
+          <input type="text" maxlength="30" value="${esc(g.name)}" placeholder="Nome do grau" oninput="rkaGrade(${i}, 'name', this.value)" class="${rkaInput} flex-1 min-w-0">
+          <label class="shrink-0 w-24" title="Multiplicador: o grau exige (base da habilidade) x este número de atividades"><span class="block text-[9px] font-black uppercase text-slate-500 leading-none mb-0.5">Multiplicador</span>
+            <input type="number" min="1" max="1000" value="${g.mult}" oninput="rkaGrade(${i}, 'mult', this.value)" class="${rkaInput} !py-1.5"></label>
+          <button type="button" onclick="rkaGradeDel(${i})" ${G.length <= 1 ? 'disabled' : ''} title="Remover grau" class="w-9 h-9 shrink-0 rounded-xl bg-slate-800 hover:bg-rose-600/30 text-slate-400 hover:text-rose-200 border border-slate-700 transition disabled:opacity-30"><i class="fa-solid fa-trash"></i></button></div>`).join('');
+      box.innerHTML = rkaCard('fa-stairs text-fuchsia-400', 'Graus das habilidades',
+        'Os graus são os mesmos para todas as habilidades. Cada habilidade tem uma <b class="text-slate-200">base</b> (quantas atividades valem o 1º grau) e cada grau tem um <b class="text-slate-200">multiplicador</b>: o grau exige base x multiplicador atividades. Ex.: base 5 e multiplicadores 1, 4, 10 e 25 pedem 5, 20, 50 e 125 atividades. Os multiplicadores precisam crescer.',
+        `<div class="space-y-2">${rows}</div>
+         <div class="flex flex-wrap items-center gap-2"><button type="button" onclick="rkaGradeAdd()" ${G.length >= 6 ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition disabled:opacity-40"><i class="fa-solid fa-plus mr-1.5 text-fuchsia-400"></i>Adicionar grau</button>
+           <span class="text-[11px] text-slate-500">de 1 a 6 graus · ao remover um grau, quem o tinha passa ao último</span></div>`,
+        `<div class="flex justify-end"><button type="button" onclick="rkaSaveGrades()" class="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs transition flex items-center gap-2 shadow-lg shadow-brand-500/20"><i class="fa-solid fa-floppy-disk"></i> Salvar graus</button></div>`);
+    }
+    function rkaGrade(i, f, v) {
+      const g = RKA.grades[i]; if (!g) return;
+      g[f] = f === 'mult' ? Math.max(1, Math.min(1000, parseInt(v, 10) || 1)) : v;
+      if (f === 'color') rkaRenderGrades();
+    }
+    function rkaGradeAdd() {
+      if (RKA.grades.length >= 6) return;
+      const last = RKA.grades[RKA.grades.length - 1], pal = ['#fb7185', '#34d399', '#f472b6', '#22d3ee'];
+      RKA.grades.push({ lvl: RKA.grades.length + 1, name: 'Novo grau', mult: (last ? last.mult : 1) * 2 + 1, color: pal[RKA.grades.length % pal.length], desc: '' });
+      rkaRenderGrades();
+    }
+    function rkaGradeDel(i) { if (RKA.grades.length <= 1) return; RKA.grades.splice(i, 1); rkaRenderGrades(); }
+    async function rkaSaveGrades() {
+      if (RKA.busy) return;
+      const dropped = SK.grades.length - RKA.grades.length;
+      if (dropped > 0 && !(await askConfirm({ tone: 'warn', title: 'Remover graus?', ok: 'Remover e salvar', html: `<p>Você está reduzindo de ${SK.grades.length} para ${RKA.grades.length} graus. Quem tinha um grau acima do último passa ao último grau.</p>` }))) return;
+      RKA.busy = true;
+      try {
+        const r = await rotinaApi('POST', '/api/admin/skills', { grades: RKA.grades.map((g) => ({ name: String(g.name).trim(), mult: g.mult, color: g.color, desc: g.desc || '' })) });
+        if (!r.ok) { showToast((r.data && r.data.error) || 'Não foi possível salvar os graus.', 'error'); return; }
+        SK.grades = r.data.grades; RKA.grades = r.data.grades.map((g) => ({ ...g }));
+        rkaRenderGrades(); rkaRenderSkills(); skLoad(true);
+        showToast('Graus salvos! As habilidades foram recalculadas.', 'success');
+      } finally { RKA.busy = false; }
+    }
+
+    // --- catálogo de habilidades (regra automática de cada uma)
+    function rkaRenderSkills() {
+      const box = byId('rka-skills'); if (!box) return;
+      const procs = state.actions.filter((a) => a.id !== 'NONE' && !a.deleted);
+      const needs = (S) => { const g = RKA.grades || []; return g.length ? g.map((x) => fmtNum(S.base * x.mult)).join(' · ') : ''; };
+      const rows = RKA.skills.map((S, i) => `<div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 space-y-2.5">
+          <div class="flex items-center gap-2">
+            <span id="rka-sk-ico-${i}" class="sk-badge shrink-0" style="--c:${esc(S.color || '#38bdf8')};--g:#475569;cursor:default">${skIcon(S.icon)}</span>
+            <input type="text" maxlength="60" value="${esc(S.label)}" placeholder="Nome da habilidade" oninput="rkaSkill(${i}, 'label', this.value)" class="${rkaInput} flex-1 min-w-0">
+            <input type="color" value="${esc(S.color || '#38bdf8')}" oninput="rkaSkill(${i}, 'color', this.value)" title="Cor do ícone" class="w-9 h-9 shrink-0 rounded-lg bg-slate-900 border border-slate-700 cursor-pointer p-0.5">
+            <button type="button" onclick="rkaSkillDel(${i})" title="Remover" class="w-9 h-9 shrink-0 rounded-xl bg-slate-800 hover:bg-rose-600/30 text-slate-400 hover:text-rose-200 border border-slate-700 transition"><i class="fa-solid fa-trash"></i></button></div>
+          <div class="flex flex-wrap gap-1">${SK_ICON_LIST.map(([k, n]) => `<button type="button" onclick="rkaSkill(${i}, 'icon', '${k}')" title="${esc(n)}" class="w-8 h-8 rounded-lg flex items-center justify-center transition ${S.icon === k ? 'bg-brand-500/25 text-white ring-1 ring-brand-500' : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'}"><span class="w-4 h-4 block">${skIcon(k)}</span></button>`).join('')}</div>
+          <input type="text" maxlength="160" value="${esc(S.desc || '')}" placeholder="Descrição curta (aparece ao passar o mouse no emblema)" oninput="rkaSkill(${i}, 'desc', this.value)" class="${rkaInput}">
+          <div class="grid grid-cols-1 sm:grid-cols-6 gap-2 text-xs">
+            <label class="sm:col-span-3"><span class="block text-[10px] font-black uppercase text-slate-500 mb-1">Como o sistema identifica</span>
+              <select onchange="rkaSkill(${i}, 'metric', this.value); rkaRenderSkills()" class="${rkaInput}">${Object.entries(SK_METRICS).map(([k, m]) => `<option value="${k}" ${S.metric === k ? 'selected' : ''}>${esc(m[0])}</option>`).join('')}</select></label>
+            <label class="sm:col-span-1 ${S.metric === 'manual' ? 'opacity-40' : ''}"><span class="block text-[10px] font-black uppercase text-slate-500 mb-1" title="Atividades para o 1º grau">Base</span>
+              <input type="number" min="1" max="1000" value="${S.base}" ${S.metric === 'manual' ? 'disabled' : ''} oninput="rkaSkill(${i}, 'base', this.value); rkaNeeds(${i})" class="${rkaInput}"></label>
+            <label class="sm:col-span-2 ${S.metric === 'manual' ? 'opacity-40' : ''}"><span class="block text-[10px] font-black uppercase text-slate-500 mb-1" title="Percentual mínimo de resolvidas para passar da metade dos graus">Mín. resolvidas (%)</span>
+              <input type="number" min="0" max="100" value="${S.minRate}" ${S.metric === 'manual' ? 'disabled' : ''} oninput="rkaSkill(${i}, 'minRate', this.value)" class="${rkaInput}"></label>
+          </div>
+          <div class="text-[11px] text-slate-500 leading-snug">${esc(SK_METRICS[S.metric][1])}${S.metric === 'manual' ? '' : ` Atividades por grau: <b id="rka-needs-${i}" class="text-slate-300">${needs(S)}</b>.`}</div>
+          ${S.metric === 'action' ? `<div><div class="text-[10px] font-black uppercase text-slate-500 mb-1">Procedimentos que contam</div><div class="flex flex-wrap gap-1.5">${procs.map((a) => { const on = (S.actions || []).includes(a.id); return `<button type="button" onclick="rkaSkillAct(${i}, '${esc(a.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${on ? 'bg-brand-500/20 text-brand-100 border-brand-500/60' : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'}">${on ? '<i class="fa-solid fa-check mr-1"></i>' : ''}${esc(a.label)}</button>`; }).join('') || '<span class="text-[11px] text-slate-600">Cadastre procedimentos na página Procedimentos.</span>'}</div></div>` : ''}
+        </div>`).join('');
+      box.innerHTML = rkaCard('fa-screwdriver-wrench text-brand-400', 'Catálogo de habilidades',
+        'Cada habilidade tem uma regra que o sistema aplica às verificações concluídas de cada técnico: ele descobre sozinho quem tem a habilidade e em que grau. O técnico não escolhe nada. Você pode ajustar qualquer técnico no perfil dele. Remover uma habilidade tira ela de todos (inclusive os ajustes).',
+        `<div class="space-y-3">${rows || '<div class="p-4 text-center text-slate-500 text-sm">Nenhuma habilidade cadastrada.</div>'}</div>
+         <button type="button" onclick="rkaSkillAdd()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition"><i class="fa-solid fa-plus mr-1.5 text-brand-400"></i>Adicionar habilidade</button>`,
+        `<div class="flex justify-end"><button type="button" onclick="rkaSaveSkills()" class="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs transition flex items-center gap-2 shadow-lg shadow-brand-500/20"><i class="fa-solid fa-floppy-disk"></i> Salvar catálogo</button></div>`);
+    }
+    function rkaNeeds(i) { const S = RKA.skills[i], el = byId('rka-needs-' + i); if (el) el.textContent = RKA.grades.map((x) => fmtNum(S.base * x.mult)).join(' · '); }
+    function rkaSkill(i, f, v) {
+      const S = RKA.skills[i]; if (!S) return;
+      if (f === 'base') S.base = Math.max(1, Math.min(1000, parseInt(v, 10) || 1));
+      else if (f === 'minRate') S.minRate = Math.max(0, Math.min(100, parseInt(v, 10) || 0));
+      else S[f] = v;
+      if (f === 'icon' || f === 'color') rkaRenderSkills();
+    }
+    function rkaSkillAct(i, id) { const S = RKA.skills[i]; S.actions = S.actions || []; const k = S.actions.indexOf(id); if (k >= 0) S.actions.splice(k, 1); else S.actions.push(id); rkaRenderSkills(); }
+    function rkaSkillAdd() {
+      if (RKA.skills.length >= 40) { showToast('No máximo 40 habilidades.', 'warning'); return; }
+      RKA.skills.push({ id: null, label: '', icon: 'fa-star', metric: 'resolved', actions: [], base: 10, minRate: 50, color: '#38bdf8', desc: '' }); rkaRenderSkills();
+    }
+    function rkaSkillDel(i) { RKA.skills.splice(i, 1); rkaRenderSkills(); }
+    async function rkaSaveSkills() {
+      if (RKA.busy) return;
+      const items = RKA.skills.map((s) => ({ id: s.id, label: String(s.label).trim(), icon: s.icon, metric: s.metric, actions: s.actions || [], base: s.base, minRate: s.minRate, color: s.color, desc: s.desc || '' }));
+      if (items.some((s) => !s.label)) { showToast('Dê um nome a todas as habilidades (ou remova as vazias).', 'warning'); return; }
+      const bad = items.find((s) => s.metric === 'action' && !s.actions.length);
+      if (bad) { showToast(`"${bad.label}": marque pelo menos um procedimento (ou mude a forma de identificar).`, 'warning'); return; }
+      const keep = new Set(items.map((s) => s.id).filter(Boolean));
+      const gone = SK.catalog.filter((c) => !keep.has(c.id));
+      const links = gone.reduce((n, g) => n + SK.team.filter((t) => t.skills.some((s) => s.id === g.id)).length, 0);
+      if (gone.length && links && !(await askConfirm({ tone: 'warn', title: 'Remover habilidades?', ok: 'Remover e salvar',
+          html: `<p>Você está removendo <b class="text-slate-100">${gone.map((g) => esc(g.label)).join(', ')}</b>.</p><p>${links} técnico${links === 1 ? ' perde' : 's perdem'} esse emblema e os ajustes feitos por você nela serão apagados.</p>` }))) return;
+      RKA.busy = true;
+      try {
+        const r = await rotinaApi('POST', '/api/admin/skills', { skills: items });
+        if (!r.ok) { showToast((r.data && r.data.error) || 'Não foi possível salvar o catálogo.', 'error'); return; }
+        SK.catalog = r.data.catalog; RKA.skills = r.data.catalog.map((c) => ({ ...c, actions: [...(c.actions || [])] }));
+        rkaRenderSkills(); skLoad(true);
+        showToast('Catálogo de habilidades salvo! Os graus foram recalculados.', 'success');
+      } finally { RKA.busy = false; }
     }
 
     // ----- perfil -----
@@ -7574,6 +8591,8 @@ function pfBadge() {
       if (seq !== profileState.seq) return;
       if (!r.ok) { closeModal('modal-tech-profile'); showToast((r.data && r.data.error) || 'Não foi possível abrir o perfil.', 'error'); return; }
       profileState.data = r.data;
+      rankLoad(); skLoad();
+      if (r.data.user.role === 'ADM') { renderProfile(); return; }   // administrador: sem lista de verificações
       pvInit(id);
       renderProfile();
       pvLoad(true);
@@ -7596,13 +8615,13 @@ function pfBadge() {
       const typingInList = !!(byId('tp-vf') && byId('tp-vf').contains(document.activeElement) && /^(INPUT|SELECT)$/.test(document.activeElement.tagName));
       if (keepEdit && (P.editing || typingInList)) { const pi = presenceInfo(d.user); /* só atualiza a presença sem perder o que está sendo digitado */
         const el = byId('tp-presence'); if (el) { el.className = 'text-xs font-bold mt-1 flex items-center gap-1.5 ' + pi.txt; el.innerHTML = pi.label; } return; }
-      const u = d.user, st = d.stats[P.period];
+      const u = d.user, st = d.stats ? d.stats[P.period] : null, isA = u.role === 'ADM';
       if (u.me && !state.vac.loaded && !state.vac.loading) vacLoad(false);
       const pi = presenceInfo(u);
       const ad = d.admin;   // só o ADM recebe
       const seenAbs = !u.online && u.seenAgo != null ? new Date(Date.now() - u.seenAgo * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '';
       const adCell = (label, val, cls) => `<div class="bg-slate-950 border border-slate-800 rounded-xl py-2 px-2"><div class="text-lg font-extrabold ${cls}">${val}</div><div class="text-[9px] uppercase font-black text-slate-500 leading-tight">${label}</div></div>`;
-      const adminBlock = ad ? `<div class="py-3 border-b border-slate-800">
+      const adminBlock = ad && !isA ? `<div class="py-3 border-b border-slate-800">
           <div class="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5"><i class="fa-solid fa-user-shield text-brand-400"></i> Visão do administrador</div>
           <div class="text-[11px] text-slate-400 mb-2 flex flex-wrap gap-x-4 gap-y-1">
             <span><i class="fa-solid fa-right-to-bracket text-slate-500 mr-1"></i>Último login: <b class="text-slate-200">${ad.lastLoginAt ? esc(fmtDT(ad.lastLoginAt)) : 'nunca'}</b></span>
@@ -7612,6 +8631,32 @@ function pfBadge() {
             ${adCell('Em aberto', ad.open, 'text-white')}${adCell('Atendendo', ad.running, 'text-indigo-300')}${adCell('Atrasadas', ad.late, ad.late ? 'text-rose-300' : 'text-slate-300')}
             ${adCell('Pend. contato (agora)', ad.pendingLeft, ad.pendingLeft ? 'text-orange-300' : 'text-slate-300')}${adCell('Deixou pendente (30d)', ad.pend30Left, 'text-orange-300')}${adCell('Retomou (30d)', ad.pend30Took, 'text-teal-300')}
           </div></div>` : '';
+      if (isA) {   // perfil de administrador: cabeçalho, acesso, bio e o ranking próprio (sem fila nem indicadores de atendimento)
+        box.innerHTML = `
+        <div class="flex items-center gap-4 pb-4 border-b border-slate-800">
+          ${avatarHtml(u.name, 'w-20 h-20 text-2xl', pi, u.id, u.avatarV)}
+          <div class="min-w-0">
+            <h3 class="text-xl font-black text-white truncate">${esc(u.name)}${u.me ? ' <span class="chip align-middle">Você</span>' : ''}</h3>
+            <div class="mt-1"><span class="chip !text-violet-200 !border-violet-500/40 !bg-violet-500/10"><i class="fa-solid fa-user-shield"></i>Administrador · ${esc(RK.adm.category)}</span></div>
+            <div id="tp-presence" class="text-xs font-bold mt-1 flex items-center gap-1.5 ${pi.txt}">${pi.label}</div>
+            <div class="text-[11px] text-slate-500 mt-1">Turno ${esc(u.shift)} · na equipe desde ${esc(vfDate(u.memberSince))}${u.email ? ' · ' + esc(u.email) : ''}</div>
+            ${ad ? `<div class="text-[11px] text-slate-500 mt-0.5">Último login: <b class="text-slate-300">${ad.lastLoginAt ? esc(fmtDT(ad.lastLoginAt)) : 'nunca'}</b>${!u.online && seenAbs ? ' · visto em ' + esc(seenAbs) : ''}</div>` : (!u.online && seenAbs ? `<div class="text-[11px] text-slate-500 mt-0.5">Visto pela última vez em ${esc(seenAbs)}</div>` : '')}
+            ${u.me ? `<div class="flex flex-wrap gap-2 mt-2 text-[11px] font-bold">
+              <button onclick="pickPhoto()" class="px-2.5 py-1.5 rounded-lg bg-brand-500/20 hover:bg-brand-500 text-brand-200 hover:text-white border border-brand-500/40 transition"><i class="fa-solid fa-camera mr-1"></i>${u.avatarV > 0 ? 'Trocar foto' : 'Adicionar foto'}</button>
+              ${u.avatarV > 0 ? '<button onclick="profPhotoRemove()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600/30 text-slate-300 hover:text-rose-200 border border-slate-700 transition"><i class="fa-solid fa-trash mr-1"></i>Remover foto</button>' : ''}</div>` : ''}
+          </div>
+        </div>
+        <div class="py-4 border-b border-slate-800">
+          <div class="flex items-center justify-between mb-1.5"><span class="text-[11px] font-black uppercase tracking-wider text-slate-400">Sobre</span>
+            ${u.me && !P.editing ? '<button onclick="profileSet(\'editing\', true)" class="text-[11px] font-bold text-brand-300 hover:text-white"><i class="fa-solid fa-pen mr-1"></i>Editar bio</button>' : ''}</div>
+          ${P.editing ? `<textarea id="tp-bio-input" maxlength="500" rows="4" oninput="byId('tp-bio-count').textContent = this.value.length" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-brand-500 resize-none">${esc(u.bio)}</textarea>
+            <div class="flex items-center justify-between mt-2"><span class="text-[10px] text-slate-500"><span id="tp-bio-count">${u.bio.length}</span>/500</span>
+              <div class="flex gap-2 text-xs font-bold"><button onclick="profileSet('editing', false)" class="px-3 py-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700">Cancelar</button><button onclick="saveBio()" class="px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white">Salvar bio</button></div></div>`
+            : `<p class="text-sm leading-relaxed whitespace-pre-wrap break-words ${u.bio ? 'text-slate-200' : 'text-slate-600 italic'}">${u.bio ? esc(u.bio) : (u.me ? 'Você ainda não escreveu sua bio. Clique em "Editar bio".' : 'Este administrador ainda não escreveu uma bio.')}</p>`}
+        </div>
+        ${profileRankHtml(d)}`;
+        return;
+      }
       const rate = st.successRate;
       const rateCls = rate == null ? 'text-slate-500' : rate >= 70 ? 'text-emerald-400' : rate >= 40 ? 'text-amber-400' : 'text-rose-400';
       const C = 2 * Math.PI * 36, off = rate == null ? C : C * (1 - rate / 100);
@@ -7657,6 +8702,7 @@ function pfBadge() {
               </div>
             </div>` : `<p class="text-sm leading-relaxed whitespace-pre-wrap break-words ${u.bio ? 'text-slate-200' : 'text-slate-600 italic'}">${u.bio ? esc(u.bio) : (u.me ? 'Você ainda não escreveu sua bio. Clique em "Editar bio".' : 'Este técnico ainda não escreveu uma bio.')}</p>`}
         </div>
+        ${profileRankHtml(d)}${profileSkillsHtml(d)}
 
         ${u.me ? vacMineHtml() : ''}
         <div class="pt-4 space-y-4">
@@ -7923,7 +8969,7 @@ function pfBadge() {
         case 'PENDENTE':
           html = d.nota ? `<div class="mt-0.5 rounded-xl bg-slate-900 border border-orange-500/30 p-2.5 text-[12px] text-slate-200 leading-relaxed whitespace-pre-wrap break-words">${esc(d.nota)}</div>` : ''; break;
         case 'FERIAS_DEVOLVIDA':
-          html = `<div class="text-[12px] text-slate-300">O técnico entrou de férias${d.ferias_ate ? ' (até ' + esc(vfDate(d.ferias_ate)) + ')' : ''}: voltou para a fila central sem ele ter iniciado.</div>`; break;
+          html = `<div class="text-[12px] text-slate-300">O técnico ${d.tipo === 'AFASTAMENTO' ? 'foi afastado' : 'entrou de férias'}${d.ferias_ate ? ' (até ' + esc(vfDate(d.ferias_ate)) + ')' : ''}: voltou para a fila central sem ele ter iniciado.</div>`; break;
         case 'DESIGNADA':
           html = `<div class="text-[12px] text-slate-300">Da fila central para <b class="text-slate-100">${esc(userName(d.para))}</b> · escolha do ADM</div>` + audPrevObs(d); break;
         case 'REDISTRIBUIDA':   // ação do sistema: mostra só o destino (sem apontar quem deixou a pendência)
@@ -8226,6 +9272,6 @@ function pfBadge() {
     }, true);
 
   </script>
-  <script src="api-adapter.js?v=1.9.1"></script>   <!-- ?v= força o navegador a buscar a versão nova -->
+  <script src="api-adapter.js?v=1.11.0"></script>   <!-- ?v= força o navegador a buscar a versão nova -->
 </body>
 </html>

@@ -238,6 +238,24 @@ Cada verificação tem um número de **versão**. Se duas pessoas alteram a mesm
 *"Esta verificação foi alterada por outra pessoa. Os dados foram recarregados — refaça a ação."*; nada é sobrescrito. Se a conexão
 cair, o navegador guarda as alterações e **reenvia sozinho** ao voltar.
 
+## 9-B. Ranking de níveis (XP)
+
+O XP **não é gravado**: é sempre recalculado das verificações com `finalizado = 1`, **uma linha por conclusão**, para quem concluiu (mesma regra da produtividade; ver `docs/05`).
+
+| Parte | Padrão | Observação |
+|---|---|---|
+| Por conclusão | 10 | |
+| Resolvida (`resolvido = 1`) | +5 | |
+| No prazo (dia da conclusão ≤ prazo) | +3 | |
+| Prioridade Alta / Urgente | +2 / +5 | |
+
+- Valores de 0 a 1000, definidos pelo ADM (pelo menos um precisa valer ponto). Mudar a regra vale também para o passado.
+- **Nível** = o maior cujo XP mínimo o técnico atingiu. O ADM edita nome, XP mínimo (crescente, o 1º em 0), descrição e arte; não cria nem remove níveis.
+- Só **técnicos aprovados** aparecem no ranking. Excluir um usuário apaga também as habilidades dele; as concluídas passam ao "Usuário removido" e saem do ranking.
+- **Habilidades (automáticas):** o ADM define o catálogo e a regra de cada habilidade; o sistema **calcula** o grau a partir das verificações concluídas (`finalizado = 1`): o grau N exige `base x mult(N)` atividades e, acima da metade dos graus, `min_rate`% de resolvidas nelas. O técnico não edita; o ADM ajusta por técnico em `user_skill_overrides` (0 = oculta, N = grau fixo; sem linha = automático).
+- **Ranking dos administradores:** categoria superior própria (`app_state.adm_rank_cat`), níveis em `adm_rank_levels` e XP calculado da auditoria (`audit_log`, 365 dias): `day` (dias com LOGIN), `people`, `ops` e `sys` (eventos em `AdmRank::GROUPS`), com pesos em `app_state.adm_rank_xp`. O ADM não entra no ranking dos técnicos.
+- **Afastamento:** linha em `vacations` com `kind = AFASTAMENTO` e `reason`; passa pelo mesmo `activeSql`/`sweep` das férias, então bloqueia verificação, designação, reatribuição, "assumir" e redistribuição. O motivo só sai para o ADM e para o próprio técnico.
+
 ## 9. Indicadores (como são calculados)
 
 | Indicador | Cálculo |

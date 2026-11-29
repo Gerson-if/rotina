@@ -80,6 +80,7 @@ verificação a alguém (o próprio técnico, a rotina ou o ADM) → até conclu
 | Banco de Verificações | Todas as verificações, com busca, filtros, reatribuição e exclusão |
 | Equipe & Aprovações → Equipe / Aprovações / Gerenciar usuários | Presença da equipe, aprovar cadastros, editar usuários |
 | Sistema | Saúde, backup/restauração, atualização, marca |
+| Ranking & Habilidades (Ações rápidas) | Níveis e emblemas, regra de XP, catálogo de habilidades |
 | Procedimentos | Lista de procedimentos que o técnico escolhe |
 | Redistribuição | Liga e configura a rotina automática |
 | Pendências | Fila central: ver, designar, distribuir, ranking |
@@ -95,7 +96,7 @@ verificação a alguém (o próprio técnico, a rotina ou o ADM) → até conclu
 | Verificações dos outros técnicos | Assumir verificações abertas de colegas |
 | Histórico Concluído | Suas verificações concluídas (e reabrir) |
 | Equipe | Quem está online e perfis dos colegas |
-| Meu Dashboard | Seus indicadores pessoais |
+| Meu Dashboard | Seus indicadores pessoais (gráficos). Tem a subseção **Ranking & Habilidades**, tela própria com **Meu ranking** (nível, XP, emblema) e **Habilidades** |
 
 ## Regras que valem em todo o sistema
 

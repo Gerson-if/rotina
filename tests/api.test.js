@@ -285,7 +285,7 @@ test('análises (gráficos): ADM vê a equipe toda, técnico só os seus; e-mail
   const tm = await adm.req('GET', '/api/team');
   assert.ok(tm.body.team.length > 0 && tm.body.team.every(x => typeof x.email === 'string' && 'lastLoginAt' in x));
   assert.ok((await tec1.req('GET', '/api/team')).body.team.every(x => x.email === null && x.lastLoginAt === null));
-  const id = tm.body.team[0].id;
+  const id = tm.body.team.find(x => x.role === 'TEC').id;
   const pa = await adm.req('GET', '/api/profile?id=' + id);
   assert.equal(pa.status, 200);
   assert.ok(pa.body.admin && 'lastLoginAt' in pa.body.admin && 'pend30Left' in pa.body.admin);
@@ -523,7 +523,7 @@ test('PPPoE já verificado: checagem avisa, nova verificação vira ADICIONAL e 
 
 test('reatribuição de verificação em aberto não duplica o PPPoE e registra o histórico', async () => {
   const login = `aberto.${RUN}@telecom`;
-  const tk = mkTask({ n: 95, tech: T1, pppoe: login });
+  const tk = mkTask({ n: 295, tech: T1, pppoe: login });
   const r = await adm.sync({ tasks: { upsert: [tk] } });
   assert.equal(r.status, 200);
   const moved = await adm.sync({ tasks: { upsert: [{ ...r.body.tasks[0], techEmail: T2, date: today, priority: 'ALTA' }] } });
@@ -700,7 +700,7 @@ test('admin: exclusão definitiva de usuário (transfere as abertas e preserva o
   assert.equal((await adm.sync({ tasks: { upsert: [t] } })).status, 200);
 
   // técnico não consegue nem espiar
-  assert.equal((await tec1.login(T1, 'Senha12345')).status, 200);
+  assert.equal((await tec1.login(T1, 'NovaSenha999')).status, 200);   // a senha do tec1 foi trocada mais acima
   assert.equal((await tec1.req('GET', `/api/admin/users/delete-preview?id=${I3}`)).status, 403);
   assert.equal((await tec1.req('POST', '/api/admin/users/delete', { id: I3, confirmEmail: E3 })).status, 403);
 
@@ -728,6 +728,7 @@ test('admin: exclusão definitiva de usuário (transfere as abertas e preserva o
 });
 
 test('retrabalho: reabrir cria verificação nova, a original fica intacta e a cadeia (chain/reopens) é a mesma para todas', async () => {
+  assert.equal((await tec1.login(T1, 'NovaSenha999')).status, 200);   // a senha mudou em teste anterior: a sessão antiga caiu
   const login = `retrabalho.${RUN}@telecom`, lote = 'Lote Retrabalho ' + RUN;
   const conclui = async (t) => {      // atendimento completo até concluir (devolve a verificação concluída)
     let x = (await tec1.sync({ tasks: { upsert: [{ ...t, emExecucao: true }] } })).body.tasks[0];
@@ -789,4 +790,246 @@ test('retrabalho: reabrir cria verificação nova, a original fica intacta e a c
 
   // limpeza
   assert.equal((await adm.sync({ tasks: { delete: [R2.id, R1.id, O.id] } })).status, 200);
+});
+
+test('ranking: níveis, XP calculado, permissões, emblema enviado e habilidades', async () => {
+  assert.equal((await tec1.login(T1, 'NovaSenha999')).status, 200);
+  assert.equal((await tec2.login(T2, 'Senha12345')).status, 200);
+  // níveis padrão e situação do técnico (o XP é calculado das concluídas; técnico novo começa no nível 1)
+  const r = await tec1.req('GET', '/api/rank');
+  assert.equal(r.status, 200);
+  assert.equal(r.body.levels.length, 6);
+  assert.deepEqual(r.body.levels.map(l => l.min), [0, 500, 1000, 2000, 3500, 5000]);
+  assert.ok(Number.isInteger(r.body.me.xp) && r.body.me.lvl >= 1);
+  assert.ok(r.body.board.some(b => b.id === U1));
+  assert.equal((await adm.req('GET', '/api/rank')).body.me, null);   // ADM não tem XP
+
+  // só o ADM altera regra, níveis, emblemas e catálogo
+  assert.equal((await tec1.req('POST', '/api/admin/rank', { rules: { base: 1 } })).status, 403);
+  assert.equal((await tec1.req('POST', '/api/admin/rank/art', { lvl: 1, image: null })).status, 403);
+  assert.equal((await tec1.req('POST', '/api/admin/skills', { skills: [] })).status, 403);
+
+  // regra inválida e níveis fora de ordem são recusados
+  assert.equal((await adm.req('POST', '/api/admin/rank', { rules: { base: -1 } })).status, 400);
+  const lv = r.body.levels.map(l => ({ lvl: l.lvl, name: l.name, min: l.min, desc: l.desc, art: l.art }));
+  const bad = lv.map(l => ({ ...l })); bad[2].min = 100;
+  assert.equal((await adm.req('POST', '/api/admin/rank', { levels: bad })).status, 400);
+  assert.equal((await adm.req('POST', '/api/admin/rank', { levels: lv.map(l => ({ ...l, art: 'upload' })) })).status, 400);   // sem imagem enviada
+
+  // emblema enviado (PNG 1x1 válido): grava, serve idêntico e a remoção volta à arte pronta
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==', 'base64');
+  const up = await adm.req('POST', '/api/admin/rank/art', { lvl: 6, image: 'data:image/png;base64,' + png.toString('base64') });
+  assert.equal(up.status, 200);
+  assert.equal(up.body.levels[5].art, 'upload');
+  const img = await tec1.req('GET', '/api/rank/art&lvl=6');
+  assert.equal(img.status, 200);
+  assert.ok(img.raw.equals(png));
+  assert.equal((await adm.req('POST', '/api/admin/rank/art', { lvl: 6, image: 'data:image/png;base64,' + Buffer.from('falso').toString('base64') })).status, 400);
+  const rm = await adm.req('POST', '/api/admin/rank/art', { lvl: 6, image: null });
+  assert.equal(rm.body.levels[5].art, 'preset:coroa');
+  assert.equal((await tec1.req('GET', '/api/rank/art&lvl=6')).status, 404);
+
+  // habilidades AUTOMÁTICAS: o técnico não escolhe nada; só o ADM ajusta
+  const sk = (await tec1.req('GET', '/api/skills')).body;
+  const cat = sk.catalog;
+  assert.ok(cat.length >= 1 && sk.grades.length === 4);
+  assert.ok(cat.every(c => ['manual', 'action', 'resolved', 'os', 'contact', 'docs'].includes(c.metric)));
+  assert.equal((await tec1.req('POST', '/api/profile/skills', { userId: U1, skills: [{ id: cat[0].id, level: 3 }] })).status, 403);
+  assert.equal((await tec1.req('POST', '/api/profile/skills', { skills: [{ id: cat[0].id, level: 3 }] })).status, 403);
+  assert.equal((await tec2.req('POST', '/api/profile/skills', { userId: U1, skills: [] })).status, 403);
+  assert.equal((await tec1.req('POST', '/api/admin/skills', { grades: [] })).status, 403);
+  const man = { label: 'Manual Teste ' + RUN, metric: 'manual', icon: 'fa-star' };
+  const c1 = await adm.req('POST', '/api/admin/skills', { skills: [...cat, man] });
+  assert.equal(c1.status, 200);
+  const manual = c1.body.catalog.find(s => s.label === man.label);
+  assert.equal(manual.metric, 'manual');
+  // ajuste do ADM: grau fixo, esconder e voltar ao automático
+  assert.equal((await adm.req('POST', '/api/profile/skills', { userId: U1, skills: [{ id: manual.id, level: 9 }] })).status, 400);
+  const set = await adm.req('POST', '/api/profile/skills', { userId: U1, skills: [{ id: manual.id, level: 3, note: 'Certificado' }] });
+  assert.equal(set.status, 200);
+  let mine = (await tec2.req('GET', `/api/profile&id=${U1}`)).body;
+  assert.equal(mine.skills.find(x => x.id === manual.id).level, 3);
+  assert.equal(mine.skills.find(x => x.id === manual.id).src, 'adm');
+  assert.equal(mine.skillsEdit, null);                                   // o quadro de edição é só do ADM
+  const full = (await adm.req('GET', `/api/profile&id=${U1}`)).body.skillsEdit;
+  assert.equal(full.length, c1.body.catalog.length);
+  assert.equal(full.find(x => x.id === manual.id).override, 3);
+  await adm.req('POST', '/api/profile/skills', { userId: U1, skills: [{ id: manual.id, level: 0 }] });
+  assert.ok(!(await tec2.req('GET', `/api/profile&id=${U1}`)).body.skills.some(x => x.id === manual.id));
+  await adm.req('POST', '/api/profile/skills', { userId: U1, skills: [{ id: manual.id, level: null }] });
+  assert.ok(!(await tec2.req('GET', `/api/profile&id=${U1}`)).body.skills.some(x => x.id === manual.id));
+
+  // automático: a regra "resolved" olha as verificações concluídas e resolvidas do técnico
+  const concl = (await adm.boot()).body.tasks.filter(x => x.techEmail === T1 && x.finalizado && x.resolvido).length;
+  const rs = (await tec1.req('GET', '/api/skills')).body.team.find(t => t.id === U1).skills;
+  const diag = cat.find(c => c.metric === 'resolved');
+  const got = rs.find(x => x.id === diag.id);
+  const expected = Math.floor(concl / diag.base) >= 1;
+  assert.equal(!!got, expected, 'grau 1 quando as resolvidas chegam à base');
+  if (got) { assert.equal(got.src, 'auto'); assert.ok(got.n >= diag.base); }
+
+  // catálogo: nome repetido recusado, ícone inválido vira o padrão, regra por procedimento exige procedimento válido
+  const nome = 'Habilidade Teste ' + RUN;
+  const c2 = await adm.req('POST', '/api/admin/skills', { skills: [...c1.body.catalog, { label: nome, icon: '<x>', metric: 'os', base: 2, color: '#ff0000' }] });
+  assert.equal(c2.status, 200);
+  const novo = c2.body.catalog.find(s => s.label === nome);
+  assert.equal(novo.icon, 'fa-star');
+  assert.equal(novo.color, '#ff0000');
+  assert.equal((await adm.req('POST', '/api/admin/skills', { skills: [...c2.body.catalog, { label: nome.toUpperCase() }] })).status, 400);
+  assert.equal((await adm.req('POST', '/api/admin/skills', { skills: [...c2.body.catalog, { label: 'Sem proc ' + RUN, metric: 'action', actions: ['NAO_EXISTE'] }] })).status, 400);
+
+  // graus personalizáveis: adicionar, renomear, recusar multiplicador fora de ordem, e remover leva o ajuste ao último grau
+  const g0 = sk.grades;
+  const g5 = [...g0, { name: 'Lenda ' + RUN, mult: 60, color: '#ef4444', desc: '' }];
+  const gr = await adm.req('POST', '/api/admin/skills', { grades: g5 });
+  assert.equal(gr.status, 200);
+  assert.equal(gr.body.grades.length, 5);
+  assert.equal((await adm.req('POST', '/api/admin/skills', { grades: [{ name: 'A', mult: 5 }, { name: 'B', mult: 5 }] })).status, 400);
+  await adm.req('POST', '/api/profile/skills', { userId: U1, skills: [{ id: novo.id, level: 5 }] });
+  assert.equal((await tec2.req('GET', `/api/profile&id=${U1}`)).body.skills.find(x => x.id === novo.id).level, 5);
+  assert.equal((await adm.req('POST', '/api/admin/skills', { grades: g0 })).body.grades.length, 4);
+  assert.equal((await tec2.req('GET', `/api/profile&id=${U1}`)).body.skills.find(x => x.id === novo.id).level, 4);
+
+  // remover habilidade do catálogo leva os ajustes
+  assert.equal((await adm.req('POST', '/api/admin/skills', { skills: cat })).status, 200);
+  assert.ok(!(await tec2.req('GET', `/api/profile&id=${U1}`)).body.skills.some(x => x.id === novo.id || x.id === manual.id));
+});
+
+// ======================= v1.11.0: ADM na equipe, ranking dos administradores, afastamentos =======================
+test('equipe mostra os administradores; perfil do ADM; ranking próprio (categoria superior)', async () => {
+  const team = (await tec1.req('GET', '/api/team')).body.team;
+  const admins = team.filter(x => x.role === 'ADM');
+  assert.ok(admins.length >= 1, 'o técnico vê os administradores na equipe');
+  assert.ok(team.some(x => x.role === 'TEC'));
+  assert.ok(admins.every(x => x.email === null), 'e-mail do ADM só para o ADM');
+  const A = admins[0].id;
+  const pf = await tec1.req('GET', '/api/profile?id=' + A);
+  assert.equal(pf.status, 200);
+  assert.equal(pf.body.user.role, 'ADM');
+  assert.equal(pf.body.stats, null);
+  assert.equal(pf.body.rank.category, 'Comando');
+  assert.ok(pf.body.rank.lvl >= 1);
+  const r = (await tec1.req('GET', '/api/rank')).body;
+  assert.equal(r.adm.levels.length, 4);
+  assert.equal(r.adm.category, 'Comando');
+  assert.ok(r.adm.board.some(b => b.id === A), 'o ADM está no ranking dos administradores');
+  assert.ok(!r.board.some(b => b.id === A), 'e fora do ranking dos técnicos');
+  assert.ok(r.adm.me === null);
+  assert.ok((await adm.req('GET', '/api/rank')).body.adm.me.xp >= 0);
+  // só o ADM edita; níveis, regra, categoria e emblema próprios
+  assert.equal((await tec1.req('POST', '/api/admin/rank', { track: 'adm', category: 'X' })).status, 403);
+  const lv = r.adm.levels.map(l => ({ lvl: l.lvl, name: l.name, min: l.min, desc: l.desc, art: l.art }));
+  const ok = await adm.req('POST', '/api/admin/rank', { track: 'adm', category: 'Comando Teste ' + RUN, levels: lv, rules: { day: 6 } });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.adm.category, 'Comando Teste ' + RUN);
+  assert.equal(ok.body.adm.rules.day, 6);
+  assert.equal(ok.body.levels.length, 6, 'os níveis dos técnicos não mudam');
+  lv[2].min = 5;
+  assert.equal((await adm.req('POST', '/api/admin/rank', { track: 'adm', levels: lv })).status, 400);
+  assert.equal((await adm.req('POST', '/api/admin/rank', { track: 'adm', category: '' })).status, 400);
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==', 'base64');
+  assert.equal((await adm.req('POST', '/api/admin/rank/art', { track: 'adm', lvl: 4, image: 'data:image/png;base64,' + png.toString('base64') })).status, 200);
+  assert.ok((await tec1.req('GET', '/api/rank/art&lvl=4&track=adm')).raw.equals(png));
+  assert.equal((await tec1.req('GET', '/api/rank/art&lvl=4')).status, 404, 'o emblema do técnico é outro');
+  assert.equal((await adm.req('POST', '/api/admin/rank/art', { track: 'adm', lvl: 4, image: null })).body.levels[3].art, 'preset:sol');
+});
+
+test('afastamento: só o ADM registra (motivo), tira o técnico das verificações, prorroga e limpa o histórico', async () => {
+  const tech = `afast.${RUN}@teste.com`;
+  const mk = await adm.req('POST', '/api/sync', { users: { upsert: [{ id: 'usr-af-' + RUN, name: 'Afastado Teste', email: tech, role: 'TEC', shift: 'MANHA', status: 'APROVADO', password: 'Senha12345' }] } });
+  assert.equal(mk.status, 200);
+  const uid = 'usr-af-' + RUN;
+  const day = (n) => new Date(Date.now() + n * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Campo_Grande' });
+  // técnico não registra afastamento
+  assert.equal((await tec1.req('POST', '/api/vacations/create', { userId: uid, kind: 'AFASTAMENTO', reason: 'MEDICO', from: day(0), to: day(3) })).status, 403);
+  // motivo obrigatório e válido; retroativo só até 60 dias; mais de 365 dias recusado
+  assert.equal((await adm.req('POST', '/api/vacations/create', { userId: uid, kind: 'AFASTAMENTO', from: day(0), to: day(3) })).status, 400);
+  assert.equal((await adm.req('POST', '/api/vacations/create', { userId: uid, kind: 'AFASTAMENTO', reason: 'XYZ', from: day(0), to: day(3) })).status, 400);
+  assert.equal((await adm.req('POST', '/api/vacations/create', { userId: uid, kind: 'AFASTAMENTO', reason: 'MEDICO', from: day(-61), to: day(3) })).status, 400);
+  assert.equal((await adm.req('POST', '/api/vacations/create', { userId: uid, kind: 'AFASTAMENTO', reason: 'MEDICO', from: day(0), to: day(400) })).status, 400);
+  assert.equal((await adm.req('POST', '/api/vacations/create', { userId: uid, kind: 'FERIAS', from: day(-2), to: day(3) })).status, 400, 'férias continuam sem retroativo');
+  // atestado que começou 2 dias atrás e vai até daqui a 5
+  const cr = await adm.req('POST', '/api/vacations/create', { userId: uid, kind: 'AFASTAMENTO', reason: 'MEDICO', from: day(-2), to: day(5), note: 'Atestado 7 dias' });
+  assert.equal(cr.status, 200);
+  const id = cr.body.id;
+  // não recebe verificação (mensagem diz "afastado")
+  const rej = await adm.sync({ tasks: { upsert: [mkTask({ n: 901, tech, pppoe: 'afast-' + RUN })] } });
+  assert.equal(rej.status, 409);
+  assert.match(JSON.stringify(rej.body), /afastado/);
+  // a equipe vê "afastado", sem o motivo; ADM e o próprio técnico veem o motivo
+  const other = (await tec1.req('GET', '/api/team')).body.team.find(x => x.id === uid);
+  assert.equal(other.vacation.active, true);
+  assert.equal(other.vacation.kind, 'AFASTAMENTO');
+  assert.equal(other.vacation.reason, null);
+  assert.equal((await adm.req('GET', '/api/team')).body.team.find(x => x.id === uid).vacation.reason, 'MEDICO');
+  assert.equal((await adm.req('GET', '/api/vacations')).body.items.find(v => v.id === id).reasonLabel, 'Atestado médico');
+  // prorrogar: só ADM; não pode antes de hoje nem sobrepor
+  assert.equal((await tec1.req('POST', '/api/vacations/extend', { id, to: day(9) })).status, 403);
+  assert.equal((await adm.req('POST', '/api/vacations/extend', { id, to: day(-1) })).status, 400);
+  const ex = await adm.req('POST', '/api/vacations/extend', { id, to: day(9) });
+  assert.equal(ex.status, 200);
+  assert.equal((await adm.req('GET', '/api/vacations')).body.items.find(v => v.id === id).to, day(9));
+  // o técnico não cancela afastamento; o ADM encerra
+  // (o técnico afastado não tem login neste teste: a regra é checada no servidor pelo papel)
+  // limpar histórico: não apaga o que está em andamento
+  assert.equal((await tec1.req('POST', '/api/vacations/clear', {})).status, 403);
+  const c0 = await adm.req('POST', '/api/vacations/clear', { userId: uid });
+  assert.equal(c0.status, 200);
+  assert.equal(c0.body.deleted, 0, 'em andamento não é apagado');
+  assert.equal((await adm.req('POST', '/api/vacations/cancel', { id })).body.status, 'ENCERRADA');
+  // agora virou histórico: dá para apagar um registro específico
+  assert.equal((await adm.req('POST', '/api/vacations/clear', { id })).body.deleted, 1);
+  assert.ok(!(await adm.req('GET', '/api/vacations')).body.items.some(v => v.id === id));
+  // com o histórico limpo, o técnico volta a receber
+  assert.equal((await adm.sync({ tasks: { upsert: [mkTask({ n: 902, tech, pppoe: 'afast2-' + RUN })] } })).status, 200);
+  // limpar tudo nunca apaga solicitações pendentes nem férias futuras
+  const fut = await adm.req('POST', '/api/vacations/create', { userId: uid, from: day(20), to: day(25) });
+  assert.equal(fut.status, 200);
+  await adm.req('POST', '/api/vacations/clear', {});
+  assert.ok((await adm.req('GET', '/api/vacations')).body.items.some(v => v.id === fut.body.id), 'férias agendada continua');
+});
+
+test('níveis: o ADM adiciona e remove níveis (técnicos e administradores) e a imagem acompanha o nível', async () => {
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==', 'base64');
+  const get = async (track) => (await adm.req('GET', '/api/rank')).body[track === 'adm' ? 'adm' : 'levels'] && (track === 'adm' ? (await adm.req('GET', '/api/rank')).body.adm.levels : (await adm.req('GET', '/api/rank')).body.levels);
+  const body = (lv, track) => ({ ...(track ? { track } : {}), levels: lv.map(l => ({ lvl: l.lvl ?? null, name: l.name, min: l.min, desc: l.desc ?? '', art: l.art })) });
+  for (const track of [undefined, 'adm']) {
+    const orig = await get(track);
+    const n = orig.length;
+    // técnico não altera
+    assert.equal((await tec1.req('POST', '/api/admin/rank', body(orig, track))).status, 403);
+    // imagem no nível 3, depois remove o nível 2: o antigo 3 vira o 2 e leva a imagem
+    assert.equal((await adm.req('POST', '/api/admin/rank/art', { ...(track ? { track } : {}), lvl: 3, image: 'data:image/png;base64,' + png.toString('base64') })).status, 200);
+    const withImg = await get(track);
+    const without2 = withImg.filter(l => l.lvl !== 2).map((l, i) => ({ ...l, min: i === 0 ? 0 : l.min }));
+    const r1 = await adm.req('POST', '/api/admin/rank', body(without2, track));
+    assert.equal(r1.status, 200, JSON.stringify(r1.body));
+    const after = track ? r1.body.adm.levels : r1.body.levels;
+    assert.equal(after.length, n - 1, 'um nível a menos');
+    assert.deepEqual(after.map(l => l.lvl), Array.from({ length: n - 1 }, (_, i) => i + 1), 'numeração refeita');
+    assert.equal(after[1].art, 'upload', 'o antigo nível 3 (agora 2) manteve a imagem');
+    assert.ok((await adm.req('GET', `/api/rank/art&lvl=2${track ? '&track=adm' : ''}`)).raw.equals(png), 'a imagem está no novo número');
+    assert.equal((await adm.req('GET', `/api/rank/art&lvl=${n}${track ? '&track=adm' : ''}`)).status, 404, 'o último número deixou de existir');
+    // adicionar um nível novo no meio e outro no fim
+    const grow = [...after.slice(0, 1), { lvl: null, name: 'Intermediário A', min: after[0].min + 1, desc: '', art: 'preset:estrela' }, ...after.slice(1), { lvl: null, name: 'Topo Extra', min: after[after.length - 1].min + 10000, desc: '', art: 'preset:coroa' }];
+    const r2 = await adm.req('POST', '/api/admin/rank', body(grow, track));
+    assert.equal(r2.status, 200, JSON.stringify(r2.body));
+    const g = track ? r2.body.adm.levels : r2.body.levels;
+    assert.equal(g.length, n + 1);
+    assert.equal(g[1].name, 'Intermediário A');
+    assert.equal(g[2].art, 'upload', 'a imagem foi junto para o número 3');
+    assert.ok((await tec1.req('GET', `/api/rank/art&lvl=3${track ? '&track=adm' : ''}`)).raw.equals(png));
+    // limites: 1 nível e mais de 10 são recusados; XP fora de ordem também
+    assert.equal((await adm.req('POST', '/api/admin/rank', body(g.slice(0, 1).map(l => ({ ...l, min: 0 })), track))).status, 400);
+    assert.equal((await adm.req('POST', '/api/admin/rank', body(Array.from({ length: 11 }, (_, i) => ({ name: 'N' + i, min: i * 10, art: 'preset:escudo' })), track))).status, 400);
+    assert.equal((await adm.req('POST', '/api/admin/rank', body([g[0], { ...g[1], min: 0 }], track))).status, 400);
+    // o ranking continua coerente: todo mundo tem nível dentro da nova lista
+    const rk = (await adm.req('GET', '/api/rank')).body;
+    const lv = track ? rk.adm.levels : rk.levels, bd = track ? rk.adm.board : rk.board;
+    assert.ok(bd.every(b => b.lvl >= 1 && b.lvl <= lv.length));
+    // restaura a lista original (nomes, XP e artes); remove a imagem de teste
+    const r3 = await adm.req('POST', '/api/admin/rank', body(orig.map(o => ({ ...o, lvl: null, art: o.art === 'upload' ? 'preset:escudo' : o.art })), track));
+    assert.equal(r3.status, 200, JSON.stringify(r3.body));
+    assert.equal((track ? r3.body.adm.levels : r3.body.levels).length, n);
+  }
 });

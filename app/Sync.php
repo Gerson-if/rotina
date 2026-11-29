@@ -363,7 +363,7 @@ final class Sync
                         $cur = $existing[$t['id']] ?? null;
 
                         // Técnico de férias não recebe verificação nova (nem reaberta): o ADM escolhe outro.
-                        if (!$cur && $isAdm && ($until = Vacation::activeUntil($tech['id']))) throw Vacation::refuse($tech['name'], $until);
+                        if (!$cur && $isAdm && ($until = Vacation::activeUntil($tech['id']))) throw Vacation::refuse($tech['name'], $until, Vacation::word($tech['id']));
 
                         // ---------- criação ----------
                         if (!$cur) {
@@ -438,11 +438,11 @@ final class Sync
                         }
                         // Retomar a própria pendência estando de férias também não: ela fica na fila central para a redistribuição.
                         if (!$isAdm && $resumingPending && ($until = Vacation::activeUntil($actor['id']))) {
-                            throw new HttpError(409, 'Você está de férias até ' . Vacation::br($until) . ' e não recebe verificações.', 'CONFLICT');
+                            throw new HttpError(409, 'Você está ' . Vacation::word($actor['id']) . ' até ' . Vacation::br($until) . ' e não recebe verificações.', 'CONFLICT');
                         }
                         // Passar a verificação a quem está de férias (reatribuição do ADM) ou assumir estando de férias: não pode.
                         if (isset($changes['techEmail']) && ($until = Vacation::activeUntil($tech['id']))) {
-                            throw $takeover ? new HttpError(409, 'Você está de férias até ' . Vacation::br($until) . ' e não recebe verificações.', 'CONFLICT') : Vacation::refuse($tech['name'], $until);
+                            throw $takeover ? new HttpError(409, 'Você está ' . Vacation::word($tech['id']) . ' até ' . Vacation::br($until) . ' e não recebe verificações.', 'CONFLICT') : Vacation::refuse($tech['name'], $until, Vacation::word($tech['id']));
                         }
 
                         // Quem RECEBE uma pendência (assume) começa com as observações em branco: o que existia antes não vai para o campo

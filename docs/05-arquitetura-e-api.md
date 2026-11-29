@@ -45,6 +45,7 @@ flowchart LR
 | `Api.php` | Roteamento (`api.php?r=...`) e os endpoints de leitura/escrita |
 | `Sync.php` | **Grava** alterações de verificações, usuários e procedimentos: valida, aplica permissões, controla versão e gera os eventos de auditoria, tudo em transação |
 | `UserDeletion.php` | Exclusão **definitiva** de usuário, em transação: transfere as verificações em aberto, passa o histórico para o “Usuário removido” e preserva a auditoria |
+| `Rank.php`, `AdmRank.php`, `Skills.php` | Ranking de níveis (XP **calculado**, níveis, emblemas) dos técnicos e dos administradores, e habilidades automáticas. As regras puras são testadas em `tests/rank.test.php` e `tests/skills.test.php` |
 | `Redistribution.php` | Regra e execução da redistribuição automática e da designação de pendências |
 | `Auth.php` | Sessão por cookie assinado (HMAC-SHA256), relida do banco a cada requisição |
 | `Http.php` | Entrada/saída JSON, limite de tentativas por IP, erros (`HttpError`) |
@@ -66,6 +67,9 @@ Princípios: **sem framework**, `declare(strict_types=1)`, SQL com parâmetros, 
 |---|---|
 | `users` | Contas. `role` (ADM/TEC), `shift` (Manhã, Tarde, Noite, Madrugada, Geral), `status` (Pendente/Aprovado/Bloqueado), senha (bcrypt), presença (`last_seen_at`), `token_version` (invalida sessões ao trocar a senha) |
 | `verifications` | **A verificação** (veja abaixo) |
+| `rank_levels` | Os níveis do ranking: nome, XP mínimo, descrição e arte (`art` = `preset:<chave>` ou `upload`, com a imagem em `img`/`img_v`) |
+| `skills`, `skill_grades`, `user_skill_overrides` | Catálogo (com a regra automática), graus personalizáveis e os ajustes do ADM por técnico (CASCADE). `user_skills` é legado, sem uso |
+| `adm_rank_levels` | Níveis do ranking dos administradores |
 | `verification_events` | Linha do tempo de cada verificação (um registro por evento, com `details` em JSON) |
 | `batches` | Conjuntos criados por planilha (e agrupamentos nomeados) |
 | `actions` | Procedimentos (com exclusão lógica em `deleted_at`) |
@@ -189,6 +193,11 @@ São **sempre aditivas** e aplicadas em ordem; o checksum impede alterar uma já
 | 015 | Passagem de bastão (`handoff_*`) |
 | 016 | Retrabalho: `root_id` (cadeia de reaberturas) + preenchimento das reaberturas antigas |
 | 017 | Tag "Reatribuída por X": `reassigned_by`, `reassigned_at` |
+| 018 | Acompanhamento das pendências entregues: `handoff_seen_at` |
+| 019 | Férias dos técnicos e registro dos ciclos da redistribuição |
+| 020 | Ranking de níveis (`rank_levels`) e habilidades (`skills`, `user_skills`) |
+| 021 | Habilidades automáticas e graus, ranking dos ADM e afastamentos (`vacations.kind/reason`) |
+| 022 | Nomes padrão neutros dos níveis (renomeia só o que ainda está com o nome padrão antigo) |
 
 ## 5. API
 
@@ -203,17 +212,26 @@ Métodos que alteram dados exigem **POST** e o cabeçalho anti-CSRF; a sessão v
 | `stamp` | GET | logado | Carimbo de mudança (polling leve); também aciona a redistribuição, depois de responder |
 | `sync` | POST | logado | Grava alterações (criar, editar, excluir) com validação, permissões e versão |
 | `analytics` | GET | logado | Séries dos gráficos por período (semana/mês/ano). Inclui o indicador de retrabalho: `totals.rework` e, para o ADM, `techs[].rework` |
-| `team` | GET | logado | Presença e situação da equipe (também registra o batimento) |
-| `profile`, `profile/verifications` | GET | logado | Perfil de um técnico e suas verificações |
+| `team` | GET | logado | Presença e situação da equipe: técnicos **e administradores** (`role`); o motivo de um afastamento só vai para o ADM e para o próprio técnico (também registra o batimento) |
+| `profile`, `profile/verifications` | GET | logado | Perfil de um técnico (ou de um administrador, sem fila nem indicadores) e as verificações do técnico. O ADM recebe também `skillsEdit` (quadro completo para ajustar) |
 | `profile/bio` · `profile/avatar` | POST | logado | Editar o próprio perfil |
 | `avatar` | GET | logado | Foto de perfil |
+| `rank` | GET | logado | Níveis (com a arte de cada um), regra de XP, ranking da equipe (`xp`, `xp30`, `lvl`) e a situação de quem consulta (`me`, só técnico) e o bloco `adm` (categoria, níveis, regra, ranking e `me` dos administradores) |
+| `rank/art` | GET | logado | Imagem do emblema de um nível (`lvl`; `track=adm` para os administradores; `v` na URL para cache) |
+| `skills` | GET | logado | Catálogo de habilidades + o que cada técnico aprovado tem |
+| `profile/skills` | POST | ADM | Ajusta as habilidades de um técnico: `{userId, skills:[{id, level: null\|0..N, note}]}` (null = automático, 0 = ocultar) |
+| `admin/rank` | POST | ADM | Grava `rules` (regra de XP) e/ou `levels` (nome, XP mínimo, descrição, arte; de 2 a 10 níveis, `lvl: null` cria um nível novo e quem não vier na lista é removido, com a numeração refeita pela posição). Com `track: "adm"` grava o ranking dos administradores (e `category`) |
+| `admin/rank/art` | POST | ADM | Envia (`image` = data URL) ou remove (`image` = null) a imagem do emblema de `lvl` (`track: "adm"` para os administradores) |
+| `admin/skills` | POST | ADM | Grava o catálogo inteiro (`skills`, quem não vier é excluído) e/ou os graus (`grades`) |
 | `verification/audit` | GET | logado | Linha do tempo de uma verificação |
 | `verification/search` | GET | logado | Busca de verificações concluídas (*Soluções da equipe*) |
 | `pppoe/check` | POST | ADM | Histórico de uma lista de PPPoE antes de atribuir |
 | `pending/stats` | GET | ADM | Ranking *quem deixa / quem retoma* (`days`) |
 | `vacations` | GET | logado | Férias: o ADM vê todas (`?userId=` filtra); o técnico vê só as dele. Traz `phase` (ATIVA/AGENDADA/…) e `requests` (aguardando decisão) |
 | `vacations/request` | POST | TEC | O técnico solicita (`from`, `to`, `note`); nasce SOLICITADA |
-| `vacations/create` | POST | ADM | Registra férias já aprovadas (`userId`, `from`, `to`, `note`, `returnOpen`) |
+| `vacations/create` | POST | ADM | Registra férias ou afastamento já aprovados (`userId`, `from`, `to`, `note`, `returnOpen`, `kind`, `reason`) |
+| `vacations/extend` | POST | ADM | Altera o último dia de um período aprovado que não terminou (`id`, `to`) |
+| `vacations/clear` | POST | ADM | Limpa o histórico (`id`, `userId`, `before` opcionais); nunca apaga pendente, em andamento ou agendado |
 | `vacations/decide` | POST | ADM | `decision`: APROVAR ou RECUSAR (`decisionNote`, `returnOpen`) |
 | `vacations/cancel` | POST | dono/ADM | Cancela antes de começar (técnico ou ADM); o ADM também encerra as em andamento |
 | `pending/followup` | GET | ADM | Acompanhamento das pendências **já entregues a técnicos**: se o técnico abriu o sistema (`seenAt`), iniciou, concluiu, quem enviou (`via`) e presença do técnico (`done` = dias de concluídas, 0 a 90) |
@@ -296,6 +314,8 @@ O instalador gera o essencial (`db`, `secret`, `tz`). As demais chaves usam o pa
 | Arquivo | O que cobre | Como rodar |
 |---|---|---|
 | `tests/redistribution.test.php` | Regras puras da redistribuição: escolha justa, rodízio, limite, validação da configuração | `php tests/redistribution.test.php` (não precisa de banco) |
+| `tests/rank.test.php` | Regras puras do ranking: regra de XP, nível, progresso e validação dos níveis | `php tests/rank.test.php` (não precisa de banco) |
+| `tests/skills.test.php` | Regras puras das habilidades automáticas (grau, contagem por regra, validação de graus e catálogo) e do ranking dos administradores | `php tests/skills.test.php` |
 | `tests/api.test.js` | Integração da API contra um servidor de teste (Node; só para desenvolvedores) | Veja o cabeçalho do arquivo |
 
 ## 10. Pontos de atenção conhecidos

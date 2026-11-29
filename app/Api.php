@@ -34,6 +34,8 @@ final class Api
                 case 'vacations/create':  self::needPost($method); $u = self::admin();  Http::json(Vacation::create($u, Http::body(4 * 1024), Util::clientIp())); return;
                 case 'vacations/decide':  self::needPost($method); $u = self::admin();  Http::json(Vacation::decide($u, Http::body(4 * 1024), Util::clientIp())); return;
                 case 'vacations/cancel':  self::needPost($method); $u = Auth::require(); Http::json(Vacation::cancel($u, Http::body(4 * 1024), Util::clientIp())); return;
+                case 'vacations/extend':  self::needPost($method); $u = self::admin();  Http::json(Vacation::extend($u, Http::body(4 * 1024), Util::clientIp())); return;
+                case 'vacations/clear':   self::needPost($method); $u = self::admin();  Http::json(Vacation::clearHistory($u, Http::body(4 * 1024), Util::clientIp())); return;
                 case 'analytics':      self::analytics(); return;
                 // plano de fundo do login: info e arquivo são PÚBLICOS (a tela de login ainda não tem sessão)
                 //   (é a primeira coisa que a tela de login pede: serve de gatilho para a redistribuição mesmo sem ninguém logado)
@@ -44,6 +46,13 @@ final class Api
                 case 'profile/bio':    self::needPost($method); self::saveBio(); return;
                 case 'profile/avatar': self::needPost($method); self::saveAvatar(); return;
                 case 'avatar':         self::avatar(); return;
+                case 'rank':           self::rank(); return;
+                case 'rank/art':       Auth::require(); Rank::serveArt((int) ($_GET['lvl'] ?? 0), ($_GET['track'] ?? '') === 'adm' ? 'adm' : 'tec'); return;
+                case 'skills':         self::skills(); return;
+                case 'profile/skills': self::needPost($method); self::saveUserSkills(); return;
+                case 'admin/rank':     self::needPost($method); self::adminRank(); return;
+                case 'admin/rank/art': self::needPost($method); self::adminRankArt(); return;
+                case 'admin/skills':   self::needPost($method); self::adminSkills(); return;
                 case 'pppoe/check':    self::needPost($method); self::pppoeCheck(); return;
                 case 'verification/audit': self::verificationAudit(); return;
                 case 'verification/search': self::verificationSearch(); return;
@@ -309,18 +318,20 @@ final class Api
         $me = Auth::require();
         Db::q('UPDATE users SET last_seen_at = NOW() WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < DATE_SUB(NOW(), INTERVAL 20 SECOND))', [$me['id']]);
         $isAdm = $me['role'] === 'ADM';
-        $rows = Db::all("SELECT u.id, u.name, u.email, u.shift, u.bio, u.avatar_v, u.created_at, u.last_login_at,
+        $rows = Db::all("SELECT u.id, u.name, u.email, u.role, u.shift, u.bio, u.avatar_v, u.created_at, u.last_login_at,
                                 TIMESTAMPDIFF(SECOND, u.last_seen_at, NOW()) AS seen_ago,
                                 (SELECT COUNT(*) FROM verifications v WHERE v.tech_id = u.id AND v.finalizado = 0 AND v.pending_contact = 0) AS pending,
                                 (SELECT COUNT(*) FROM verifications v WHERE v.tech_id = u.id AND v.finalizado = 0 AND v.em_execucao = 1) AS running,
                                 (SELECT v.pppoe FROM verifications v WHERE v.tech_id = u.id AND v.finalizado = 0 AND v.em_execucao = 1 ORDER BY v.started_at DESC LIMIT 1) AS running_pppoe,
                                 (SELECT COUNT(*) FROM verifications v WHERE v.tech_id = u.id AND v.finalizado = 1 AND DATE(v.finished_at) = CURDATE()) AS done_today
-                           FROM users u WHERE u.role = 'TEC' AND u.status = 'APROVADO' ORDER BY u.name");
-        $vac = Vacation::forTeam();
+                           FROM users u WHERE u.role IN ('TEC', 'ADM') AND u.status = 'APROVADO' ORDER BY u.name");
+        $vac = Vacation::forTeam(true);
         $list = array_map(static function ($r) use ($me, $isAdm, $vac) {
             $ago = $r['seen_ago'] === null ? null : max(0, (int) $r['seen_ago']);
+            $v = $vac[$r['id']] ?? null;
+            if ($v && !$isAdm && $r['id'] !== $me['id']) $v['reason'] = null;   // o motivo do afastamento não é da conta da equipe
             return [
-                'vacation' => $vac[$r['id']] ?? null,
+                'vacation' => $v, 'role' => $r['role'],
                 'id' => $r['id'], 'name' => $r['name'], 'shift' => $r['shift'], 'bio' => $r['bio'] ?? '', 'avatarV' => (int) $r['avatar_v'],
                 'online' => $ago !== null && $ago <= self::ONLINE_SECONDS, 'seenAgo' => $ago,
                 'pending' => (int) $r['pending'], 'running' => (int) $r['running'], 'runningPppoe' => $r['running_pppoe'],
@@ -356,10 +367,25 @@ final class Api
         $me = Auth::require();
         $id = (string) ($_GET['id'] ?? '');
         if (!preg_match(Util::ID_RE, $id)) throw new HttpError(400, 'Perfil inválido.');
-        $u = Db::one("SELECT id, name, email, shift, bio, avatar_v, created_at, last_login_at, TIMESTAMPDIFF(SECOND, last_seen_at, NOW()) AS seen_ago
-                        FROM users WHERE id = ? AND role = 'TEC' AND status = 'APROVADO'", [$id]);
-        if (!$u) throw new HttpError(404, 'Técnico não encontrado.');
+        $u = Db::one("SELECT id, name, email, role, shift, bio, avatar_v, created_at, last_login_at, TIMESTAMPDIFF(SECOND, last_seen_at, NOW()) AS seen_ago
+                        FROM users WHERE id = ? AND role IN ('TEC', 'ADM') AND status = 'APROVADO'", [$id]);
+        if (!$u) throw new HttpError(404, 'Perfil não encontrado.');
         $ago = $u['seen_ago'] === null ? null : max(0, (int) $u['seen_ago']);
+
+        if ($u['role'] === 'ADM') {   // administrador: sem fila nem indicadores de atendimento; tem a categoria superior e o ranking próprio
+            $lv = Rank::levels('adm');
+            Http::json([
+                'user' => [
+                    'id' => $u['id'], 'name' => $u['name'], 'role' => 'ADM', 'shift' => $u['shift'], 'bio' => $u['bio'] ?? '', 'avatarV' => (int) $u['avatar_v'],
+                    'memberSince' => substr((string) $u['created_at'], 0, 10), 'email' => $me['role'] === 'ADM' ? $u['email'] : null,
+                    'online' => $ago !== null && $ago <= self::ONLINE_SECONDS, 'seenAgo' => $ago, 'runningPppoe' => null, 'pending' => 0, 'me' => $u['id'] === $me['id'], 'vacation' => null,
+                ],
+                'stats' => null, 'daily' => [], 'tmaMaxHours' => self::TMA_MAX_SECONDS / 3600,
+                'admin' => $me['role'] === 'ADM' ? ['lastLoginAt' => $u['last_login_at']] : null,
+                'rank' => AdmRank::forUser($id, $lv, AdmRank::rules()), 'skills' => [],
+            ]);
+            return;
+        }
 
         // últimos 14 dias (concluídas por dia)
         $days = [];
@@ -386,16 +412,27 @@ final class Api
         }
         Http::json([
             'user' => [
-                'id' => $u['id'], 'name' => $u['name'], 'shift' => $u['shift'], 'bio' => $u['bio'] ?? '', 'avatarV' => (int) $u['avatar_v'], 'memberSince' => substr((string) $u['created_at'], 0, 10),
+                'id' => $u['id'], 'name' => $u['name'], 'role' => 'TEC', 'shift' => $u['shift'], 'bio' => $u['bio'] ?? '', 'avatarV' => (int) $u['avatar_v'], 'memberSince' => substr((string) $u['created_at'], 0, 10),
                 'email' => $me['role'] === 'ADM' ? $u['email'] : null,
                 'online' => $ago !== null && $ago <= self::ONLINE_SECONDS, 'seenAgo' => $ago,
                 'runningPppoe' => $running['pppoe'] ?? null, 'pending' => (int) $queue['n'], 'me' => $u['id'] === $me['id'],
-                'vacation' => Vacation::forTeam()[$id] ?? null,
+                'vacation' => self::maskVacation(Vacation::forTeam(true)[$id] ?? null, $me, $id),
             ],
             'stats' => ['d30' => self::techStats($id, 30), 'all' => self::techStats($id, null)],
             'daily' => $daily, 'tmaMaxHours' => self::TMA_MAX_SECONDS / 3600,
             'admin' => $adminInfo,
+            'rank' => Rank::forUser($id, Rank::levels(), Rank::rules()),
+            'skills' => Skills::byUser($id)[$id] ?? [],
+            // só o ADM recebe o quadro completo para ajustar (automático x ajuste de cada habilidade)
+            'skillsEdit' => $me['role'] === 'ADM' ? (Skills::compute([$id], true)[$id] ?? []) : null,
         ]);
+    }
+
+    /** O motivo de um afastamento (ex.: atestado médico) só aparece para o ADM e para o próprio técnico. */
+    private static function maskVacation(?array $v, array $me, string $targetId): ?array
+    {
+        if ($v && $me['role'] !== 'ADM' && $me['id'] !== $targetId) $v['reason'] = null;
+        return $v;
     }
 
     /**
@@ -546,6 +583,109 @@ final class Api
         header('Content-Length: ' . strlen($bin));
         http_response_code(200);
         echo $bin;
+    }
+
+    // ---------------------------------------------------------------- ranking de níveis e habilidades
+    /**
+     * Níveis (com a arte de cada emblema), regra de XP, ranking da equipe e a situação de quem consulta. Qualquer usuário logado.
+     * Os administradores têm categoria e ranking PRÓPRIOS (bloco "adm"), separados dos técnicos.
+     */
+    private static function rank(): void
+    {
+        $me = Auth::require();
+        $levels = Rank::levels(); $rules = Rank::rules();
+        $al = Rank::levels('adm'); $ar = AdmRank::rules();
+        Http::json([
+            'levels' => $levels, 'rules' => $rules, 'board' => Rank::board($levels, $rules),
+            'me' => $me['role'] === 'TEC' ? Rank::forUser($me['id'], $levels, $rules) : null,
+            'adm' => [
+                'category' => AdmRank::category(), 'levels' => $al, 'rules' => $ar, 'board' => AdmRank::board($al, $ar),
+                'me' => $me['role'] === 'ADM' ? AdmRank::forUser($me['id'], $al, $ar) : null,
+            ],
+        ]);
+    }
+
+    /** Catálogo de habilidades, graus e o que cada técnico aprovado tem (automático + ajustes do ADM). Qualquer usuário logado. */
+    private static function skills(): void
+    {
+        Auth::require();
+        $by = Skills::byUser();
+        $team = array_map(static fn($u) => ['id' => $u['id'], 'name' => $u['name'], 'shift' => $u['shift'], 'avatarV' => (int) $u['avatar_v'], 'skills' => $by[$u['id']] ?? []],
+            Db::all("SELECT id, name, shift, avatar_v FROM users WHERE role = 'TEC' AND status = 'APROVADO' ORDER BY name"));
+        Http::json(['catalog' => Skills::catalog(), 'grades' => Skills::grades(), 'team' => $team]);
+    }
+
+    /** SÓ o ADM ajusta as habilidades de um técnico (as demais são calculadas). Corpo: {userId, skills: [{id, level: null|0..N, note}]}. */
+    private static function saveUserSkills(): void
+    {
+        $me = Auth::require();
+        if ($me['role'] !== 'ADM') throw new HttpError(403, 'As habilidades são calculadas pelo sistema; só o administrador pode ajustá-las.', 'FORBIDDEN');
+        $b = Http::body(20 * 1024);
+        $target = is_string($b['userId'] ?? null) ? $b['userId'] : '';
+        if (!preg_match(Util::ID_RE, $target) || !Db::one("SELECT id FROM users WHERE id = ? AND role = 'TEC' AND status = 'APROVADO'", [$target])) throw new HttpError(404, 'Técnico não encontrado.');
+        $all = Skills::setOverrides($target, $b['skills'] ?? null, $me['id']);
+        Util::audit($me['id'], 'SKILLS_SET', 'user', $target, ['ajustes' => count(array_filter($all, static fn($x) => $x['override'] !== null))], Util::clientIp());
+        Http::json(['ok' => true, 'skills' => array_values(array_filter($all, static fn($x) => $x['level'] > 0)), 'all' => $all]);
+    }
+
+    /**
+     * ADM: níveis (nome, XP mínimo, descrição, arte) e regra de XP. Só grava o que vier no corpo.
+     * track = 'adm' grava o ranking dos administradores (níveis, regra de XP e o nome da categoria).
+     */
+    private static function adminRank(): void
+    {
+        $u = self::admin();
+        $b = Http::body(30 * 1024);
+        $adm = ($b['track'] ?? '') === 'adm';
+        if (array_key_exists('rules', $b)) {
+            if (!is_array($b['rules'])) throw new HttpError(400, 'Regra de XP inválida.', 'VALIDATION');
+            $r = $adm ? AdmRank::saveRules($b['rules']) : Rank::saveRules($b['rules']);
+            Util::audit($u['id'], 'RANK_RULES', 'system', $adm ? 'adm' : null, $r, Util::clientIp());
+        }
+        if (array_key_exists('levels', $b)) {
+            if (!is_array($b['levels'])) throw new HttpError(400, 'Níveis inválidos.', 'VALIDATION');
+            Rank::saveLevels($b['levels'], $adm ? 'adm' : 'tec');
+            Util::audit($u['id'], 'RANK_LEVELS', 'system', $adm ? 'adm' : null, null, Util::clientIp());
+        }
+        if ($adm && array_key_exists('category', $b)) {
+            AdmRank::saveCategory($b['category']);
+            Util::audit($u['id'], 'RANK_LEVELS', 'system', 'adm', ['categoria' => AdmRank::category()], Util::clientIp());
+        }
+        $levels = Rank::levels(); $rules = Rank::rules();
+        $al = Rank::levels('adm'); $ar = AdmRank::rules();
+        Http::json(['ok' => true, 'levels' => $levels, 'rules' => $rules, 'board' => Rank::board($levels, $rules),
+                    'adm' => ['category' => AdmRank::category(), 'levels' => $al, 'rules' => $ar, 'board' => AdmRank::board($al, $ar)]]);
+    }
+
+    /** ADM: envia (image = data URL) ou remove (image = null) a imagem do emblema de um nível (track = 'adm' para os administradores). */
+    private static function adminRankArt(): void
+    {
+        $u = self::admin();
+        Http::rateLimit('rankart:' . $u['id'], 60, 3600, 'Muitas trocas de emblema. Tente mais tarde.');
+        $b = Http::body(600 * 1024);
+        $lvl = $b['lvl'] ?? null;
+        if (!is_int($lvl)) throw new HttpError(400, 'Nível inválido.', 'VALIDATION');
+        $track = ($b['track'] ?? '') === 'adm' ? 'adm' : 'tec';
+        $levels = Rank::saveArt($lvl, $b['image'] ?? null, $track);
+        Util::audit($u['id'], ($b['image'] ?? null) ? 'RANK_ART' : 'RANK_ART_REMOVE', 'system', ($track === 'adm' ? 'adm:' : '') . $lvl, null, Util::clientIp());
+        Http::json(['ok' => true, 'levels' => $levels]);
+    }
+
+    /** ADM: grava o catálogo de habilidades (quem não vier na lista é excluído) e/ou os graus. Só grava o que vier no corpo. */
+    private static function adminSkills(): void
+    {
+        $u = self::admin();
+        $b = Http::body(40 * 1024);
+        if (!array_key_exists('skills', $b) && !array_key_exists('grades', $b)) throw new HttpError(400, 'Nada para salvar.', 'VALIDATION');
+        if (array_key_exists('grades', $b)) {
+            Skills::saveGrades($b['grades']);
+            Util::audit($u['id'], 'SKILLS_CATALOG', 'system', 'grades', ['graus' => count($b['grades'])], Util::clientIp());
+        }
+        if (array_key_exists('skills', $b)) {
+            $catalog = Skills::saveCatalog($b['skills']);
+            Util::audit($u['id'], 'SKILLS_CATALOG', 'system', null, ['count' => count($catalog)], Util::clientIp());
+        }
+        Http::json(['ok' => true, 'catalog' => Skills::catalog(), 'grades' => Skills::grades()]);
     }
 
     // ---------------------------------------------------------------- PPPoE já verificados

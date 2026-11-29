@@ -70,7 +70,7 @@ A lista global de **todas** as verificações, com busca por PPPoE e filtros por
   perfil (Técnico ou Administrador) e turno** (a lista inclui *Geral (ADM)*) e **redefina a senha**. Há **busca** por nome,
   e-mail ou turno e atalhos *Todos / Técnicos / ADM* com a contagem de cada um. A lista é **paginada** (10, 20 ou 50 por página,
   com *Ir para*); mudar a busca ou o filtro volta à primeira página. O sistema **não permite ficar sem nenhum administrador ativo**.
-- **Férias.** Subseção própria (e botão **Férias** em cada técnico, em *Gerenciar usuários*). **Quem está de férias não recebe
+- **Férias e afastamentos.** Subseção própria (e botões **Férias** e **Afastamento** em cada técnico, em *Gerenciar usuários*). O **afastamento** (atestado médico, licença, treinamento, folga, outro) é só seu: vale como férias (o técnico sai das verificações e da redistribuição), pode ser **retroativo** (até 60 dias atrás, até 365 dias de duração), tem **motivo** (visível só para você e para o técnico) e pode ser **prorrogado** (*Alterar fim*). **Limpar histórico** apaga o que já terminou (tudo, ou só o de mais de 30/90 dias) e nunca mexe no que está em andamento, agendado ou aguardando. **Quem está de férias não recebe
   verificações**: nem pela redistribuição, nem por designação sua, nem pela atribuição automática; você também não consegue reatribuir
   ou criar verificação para ele, e ele não consegue assumir pendências. Dois caminhos:
   - **Você registra** (*Registrar férias*): escolhe o técnico e o período e já fica **aprovada**.
@@ -242,6 +242,25 @@ Na página de regras há uma faixa com o **estado do motor** e um atalho para **
 
 Os cartões do topo mostram a fila central, quantas foram distribuídas hoje e o **último ciclo do motor** (não só a última vez que moveu algo).
 A regra completa de justiça, o limite de trocas e as proteções estão em [Regras e fluxos](04-regras-e-fluxos.md#6-redistribuição-automática).
+
+---
+
+## 10-B. Ranking & Habilidades
+
+Menu **Ações rápidas → Ranking & Habilidades**. Tem três áreas e o botão **Ver ranking da equipe**.
+
+- **Níveis e emblemas:** os 6 níveis. Para cada um você edita **nome**, **XP mínimo** e **descrição**, e escolhe a **arte do emblema** clicando nele:
+  uma das **16 artes prontas** ou **sua própria imagem** (JPG, PNG ou WebP; é cortada em quadrado 256 × 256 e **fica guardada na hora**; fundo transparente é
+  preservado). Dá para voltar à imagem enviada depois de testar uma arte pronta, e **Remover** apaga a imagem e volta à arte padrão. Nome, XP e descrição só
+  valem ao clicar em **Salvar níveis**. Regras: o 1º nível começa em 0 e o XP mínimo precisa **crescer** a cada nível.
+- **Como o XP é calculado:** pontos por conclusão e bônus (*resolvida*, *no prazo*, prioridade *Alta*, *Urgente*). Mudar a regra **recalcula tudo**, inclusive o histórico.
+- **Catálogo de habilidades (automático):** crie, renomeie, escolha o **ícone** (31 de traço fino), a **cor**, a descrição e a **regra** que o sistema usa para identificar
+  a habilidade nas verificações concluídas: *procedimentos escolhidos*, *resolvidas*, *O.S. criadas*, *contato com o cliente*, *observações completas* ou *só o administrador atribui*.
+  **Base** = atividades para o 1º grau; **mín. resolvidas** = taxa necessária para passar da metade dos graus. Até 40 habilidades. **Remover** uma habilidade a tira de todos (e apaga os seus ajustes).
+- **Graus das habilidades:** de 1 a 6, cada um com **nome**, **cor** e **multiplicador** (o grau exige base x multiplicador atividades; os multiplicadores precisam crescer). Ao remover um grau, quem o tinha passa ao último.
+- **Ajustar um técnico:** no **perfil dele → Ajustar** você define um grau fixo, **oculta** ou volta ao **automático**. O técnico não edita as próprias habilidades.
+- **Adicionar e remover níveis:** em cada ranking (técnicos e administradores) use **Adicionar nível** (o novo entra no fim; ajuste o XP mínimo) e a lixeira de cada nível para remover, de 2 a 10 níveis. A numeração se refaz e a imagem do emblema vai junto com o nível. Vale ao **Salvar**; quem estava num nível removido passa ao mais próximo pelo XP.
+- **Aba Administradores:** a **categoria superior** (nome editável, padrão *Comando*), os **níveis** próprios, os emblemas e a **regra de XP** dos ADM (dia de acesso, pessoas/férias/afastamentos, operação e sistema). O ranking dos ADM é separado do dos técnicos.
 
 ---
 
