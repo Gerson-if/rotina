@@ -141,7 +141,7 @@ o detalhe: quantas atividades, a taxa de resolvidas e quanto falta para o próxi
 uma; clique no colega para abrir o perfil. Um ponto amarelo no emblema indica que o **administrador** ajustou aquele grau.
 
 ### Administradores na equipe
-A aba **Equipe** agora também mostra os **administradores**, misturados aos técnicos na mesma ordem (cartão roxo, com a categoria e o nível deles no **ranking dos administradores**, separado do seu).
+A aba **Equipe** também mostra os **administradores**, em uma seção própria logo abaixo dos técnicos (cartão roxo, com a categoria e o nível deles no **ranking dos administradores**, separado do seu).
 Clique para ver o perfil e a bio.
 
 ## 10. Mensagens comuns

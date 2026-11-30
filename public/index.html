@@ -225,6 +225,15 @@
     .tcard-run { animation: glow-run 2.8s ease-in-out infinite; }
     .tcard-bar { position: absolute; left: 0; right: 0; top: 0; height: 4px; }
     .tcard-bar-run { background: linear-gradient(90deg, #6366f1, #22d3ee, #a78bfa, #6366f1); background-size: 300% 100%; animation: sheen 3.5s linear infinite; }
+    /* Desempenho da Equipe: cartão fora da tela não é pintado (e as animações dos selos dele param); o tamanho aproximado evita pulos ao rolar */
+    .tm-item { content-visibility: auto; contain-intrinsic-size: auto 250px; }
+    /* Equipe grande (mais de 8 cartões): sem os efeitos mais pesados (filtros e sombras animadas, texto com gradiente); mantém giro e reflexo */
+    .rk-lite .rk-pill[data-fx="aurora"] { animation: rk-spin var(--rk-sp) linear infinite; animation-delay: var(--rk-d, 0s); }
+    .rk-lite .rk-pill[data-fx="raios"] { animation: rk-spin calc(var(--rk-sp) * 1.4) linear infinite; animation-delay: var(--rk-d, 0s); }
+    .rk-lite .rk-pill[data-fx="raios"]::after, .rk-lite .rk-pill[data-fx="raios"] .rk-pill-in::after { animation: none; opacity: 0; }
+    .rk-lite .rk-pill[data-fx="pulso"], .rk-lite .rk-pill[data-fx="onda"] { animation: none; }
+    .rk-lite .rk-pill-tx { animation: none; background-position: 60% center; }
+    .rk-lite .rk-pill-in > .rk-art { filter: none; }
     /* Modais com layout fixo: cabeçalho, faixa de aviso e rodapé têm altura reservada.
        Selos/legendas (REABERTA, ADICIONAL...) entram dentro desse espaço e nunca empurram nada. */
     .nosb { scrollbar-width: none; }
@@ -2328,7 +2337,8 @@
       <div class="px-3 sm:px-4 pt-3 shrink-0 flex flex-wrap items-center gap-1.5 text-xs font-bold">
         <button id="rk-tab-levels" onclick="rankModalTab('levels')" class="px-3.5 py-2 rounded-xl transition flex items-center gap-2"><i class="fa-solid fa-layer-group"></i> Níveis</button>
         <button id="rk-tab-board" onclick="rankModalTab('board')" class="px-3.5 py-2 rounded-xl transition flex items-center gap-2"><i class="fa-solid fa-trophy"></i> Ranking da equipe</button>
-        <button id="rk-tab-adm" onclick="rankModalTab('adm')" class="px-3.5 py-2 rounded-xl transition flex items-center gap-2"><i class="fa-solid fa-user-shield"></i> Administradores</button>
+        <button id="rk-tab-adm" onclick="rankModalTab('adm')" class="px-3.5 py-2 rounded-xl transition flex items-center gap-2"><i class="fa-solid fa-user-shield"></i> Ranking dos administradores</button>
+        <button id="rk-tab-admlevels" onclick="rankModalTab('admlevels')" class="px-3.5 py-2 rounded-xl transition flex items-center gap-2"><i class="fa-solid fa-layer-group"></i> Níveis dos administradores</button>
       </div>
       <div id="rk-modal-body" class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4"></div>
       <div class="p-3 sm:p-4 border-t border-slate-800 flex justify-end shrink-0">
@@ -3186,14 +3196,14 @@
       mark('adm-sub-TEAM', view === 'TEAM'); mark('adm-sub-APPROVALS', view === 'APPROVALS'); mark('adm-sub-MANAGE', view === 'MANAGE'); mark('adm-sub-VACATION', view === 'VACATION'); mark('adm-sub-SYSGEN', state.sysView !== 'MONITOR'); mark('adm-sub-SYSMON', state.sysView === 'MONITOR');
       if (state.currentUser && state.currentUser.role === 'ADM') { if (!state.pf.loadedAt && !state.pf.loading) pfLoad(false); pfBadge(); }   // contadores de Pendências já no login, sem precisar abrir a tela
       if (state.currentUser && state.currentUser.role === 'ADM' && !state.vac.loaded && !state.vac.loading) vacLoad(false);   // 1ª vez: traz as férias para o selo do menu
+      if (state.currentUser && state.currentUser.role === 'ADM' && !teamState.loaded) teamPreload();   // 1ª vez: traz a equipe para o número do menu já sair certo
       // contadores
       // Só conta o que ainda tem verificação em aberto: conjunto 100% concluído e atribuição única concluída saem da conta
       // (com o tempo o número não cresce para sempre; sem nada em aberto o indicador some).
       const lots = new Set(); let singles = 0;
       for (const t of state.tasks) { if (t.finalizado) continue; if (t.single) singles++; else lots.add(t.lote || VF_NONE); }
       const pend = state.users.filter(u => u.status === 'PENDENTE').length, act = state.users.filter(u => u.status === 'APROVADO').length;
-      const total = teamState.loaded ? teamState.list.length : state.users.filter(u => u.status === 'APROVADO' && u.role === 'TEC').length;
-      const online = teamState.loaded ? teamState.list.filter(m => m.online).length : null;
+      const { total, online } = teamCounts();   // mesma conta antes e depois de abrir a Equipe (técnicos + administradores)
       const set = (id, txt, alert) => { const e = g(id); if (e) { e.textContent = txt; e.classList.toggle('alert', !!alert); } };
       set('sub-count-BATCH', lots.size || ''); set('sub-count-SINGLE', singles || '');
       const tip = (id, txt) => { const e = g(id); if (e) e.title = txt; };
@@ -7600,18 +7610,31 @@ function pfBadge() {
     }
 
     let teamPulsing = false;
-    async function teamPulse() {
-      if (teamPulsing || !state.currentUser || document.hidden) return;
-      // técnico: sempre; ADM: só enquanto está na aba Equipe & Aprovações (evita chamadas à toa)
-      if (state.currentUser.role === 'ADM' ? (state.admSubTab !== 'APPROVALS' || state.usersView !== 'TEAM') : state.currentUser.role !== 'TEC') return;
-      teamPulsing = true;
+    // Totais da equipe (técnicos + administradores aprovados), sempre pela MESMA conta. Antes do 1º carregamento usa a lista de usuários;
+    // depois, a da equipe. (Antes o menu contava só técnicos até abrir a aba, e o número "pulava" ao clicar.)
+    function teamCounts() {
+      if (teamState.loaded) return { total: teamState.list.length, online: teamState.list.filter((m) => m.online).length };
+      return { total: state.users.filter((u) => u.status === 'APROVADO' && (u.role === 'TEC' || u.role === 'ADM')).length, online: null };
+    }
+    // ADM: carrega a equipe logo ao entrar, sem esperar abrir a aba. Se falhar, só tenta de novo depois de 15 s.
+    function teamPreload() {
+      if (teamState.loaded || teamPulsing || Date.now() - (teamState.tried || 0) < 15000) return;
+      teamPulse(true);
+    }
+    async function teamPulse(force) {
+      const me = state.currentUser;
+      if (teamPulsing || !me || document.hidden) return;
+      const inTeam = () => !!state.currentUser && state.currentUser.role === 'ADM' && state.admSubTab === 'APPROVALS' && state.usersView === 'TEAM';
+      // técnico: sempre; ADM: a cada 15 s só enquanto está na aba Equipe & Aprovações; fora dela só renova o número do menu a cada 60 s (evita chamadas à toa)
+      if (me.role === 'ADM' ? !(inTeam() || force === true || Date.now() - teamState.at > 60000) : me.role !== 'TEC') return;
+      teamPulsing = true; teamState.tried = Date.now();
       let r;
       try { r = await rotinaApi('GET', '/api/team'); } finally { teamPulsing = false; }
-      if (!r.ok) return;
+      if (!r.ok || !state.currentUser) return;
       teamState.list = r.data.team; teamState.at = Date.now(); teamState.loaded = true;
       rankTouch();
-      byId('team-online-n').textContent = teamState.list.filter((m) => m.online && !m.me).length;
-      if (state.currentUser.role === 'ADM') renderAdmTeam();
+      const on = byId('team-online-n'); if (on) on.textContent = teamState.list.filter((m) => m.online && !m.me).length;
+      if (state.currentUser.role === 'ADM') { if (inTeam()) renderAdmTeam(); else sbRenderSubs(); }
       else if (state.tecMainSection === 'TEAM') renderTeam();
       if (!byId('modal-tech-profile').classList.contains('hidden') && profileState.data) {
         const m = teamState.list.find((x) => x.id === profileState.data.user.id);
@@ -7622,12 +7645,60 @@ function pfBadge() {
     window.teamPulse = teamPulse;
     document.addEventListener('visibilitychange', () => { if (!document.hidden) teamPulse(); });
 
+    // ---------- atualização "cirúrgica" das listas ----------
+    // Reescrever a grade inteira a cada batimento (innerHTML) recriava todos os cartões: as animações dos selos reiniciavam do zero e as fotos
+    // eram redecodificadas, o que dava a sensação de trava. Aqui cada cartão tem uma chave: o que não mudou não é tocado, e o que mudou
+    // (ex.: "Visto há 3 min") é ajustado no próprio elemento, então o selo animado continua do ponto em que estava.
+    function morphEl(a, b) {   // deixa `a` igual a `b` mexendo só no que for diferente
+      const aa = a.attributes, bb = b.attributes;
+      for (let i = aa.length - 1; i >= 0; i--) if (!b.hasAttribute(aa[i].name)) a.removeAttribute(aa[i].name);
+      for (let i = 0; i < bb.length; i++) if (a.getAttribute(bb[i].name) !== bb[i].value) a.setAttribute(bb[i].name, bb[i].value);
+      const ac = a.childNodes, bc = b.childNodes;
+      for (let i = 0; i < bc.length; i++) {
+        const x = ac[i], y = bc[i];
+        if (!x) { a.appendChild(y.cloneNode(true)); continue; }
+        if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName) { a.replaceChild(y.cloneNode(true), x); continue; }
+        if (x.nodeType !== 1) { if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue; continue; }
+        if (!x.isEqualNode(y)) morphEl(x, y);
+      }
+      while (ac.length > bc.length) a.removeChild(a.lastChild);
+    }
+    function gridReset(grid, html) { grid._gp = null; grid.innerHTML = html; }   // mensagem/esqueleto no lugar da lista
+    function gridPatch(grid, entries) {   // entries: [{ k: chave estável, html: um único elemento raiz }]
+      let st = grid._gp;
+      if (!st) { grid.innerHTML = ''; st = grid._gp = new Map(); }
+      const tpl = document.createElement('template'), order = [], seen = new Set();
+      for (const e of entries) {
+        seen.add(e.k);
+        const prev = st.get(e.k);
+        if (prev && prev.html === e.html) { order.push(prev.el); continue; }
+        tpl.innerHTML = e.html.trim();
+        const fresh = tpl.content.firstElementChild;
+        if (prev) { morphEl(prev.el, fresh); prev.html = e.html; order.push(prev.el); }
+        else { st.set(e.k, { el: fresh, html: e.html }); order.push(fresh); }
+      }
+      for (const [k, v] of st) if (!seen.has(k)) { v.el.remove(); st.delete(k); }
+      let ref = grid.firstElementChild;
+      for (const el of order) { if (el === ref) ref = ref.nextElementSibling; else grid.insertBefore(el, ref); }
+    }
+    // Equipe: técnicos e administradores em SEÇÕES separadas (cada grupo com a sua hierarquia de níveis e o seu ranking), na ordem de presença e nome.
+    function teamGridPatch(grid, items, cardOf) {
+      const tec = items.filter((it) => it.m.role !== 'ADM'), adm = items.filter((it) => it.m.role === 'ADM');
+      const head = (k, icon, txt, n, cls) => ({ k: 'h:' + k, html: `<div class="col-span-full flex items-center gap-2 text-[11px] font-black uppercase tracking-wider ${cls}"><i class="fa-solid ${icon}"></i><span class="truncate">${txt}</span><span class="font-bold text-slate-500">· ${n}</span><span class="flex-1 h-px bg-slate-800"></span></div>` });
+      const card = (it) => ({ k: 'u:' + it.m.id, html: cardOf(it) });
+      const entries = [];
+      if (tec.length) entries.push(head('tec', 'fa-headset', 'Técnicos', tec.length, 'text-slate-300'), ...tec.map(card));
+      if (adm.length) entries.push(head('adm', 'fa-user-shield', 'Administradores · ' + esc(RK.adm.category), adm.length, 'text-violet-300' + (tec.length ? ' pt-3' : '')), ...adm.map(card));
+      grid.classList.toggle('rk-lite', items.length > 8);   // equipe grande: tira só os efeitos mais pesados (ver CSS)
+      gridPatch(grid, entries);
+    }
+
     function teamSet(k, v) { teamState[k] = v; renderTeam(); }
 
     // cartão de um ADMINISTRADOR na equipe: sem fila nem indicadores de atendimento; mostra a categoria superior e o nível no ranking dos ADM
     function admMemberCard(m, pi, showAccess) {
       const fmtAbs = (sec) => new Date(Date.now() - sec * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-      return `<div onclick="openTechProfile('${esc(m.id)}')" role="button" tabindex="0" onkeydown="if (event.key === 'Enter') openTechProfile('${esc(m.id)}')" title="Abrir perfil" class="tcard cursor-pointer bg-slate-900 border border-violet-500/30 rounded-3xl p-5 flex flex-col gap-3 shadow-xl hover:border-violet-400/60 transition">
+      return `<div onclick="openTechProfile('${esc(m.id)}')" role="button" tabindex="0" onkeydown="if (event.key === 'Enter') openTechProfile('${esc(m.id)}')" title="Abrir perfil" class="tcard tm-item cursor-pointer bg-slate-900 border border-violet-500/30 rounded-3xl p-5 flex flex-col gap-3 shadow-xl hover:border-violet-400/60 transition">
         <div class="flex items-start gap-3">
           ${avatarHtml(m.name, 'w-14 h-14 text-lg', pi, m.id, m.avatarV)}
           <div class="min-w-0 flex-1">
@@ -7650,15 +7721,15 @@ function pfBadge() {
       only.className = 'px-3 py-2 rounded-xl border font-bold transition whitespace-nowrap ' + (teamState.onlyOnline ? 'bg-emerald-600 text-white border-emerald-500' : 'bg-slate-950 text-slate-300 border-slate-700 hover:text-white');
       only.innerHTML = '<i class="fa-solid fa-circle text-[8px] mr-1.5 text-emerald-300"></i>Só online';
       const grid = byId('team-grid');
-      if (!teamState.loaded) { grid.innerHTML = '<div class="skeleton h-52"></div><div class="skeleton h-52 hidden md:block"></div><div class="skeleton h-52 hidden lg:block"></div>'; return; }
+      if (!teamState.loaded) { gridReset(grid, '<div class="skeleton h-52"></div><div class="skeleton h-52 hidden md:block"></div><div class="skeleton h-52 hidden lg:block"></div>'); return; }
       const q = norm(teamState.q);
       const rank = { RUN: 0, IDLE: 1, ON: 2, OFF: 3, VAC: 4 };
       const items = teamState.list.map((m) => ({ m, pi: presenceInfo(m) }))
         .filter(({ m, pi }) => (!teamState.onlyOnline || (pi.key !== 'OFF' && pi.key !== 'VAC')) && (!q || norm(m.name).includes(q)))
         .sort((a, b) => rank[a.pi.key] - rank[b.pi.key] || a.m.name.localeCompare(b.m.name));
-      if (!items.length) { grid.innerHTML = '<div class="md:col-span-2 lg:col-span-3 p-10 text-center text-slate-500 bg-slate-900/50 border border-slate-800 rounded-3xl">Ninguém encontrado com esses filtros.</div>'; return; }
+      if (!items.length) { gridReset(grid, '<div class="md:col-span-2 lg:col-span-3 p-10 text-center text-slate-500 bg-slate-900/50 border border-slate-800 rounded-3xl">Ninguém encontrado com esses filtros.</div>'); return; }
       const techCard = ({ m, pi }) => `
-        <div onclick="openTechProfile('${esc(m.id)}')" role="button" tabindex="0" onkeydown="if (event.key === 'Enter') openTechProfile('${esc(m.id)}')" title="Abrir perfil" class="tcard cursor-pointer bg-slate-900 border ${pi.border} rounded-3xl p-5 flex flex-col gap-3 shadow-xl hover:border-brand-500/50 transition">
+        <div onclick="openTechProfile('${esc(m.id)}')" role="button" tabindex="0" onkeydown="if (event.key === 'Enter') openTechProfile('${esc(m.id)}')" title="Abrir perfil" class="tcard tm-item cursor-pointer bg-slate-900 border ${pi.border} rounded-3xl p-5 flex flex-col gap-3 shadow-xl hover:border-brand-500/50 transition">
           <div class="flex items-start gap-3">
             ${avatarHtml(m.name, 'w-14 h-14 text-lg', pi, m.id, m.avatarV)}
             <div class="min-w-0 flex-1">
@@ -7678,7 +7749,7 @@ function pfBadge() {
             <i class="fa-solid fa-id-badge"></i> ${m.me ? 'Meu perfil' : 'Ver perfil'}
           </button>
         </div>`;
-      grid.innerHTML = items.map((it) => it.m.role === 'ADM' ? admMemberCard(it.m, it.pi, false) : techCard(it)).join('');   // todos juntos, na mesma ordem (presença e nome)
+      teamGridPatch(grid, items, (it) => it.m.role === 'ADM' ? admMemberCard(it.m, it.pi, false) : techCard(it));
     }
 
     // ---------- Equipe & Aprovações: sub-seções (Equipe · Aprovações · Gerenciar) ----------
@@ -7690,8 +7761,7 @@ function pfBadge() {
       const v = state.usersView;
       const pend = state.users.filter(u => u.status === 'PENDENTE').length;
       const act = state.users.filter(u => u.status === 'APROVADO').length;
-      const online = teamState.loaded ? teamState.list.filter(m => m.online).length : null;
-      const total = teamState.loaded ? teamState.list.length : state.users.filter(u => u.status === 'APROVADO').length;
+      const { online, total } = teamCounts();
       const card = (id, icon, title, sub, n, alert) => {
         const on = v === id;
         return `<button onclick="usersSetView('${id}')" class="text-left rounded-2xl border p-3.5 transition flex items-center gap-3 ${on ? 'bg-brand-500/15 border-brand-500/60 ring-2 ring-brand-500/30' : (alert ? 'bg-amber-500/10 border-amber-500/50 hover:border-amber-400' : 'bg-slate-900 border-slate-800 hover:border-slate-600')}">
@@ -7699,11 +7769,12 @@ function pfBadge() {
           <span class="min-w-0 flex-1"><span class="block text-sm font-bold ${on ? 'text-white' : 'text-slate-200'}">${title}</span><span class="block text-[11px] ${alert && !on ? 'text-amber-300' : 'text-slate-400'} truncate">${sub}</span></span>
           <span class="text-lg font-extrabold font-mono ${on ? 'text-brand-300' : (alert ? 'text-amber-300' : 'text-slate-400')}">${n}</span></button>`;
       };
-      bar.innerHTML =
+      const html =
         card('TEAM', 'fa-signal', 'Equipe', 'Técnicos e administradores: presença e perfis', online == null ? total : `${online}<span class="text-xs text-slate-500">/${total}</span>`, false)
         + card('APPROVALS', 'fa-user-check', 'Aprovações', pend ? `${pend} solicitaç${pend === 1 ? 'ão aguardando' : 'ões aguardando'} você` : 'Nenhuma solicitação pendente', pend, pend > 0)
         + card('MANAGE', 'fa-users-gear', 'Gerenciar usuários', 'Cadastrar, editar, turnos e senhas', act, false)
         + (() => { const vs = vacSummary(); return card('VACATION', 'fa-umbrella-beach', 'Férias e afastamentos', vs.requests ? `${vs.requests} solicitaç${vs.requests === 1 ? 'ão aguardando' : 'ões aguardando'} você` : (vs.active ? `${vs.active} ausente${vs.active === 1 ? '' : 's'} agora` : 'Registrar, aprovar e acompanhar'), vs.requests || vs.active || 0, vs.requests > 0); })();
+      if (bar._h !== html) { bar._h = html; bar.innerHTML = html; }   // só mexe no DOM se mudou
     }
     function usersSetView(v) {
       state.usersView = v;
@@ -7726,7 +7797,7 @@ function pfBadge() {
       const only = byId('adm-team-only-online');
       only.className = 'px-3 py-2 rounded-xl border font-bold transition whitespace-nowrap ' + (teamState.onlyOnline ? 'bg-emerald-600 text-white border-emerald-500' : 'bg-slate-950 text-slate-300 border-slate-700 hover:text-white');
       only.innerHTML = '<i class="fa-solid fa-circle text-[8px] mr-1.5 text-emerald-300"></i>Só online';
-      if (!teamState.loaded) { grid.innerHTML = '<div class="skeleton h-40"></div><div class="skeleton h-40 hidden md:block"></div><div class="skeleton h-40 hidden xl:block"></div>'; return; }
+      if (!teamState.loaded) { gridReset(grid, '<div class="skeleton h-40"></div><div class="skeleton h-40 hidden md:block"></div><div class="skeleton h-40 hidden xl:block"></div>'); return; }
       renderUsersModeBar();
       const online = teamState.list.filter((m) => m.online).length, nT = teamState.list.filter((m) => m.role !== 'ADM').length, nA = teamState.list.length - nT;
       byId('adm-team-count').textContent = `${online} online de ${teamState.list.length}: ${nT} técnico${nT === 1 ? '' : 's'} e ${nA} administrador${nA === 1 ? '' : 'es'}.`;
@@ -7735,10 +7806,10 @@ function pfBadge() {
       const items = teamState.list.map((m) => ({ m, pi: presenceInfo(m) }))
         .filter(({ m, pi }) => (!teamState.onlyOnline || (pi.key !== 'OFF' && pi.key !== 'VAC')) && (!q || norm(m.name).includes(q) || norm(m.email || '').includes(q)))
         .sort((a, b) => rank[a.pi.key] - rank[b.pi.key] || a.m.name.localeCompare(b.m.name));
-      if (!items.length) { grid.innerHTML = '<div class="md:col-span-2 xl:col-span-3 p-8 text-center text-slate-500 bg-slate-950 border border-slate-800 rounded-2xl text-sm">Ninguém encontrado com esses filtros.</div>'; return; }
+      if (!items.length) { gridReset(grid, '<div class="md:col-span-2 xl:col-span-3 p-8 text-center text-slate-500 bg-slate-950 border border-slate-800 rounded-2xl text-sm">Ninguém encontrado com esses filtros.</div>'); return; }
       const fmtAbs = (sec) => new Date(Date.now() - sec * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
       const techCard = ({ m, pi }) => `
-        <div onclick="openTechProfile('${esc(m.id)}')" role="button" tabindex="0" onkeydown="if (event.key === 'Enter') openTechProfile('${esc(m.id)}')" title="Abrir perfil" class="cursor-pointer bg-slate-950 border ${pi.border} hover:border-brand-500/60 rounded-2xl p-4 space-y-3 transition">
+        <div onclick="openTechProfile('${esc(m.id)}')" role="button" tabindex="0" onkeydown="if (event.key === 'Enter') openTechProfile('${esc(m.id)}')" title="Abrir perfil" class="tm-item cursor-pointer bg-slate-950 border ${pi.border} hover:border-brand-500/60 rounded-2xl p-4 space-y-3 transition">
           <div class="flex items-start gap-3">
             ${avatarHtml(m.name, 'w-12 h-12 text-base', pi, m.id, m.avatarV)}
             <div class="min-w-0 flex-1">
@@ -7758,7 +7829,7 @@ function pfBadge() {
             <div class="bg-slate-900 border border-slate-800 rounded-xl py-1.5"><div class="text-base font-extrabold text-indigo-300">${m.running}</div><div class="text-[9px] uppercase font-black text-slate-500">Atendendo</div></div>
           </div>
         </div>`;
-      grid.innerHTML = items.map((it) => it.m.role === 'ADM' ? admMemberCard(it.m, it.pi, true) : techCard(it)).join('');
+      teamGridPatch(grid, items, (it) => it.m.role === 'ADM' ? admMemberCard(it.m, it.pi, true) : techCard(it));
     }
 
     // ======================= FÉRIAS =======================
@@ -8361,6 +8432,7 @@ function pfBadge() {
       byId('rk-tab-levels').className = `px-3.5 py-2 rounded-xl transition flex items-center gap-2 ${RK.tab === 'levels' ? on : off}`;
       byId('rk-tab-board').className = `px-3.5 py-2 rounded-xl transition flex items-center gap-2 ${RK.tab === 'board' ? on : off}`;
       byId('rk-tab-adm').className = `px-3.5 py-2 rounded-xl transition flex items-center gap-2 ${RK.tab === 'adm' ? 'bg-violet-600 text-white' : off}`;
+      byId('rk-tab-admlevels').className = `px-3.5 py-2 rounded-xl transition flex items-center gap-2 ${RK.tab === 'admlevels' ? 'bg-violet-600 text-white' : off}`;
       byId('rk-tab-levels').classList.toggle('hidden', !!(state.currentUser && state.currentUser.role === 'ADM'));
       const box = byId('rk-modal-body');
       if (!RK.loaded) { box.innerHTML = '<div class="space-y-3"><div class="skeleton h-20"></div><div class="skeleton h-20"></div><div class="skeleton h-20"></div></div>'; return; }
@@ -8376,7 +8448,7 @@ function pfBadge() {
               </div></div>`).join('');
         return;
       }
-      if (RK.tab === 'adm') { renderAdmRankTab(box); return; }
+      if (RK.tab === 'adm' || RK.tab === 'admlevels') { renderAdmRankTab(box, RK.tab === 'admlevels' ? 'levels' : 'board'); return; }
       const key = RK.by, rows = [...RK.board].sort((a, b) => b[key] - a[key] || a.name.localeCompare(b.name));
       const seg = (k, label) => `<button onclick="rankBy('${k}')" class="px-3 py-1.5 rounded-lg transition ${RK.by === k ? 'bg-brand-500 text-white' : 'text-slate-400 hover:text-white'}">${label}</button>`;
       const medal = ['text-amber-300', 'text-slate-300', 'text-orange-400'];
@@ -8395,8 +8467,8 @@ function pfBadge() {
         }).join('') : '<div class="p-8 text-center text-slate-500 text-sm">Ainda não há técnicos no ranking.</div>');
     }
 
-    // aba "Administradores": categoria superior, níveis próprios e o ranking só dos ADM
-    function renderAdmRankTab(box) {
+    // abas dos administradores: mode 'board' = ranking só dos ADM · 'levels' = níveis próprios (hierarquia), ambos com a categoria superior
+    function renderAdmRankTab(box, mode) {
       const A = RK.adm, meId = state.currentUser && state.currentUser.id, key = RK.by;
       const rows = [...A.board].sort((a, b) => b[key] - a[key] || a.name.localeCompare(b.name));
       const seg = (k, label) => `<button onclick="rankBy('${k}')" class="px-3 py-1.5 rounded-lg transition ${RK.by === k ? 'bg-violet-600 text-white' : 'text-slate-400 hover:text-white'}">${label}</button>`;
@@ -8408,11 +8480,11 @@ function pfBadge() {
             <div class="text-[11px] text-slate-400 leading-snug">Todo administrador pertence a esta categoria, separada do ranking dos técnicos. O XP vem do trabalho de gestão: acessos, pessoas, operação e sistema.</div></div></div>
         <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 pb-3 mb-1 border-b border-slate-800"><span class="font-bold uppercase tracking-wider text-[10px]">Como ganhar XP</span>
           ${A.rules ? `<span class="chip">Dia de acesso: <b class="text-slate-200">${A.rules.day}</b></span><span class="chip">Pessoas e férias: <b class="text-slate-200">${A.rules.people}</b></span><span class="chip">Operação: <b class="text-slate-200">${A.rules.ops}</b></span><span class="chip">Sistema: <b class="text-slate-200">${A.rules.sys}</b></span>` : ''}</div>`
-        + A.levels.map((L, i) => `<div class="flex items-center gap-3 py-2.5 ${i ? 'border-t border-slate-800/80' : ''} ${cur && cur.lvl === L.lvl ? 'rounded-2xl px-3 bg-violet-500/5' : ''}">
+        + (mode === 'board' ? [] : A.levels).map((L, i) => `<div class="flex items-center gap-3 py-2.5 ${i ? 'border-t border-slate-800/80' : ''} ${cur && cur.lvl === L.lvl ? 'rounded-2xl px-3 bg-violet-500/5' : ''}">
             ${rankArtRaw(L.art, L.lvl, L.imgV, 48, 'adm')}
             <div class="min-w-0 flex-1"><div class="font-extrabold text-white text-sm leading-tight">Nível ${L.lvl} – ${esc(L.name)}${cur && cur.lvl === L.lvl ? ' <span class="chip align-middle !text-violet-300 !border-violet-500/40">Você está aqui</span>' : ''}</div>
               <div class="text-[11px] text-slate-400">${rankRange(i, 'adm')}${L.desc ? ' · ' + esc(L.desc) : ''}</div></div></div>`).join('')
-        + `<div class="flex items-center justify-between pt-4 pb-3"><span class="text-[11px] text-slate-500">${rows.length} administrador${rows.length === 1 ? '' : 'es'}</span>
+        + (mode === 'levels' ? '' : `<div class="flex items-center justify-between pt-4 pb-3"><span class="text-[11px] text-slate-500">${rows.length} administrador${rows.length === 1 ? '' : 'es'}</span>
           <div class="flex bg-slate-950 border border-slate-800 rounded-xl p-1 text-[11px] font-bold">${seg('xp', 'Todo o período')}${seg('xp30', 'Últimos 30 dias')}</div></div>`
         + (rows.length ? rows.map((b, i) => {
           const L = rankLevel(b.lvl, 'adm');
@@ -8423,7 +8495,7 @@ function pfBadge() {
               <span class="block text-[11px] text-slate-400 truncate">${L ? `Nv ${L.lvl} · ${esc(L.name)}` : ''}</span></span>
             ${L ? `<span class="shrink-0 px-1">${rankArt(L.lvl, 36, 'adm', b.id)}</span>` : ''}
             <span class="text-right shrink-0"><span class="block text-sm font-black text-white">${fmtNum(b[key])}</span><span class="block text-[9px] uppercase font-black text-slate-500">XP</span></span></button>`;
-        }).join('') : '<div class="p-8 text-center text-slate-500 text-sm">Nenhum administrador no ranking.</div>');
+        }).join('') : '<div class="p-8 text-center text-slate-500 text-sm">Nenhum administrador no ranking.</div>'));
     }
 
     // ---------- modal: ajustar habilidades de um técnico (SÓ o administrador) ----------
@@ -9684,6 +9756,6 @@ function pfBadge() {
     }, true);
 
   </script>
-  <script src="api-adapter.js?v=1.14.1"></script>   <!-- ?v= força o navegador a buscar a versão nova -->
+  <script src="api-adapter.js?v=1.14.2"></script>   <!-- ?v= força o navegador a buscar a versão nova -->
 </body>
 </html>

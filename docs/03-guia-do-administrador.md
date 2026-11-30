@@ -63,7 +63,9 @@ A lista global de **todas** as verificações, com busca por PPPoE e filtros por
 ## 4. Equipe & Aprovações
 
 - **Equipe: presença e perfis.** Quem está online, em atendimento ou ocioso, último acesso e desempenho. Clique em um técnico
-  para abrir o perfil completo.
+  para abrir o perfil completo. **Técnicos** e **administradores** aparecem em seções separadas (os administradores logo abaixo,
+  com a categoria e os níveis próprios), e o número do menu conta os dois grupos desde o login. **Técnicos** e **administradores** aparecem em seções separadas (os administradores logo abaixo,
+  com a categoria e os níveis próprios), e o número do menu conta os dois grupos desde o login.
 - **Solicitações de acesso pendentes.** Os cadastros feitos na tela de login ficam aqui. **Aprove** para liberar o acesso
   ou **rejeite**. Um cadastro não aprovado não entra no sistema.
 - **Gestão de usuários e técnicos.** Cadastre colaboradores (**Novo Técnico / Usuário**) e, em cada um, edite **nome, e-mail,
