@@ -106,35 +106,41 @@ final class AdmRank
     public static function xpByAdm(?array $ids = null, ?array $rules = null): array
     {
         $rules = $rules ?: self::rules();
-        $of = [];
-        foreach (self::GROUPS as $g => $evs) foreach ($evs as $e) $of[$e] = $g;
-        $in = Db::marks(array_keys($of));
-        $who = $ids === null ? '' : ($ids ? ' AND a.user_id IN (' . Db::marks($ids) . ')' : ' AND 1 = 0');
-        $join = "JOIN users u ON u.id = a.user_id AND u.role = 'ADM' AND u.status = 'APROVADO'";
-        $base = ['day' => 0, 'people' => 0, 'ops' => 0, 'sys' => 0];
-        $out = [];
-        $put = static function (string $uid, string $field, array $c) use (&$out, $base): void {
-            $out[$uid][$field] = $c + $base;
-        };
-        foreach ([['all', ''], ['30', ' AND a.created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)']] as [$tag, $when]) {
-            $cnt = [];
-            foreach (Db::all("SELECT a.user_id, a.event, COUNT(*) AS n FROM audit_log a $join WHERE a.event IN ($in)$who$when GROUP BY a.user_id, a.event",
-                array_merge(array_keys($of), $ids ?: [])) as $r) {
-                $g = $of[$r['event']] ?? null;
-                if ($g) $cnt[$r['user_id']][$g] = ($cnt[$r['user_id']][$g] ?? 0) + (int) $r['n'];
-            }
-            foreach (Db::all("SELECT a.user_id, COUNT(DISTINCT DATE(a.created_at)) AS d FROM audit_log a $join WHERE a.event = 'LOGIN'$who$when GROUP BY a.user_id",
-                $ids ?: []) as $r) {
-                $cnt[$r['user_id']]['day'] = (int) $r['d'];
-            }
-            foreach ($cnt as $uid => $c) $put($uid, $tag, $c);
-        }
+        if ($ids !== null && !$ids) return [];
+        [$all, $m30] = self::counts($ids);
+        $zero = ['day' => 0, 'people' => 0, 'ops' => 0, 'sys' => 0];
         $res = [];
-        foreach ($out as $uid => $f) {
-            $all = $f['all'] ?? $base; $m30 = $f['30'] ?? $base;
-            $res[$uid] = ['xp' => self::xpOf($all, $rules), 'xp30' => self::xpOf($m30, $rules), 'acts' => $all['people'] + $all['ops'] + $all['sys'], 'counts' => $all];
+        foreach ($all as $uid => $c) {
+            $c += $zero; $c30 = ($m30[$uid] ?? []) + $zero;
+            $res[$uid] = ['xp' => self::xpOf($c, $rules), 'xp30' => self::xpOf($c30, $rules), 'acts' => $c['people'] + $c['ops'] + $c['sys'], 'counts' => $c];
         }
         return $res;
+    }
+
+    /**
+     * Contagens por administrador (total e últimos 30 dias), direto da auditoria: duas consultas cobertas por ix_audit_event_user.
+     * @return array{0: array, 1: array}
+     */
+    private static function counts(?array $ids): array
+    {
+        $of = [];
+        foreach (self::GROUPS as $g => $evs) foreach ($evs as $e) $of[$e] = $g;
+        $who = $ids === null ? '' : ' AND a.user_id IN (' . Db::marks($ids) . ')';
+        $join = "JOIN users u ON u.id = a.user_id AND u.role = 'ADM' AND u.status = 'APROVADO'";
+        $cut = 'a.created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)';
+        $all = []; $m30 = [];
+        // uma passada para os eventos (total e últimos 30 dias) e outra para os dias de acesso: ambas cobertas por ix_audit_event_user
+        foreach (Db::all("SELECT a.user_id, a.event, COUNT(*) AS n, COALESCE(SUM($cut), 0) AS n30 FROM audit_log a $join
+                           WHERE a.event IN (" . Db::marks(array_keys($of)) . ")$who GROUP BY a.user_id, a.event", array_merge(array_keys($of), $ids ?? [])) as $r) {
+            $g = $of[$r['event']] ?? null; if (!$g) continue;
+            $all[$r['user_id']][$g] = ($all[$r['user_id']][$g] ?? 0) + (int) $r['n'];
+            $m30[$r['user_id']][$g] = ($m30[$r['user_id']][$g] ?? 0) + (int) $r['n30'];
+        }
+        foreach (Db::all("SELECT a.user_id, COUNT(DISTINCT DATE(a.created_at)) AS d, COUNT(DISTINCT IF($cut, DATE(a.created_at), NULL)) AS d30
+                            FROM audit_log a $join WHERE a.event = 'LOGIN'$who GROUP BY a.user_id", $ids ?? []) as $r) {
+            $all[$r['user_id']]['day'] = (int) $r['d']; $m30[$r['user_id']]['day'] = (int) $r['d30'];
+        }
+        return [$all, $m30];
     }
 
     /** Ranking dos administradores aprovados, do maior XP ao menor; empate pelo nome. */

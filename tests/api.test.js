@@ -829,6 +829,22 @@ test('ranking: níveis, XP calculado, permissões, emblema enviado e habilidades
   assert.equal(rm.body.levels[5].art, 'preset:coroa');
   assert.equal((await tec1.req('GET', '/api/rank/art&lvl=6')).status, 404);
 
+  // animação do elo (v1.14.0): cada nível vem com fx/fxSpeed; o ADM escolhe o estilo e a velocidade; valores inválidos são recusados
+  assert.ok(r.body.levels.every(l => l.fx === 'auto' && l.fxSpeed === 100));
+  const fxLv = lv.map(l => ({ ...l, fx: 'auto', speed: 100 }));
+  fxLv[0].fx = 'reflexo'; fxLv[1].fx = 'raios'; fxLv[1].speed = 160; fxLv[2].fx = 'onda'; fxLv[2].speed = 60;
+  const fxOk = await adm.req('POST', '/api/admin/rank', { levels: fxLv });
+  assert.equal(fxOk.status, 200);
+  assert.deepEqual(fxOk.body.levels.slice(0, 3).map(l => [l.fx, l.fxSpeed]), [['reflexo', 100], ['raios', 160], ['onda', 60]]);
+  assert.deepEqual((await tec1.req('GET', '/api/rank')).body.levels.slice(0, 3).map(l => [l.fx, l.fxSpeed]), [['reflexo', 100], ['raios', 160], ['onda', 60]]);
+  assert.equal((await adm.req('POST', '/api/admin/rank', { levels: fxLv.map(l => ({ ...l, fx: 'inexistente' })) })).status, 400);
+  assert.equal((await adm.req('POST', '/api/admin/rank', { levels: fxLv.map(l => ({ ...l, speed: 500 })) })).status, 400);
+  assert.equal((await tec1.req('POST', '/api/admin/rank', { levels: fxLv })).status, 403);
+  // tela antiga (sem fx/speed): os níveis voltam para 'auto' / 100, sem erro
+  const fxBack = await adm.req('POST', '/api/admin/rank', { levels: lv });
+  assert.equal(fxBack.status, 200);
+  assert.ok(fxBack.body.levels.every(l => l.fx === 'auto' && l.fxSpeed === 100));
+
   // habilidades AUTOMÁTICAS: o técnico não escolhe nada; só o ADM ajusta
   const sk = (await tec1.req('GET', '/api/skills')).body;
   const cat = sk.catalog;
@@ -1032,4 +1048,28 @@ test('níveis: o ADM adiciona e remove níveis (técnicos e administradores) e a
     assert.equal(r3.status, 200, JSON.stringify(r3.body));
     assert.equal((track ? r3.body.adm.levels : r3.body.levels).length, n);
   }
+});
+
+test('graus: remover um grau leva os ajustes do ADM junto com o GRAU certo (não com o número)', async () => {
+  const before = (await adm.req('GET', '/api/skills')).body;
+  const g = before.grades, cat = before.catalog;
+  assert.equal(g.length, 4);
+  const mk = (n) => ({ label: `${n} ${RUN}`, metric: 'manual', icon: 'fa-star' });
+  const c = await adm.req('POST', '/api/admin/skills', { skills: [...cat, mk('Gr A'), mk('Gr B'), mk('Gr C')] });
+  const [a, b, d] = ['Gr A', 'Gr B', 'Gr C'].map(n => c.body.catalog.find(s => s.label === `${n} ${RUN}`).id);
+  await adm.req('POST', '/api/profile/skills', { userId: U1, skills: [{ id: a, level: 2 }, { id: b, level: 3 }, { id: d, level: 4 }] });
+  const lv = async () => Object.fromEntries((await tec2.req('GET', `/api/profile?id=${U1}`)).body.skills.filter(x => [a, b, d].includes(x.id)).map(x => [x.id, x.level]));
+  assert.deepEqual(await lv(), { [a]: 2, [b]: 3, [d]: 4 });
+  // remove o 2º grau: o antigo 3 vira 2, o 4 vira 3 e quem tinha o removido (2) passa ao anterior (1)
+  const keep = [g[0], g[2], g[3]].map(x => ({ lvl: x.lvl, name: x.name, mult: x.mult, color: x.color, desc: x.desc }));
+  const r = await adm.req('POST', '/api/admin/skills', { grades: keep });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.grades.length, 3);
+  assert.deepEqual(await lv(), { [a]: 1, [b]: 2, [d]: 3 });
+  // grau de origem inventado é recusado
+  assert.equal((await adm.req('POST', '/api/admin/skills', { grades: [{ lvl: 9, name: 'X', mult: 1 }] })).status, 400);
+  // restaura os 4 graus originais (um novo no fim) e limpa as habilidades de teste
+  const back = [...r.body.grades.map(x => ({ lvl: x.lvl, name: x.name, mult: x.mult, color: x.color, desc: x.desc })), { lvl: null, name: g[3].name + ' 2', mult: g[3].mult + 5, color: g[3].color, desc: '' }];
+  assert.equal((await adm.req('POST', '/api/admin/skills', { grades: back })).body.grades.length, 4);
+  assert.equal((await adm.req('POST', '/api/admin/skills', { skills: cat })).status, 200);
 });

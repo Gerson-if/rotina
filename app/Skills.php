@@ -78,6 +78,23 @@ final class Skills
         return [$n, $n > 0 ? round($ok * 100 / $n, 1) : 0.0];
     }
 
+    /**
+     * Para onde vai cada grau antigo depois de salvar os graus: [grau antigo => grau novo]. Quem continua existe vai para a nova posição;
+     * quem foi removido vai para o grau que fica logo abaixo dele (ou para o 1º, se não sobrou nenhum abaixo).
+     * @param int[] $oldLevels graus gravados hoje · @param array<int, ?int> $kept posição nova (1..N) => grau antigo (null = novo)
+     */
+    public static function levelMap(array $oldLevels, array $kept): array
+    {
+        $m = [];
+        foreach ($kept as $pos => $old) if ($old !== null) $m[(int) $old] = (int) $pos;
+        foreach ($oldLevels as $o) {
+            if (isset($m[$o])) continue;
+            $lower = array_filter(array_keys($m), static fn($k) => $k < $o);
+            $m[$o] = $lower ? $m[max($lower)] : 1;
+        }
+        return $m;
+    }
+
     private static function text($s, int $max, string $what, bool $required = true): string
     {
         $s = is_string($s) ? trim((string) preg_replace('/\s+/u', ' ', preg_replace('/[\x00-\x1F\x7F<>"`\\\\]/u', '', $s) ?? '')) : '';
@@ -93,14 +110,26 @@ final class Skills
         return $v;
     }
 
-    /** Valida a lista de graus (1 a 6): nome, cor, multiplicador estritamente crescente. Devolve com lvl 1..N. */
-    public static function validateGrades($in): array
+    /**
+     * Valida a lista de graus (1 a 6): nome, cor, multiplicador estritamente crescente. Devolve com lvl 1..N e 'old' = número que o grau
+     * tinha antes (null = grau novo). Se o item traz 'lvl', ele identifica o grau que já existe (os ajustes do ADM seguem o grau, não o
+     * número); sem 'lvl' (clientes antigos), vale a posição. $existing = números dos graus gravados hoje (null = não confere).
+     */
+    public static function validateGrades($in, ?array $existing = null): array
     {
         if (!is_array($in) || count($in) < 1 || count($in) > self::MAX_GRADES) throw new HttpError(400, 'Use de 1 a ' . self::MAX_GRADES . ' graus.', 'VALIDATION');
-        $out = []; $names = []; $prev = 0;
+        $out = []; $names = []; $prev = 0; $seen = [];
         foreach (array_values($in) as $i => $g) {
             if (!is_array($g)) throw new HttpError(400, 'Grau inválido.', 'VALIDATION');
             $n = $i + 1;
+            $old = null;
+            if (array_key_exists('lvl', $g)) {
+                $old = $g['lvl'];
+                if ($old !== null && (!is_int($old) || ($existing !== null && !in_array($old, $existing, true)) || isset($seen[$old]))) throw new HttpError(400, "Grau $n: grau de origem desconhecido ou repetido.", 'VALIDATION');
+            } elseif ($existing !== null && in_array($n, $existing, true)) {
+                $old = $n;
+            }
+            if ($old !== null) $seen[$old] = true;
             $name = self::text($g['name'] ?? '', 30, "Grau $n: nome");
             if (isset($names[Util::lower($name)])) throw new HttpError(400, "Grau repetido: $name.", 'VALIDATION');
             $names[Util::lower($name)] = true;
@@ -108,7 +137,7 @@ final class Skills
             $mult = self::int($g['mult'] ?? null, 1, 1000, "Grau $n: multiplicador");
             if ($mult <= $prev) throw new HttpError(400, "Grau $n: o multiplicador precisa ser maior que o do grau anterior.", 'VALIDATION');
             $prev = $mult;
-            $out[] = ['lvl' => $n, 'name' => $name, 'mult' => $mult, 'color' => $color, 'desc' => self::text($g['desc'] ?? '', 100, "Grau $n: descrição", false)];
+            $out[] = ['lvl' => $n, 'old' => $old, 'name' => $name, 'mult' => $mult, 'color' => $color, 'desc' => self::text($g['desc'] ?? '', 100, "Grau $n: descrição", false)];
         }
         return $out;
     }
@@ -165,20 +194,10 @@ final class Skills
         }, Db::all('SELECT id, label, icon, metric, actions, base, min_rate, color, descr FROM skills ORDER BY sort_order, label'));
     }
 
-    /** Agregados das verificações concluídas por técnico e procedimento. @return array<string, array> techId => linhas */
-    private static function activity(array $ids): array
+    /** Agregados das verificações concluídas por técnico e procedimento (uma consulta coberta por índice, compartilhada com o ranking). */
+    private static function activity(array $ids, bool $all): array
     {
-        if (!$ids) return [];
-        $doc = 'CHAR_LENGTH(COALESCE(v.obs, \'\')) >= ' . self::DOC_MIN_CHARS;
-        $out = [];
-        foreach (Db::all("SELECT v.tech_id, v.action_id, COUNT(*) AS n, COALESCE(SUM(v.resolvido = 1), 0) AS res,
-                                 COALESCE(SUM(v.os_criada = 1), 0) AS os, COALESCE(SUM(v.os_criada = 1 AND v.resolvido = 1), 0) AS os_res,
-                                 COALESCE(SUM(v.ligou = 1), 0) AS contact, COALESCE(SUM(v.ligou = 1 AND v.resolvido = 1), 0) AS contact_res,
-                                 COALESCE(SUM($doc), 0) AS docs, COALESCE(SUM($doc AND v.resolvido = 1), 0) AS docs_res
-                            FROM verifications v WHERE v.finalizado = 1 AND v.tech_id IN (" . Db::marks($ids) . ') GROUP BY v.tech_id, v.action_id', $ids) as $r) {
-            $out[$r['tech_id']][] = $r;
-        }
-        return $out;
+        return $ids ? Agg::techActions($all ? null : $ids) : [];
     }
 
     /**
@@ -192,7 +211,7 @@ final class Skills
         $sql = "SELECT id FROM users WHERE role = 'TEC' AND status = 'APROVADO'";
         $users = $techIds === null ? Db::all($sql) : ($techIds ? Db::all("$sql AND id IN (" . Db::marks($techIds) . ')', $techIds) : []);
         $ids = array_column($users, 'id');
-        $act = self::activity($ids);
+        $act = self::activity($ids, $techIds === null || count($techIds) > 5);
         $ov = [];
         if ($ids) {
             foreach (Db::all('SELECT user_id, skill_id, level, note FROM user_skill_overrides WHERE user_id IN (' . Db::marks($ids) . ')', $ids) as $r) {
@@ -226,17 +245,27 @@ final class Skills
 
     // ------------------------------------------------------------------ gravação (só o ADM)
 
-    /** ADM: grava os graus. Quem tinha um grau que deixou de existir passa ao último. */
+    /**
+     * ADM: grava os graus. Os ajustes fixos do ADM acompanham o GRAU (não o número): se o 2º grau for removido, quem tinha esse grau
+     * fixo passa ao anterior, e quem tinha os seguintes continua neles (já renumerados).
+     */
     public static function saveGrades($in): array
     {
-        $list = self::validateGrades($in);
-        Db::tx(static function () use ($list): void {
+        $existing = array_map('intval', array_column(Db::all('SELECT lvl FROM skill_grades'), 'lvl'));
+        $list = self::validateGrades($in, $existing);
+        $kept = [];
+        foreach ($list as $g) $kept[$g['lvl']] = $g['old'];
+        $map = self::levelMap($existing, $kept);
+        Db::tx(static function () use ($list, $map): void {
             Db::q('DELETE FROM skill_grades WHERE lvl > ?', [count($list)]);
             foreach ($list as $g) {
                 Db::q('INSERT INTO skill_grades (lvl, name, mult, color, descr) VALUES (?,?,?,?,?)
                        ON DUPLICATE KEY UPDATE name = VALUES(name), mult = VALUES(mult), color = VALUES(color), descr = VALUES(descr)', [$g['lvl'], $g['name'], $g['mult'], $g['color'], $g['desc']]);
             }
-            Db::q('UPDATE user_skill_overrides SET level = ? WHERE level > ?', [count($list), count($list)]);
+            // renumera os ajustes passando por +100 (nunca colide no meio da troca); 0 = oculta e não muda
+            Db::q('UPDATE user_skill_overrides SET level = level + 100 WHERE level > 0');
+            foreach ($map as $old => $new) Db::q('UPDATE user_skill_overrides SET level = ? WHERE level = ?', [$new, $old + 100]);
+            Db::q('UPDATE user_skill_overrides SET level = ? WHERE level > 100', [count($list)]);
         });
         return self::grades();
     }

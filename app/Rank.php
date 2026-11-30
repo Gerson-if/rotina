@@ -31,6 +31,10 @@ final class Rank
     private const DEFAULT_ART = [1 => 'recruta', 2 => 'escudo', 3 => 'cavaleiro', 4 => 'mago', 5 => 'dragao', 6 => 'coroa'];
     public const MIN_LEVELS = 2;
     public const MAX_LEVELS = 10;
+    /** Animações do elo que o ADM pode escolher ('auto' = o sistema dá um estilo diferente a cada nível). A tela desenha cada uma em CSS (public/index.html). */
+    public const FX = ['auto', 'giro', 'pulso', 'raios', 'faiscas', 'orbita', 'aurora', 'onda', 'reflexo', 'nenhum'];
+    public const FX_SPEED_MIN = 50;
+    public const FX_SPEED_MAX = 200;
     private const DEFAULT_ART_ADM = [1 => 'comando', 2 => 'torre', 3 => 'rei', 4 => 'sol'];
 
     /** Tabela dos níveis: 'tec' (técnicos) ou 'adm' (administradores: categoria superior, ranking à parte). */
@@ -124,7 +128,13 @@ final class Rank
             } elseif (!preg_match('/^preset:([a-z]+)$/', $art, $m) || !in_array($m[1], self::PRESETS, true)) {
                 throw new HttpError(400, "Nível $n: arte do emblema inválida.", 'VALIDATION');
             }
-            $out[] = ['lvl' => $n, 'old' => $old, 'name' => $name, 'min' => $min, 'desc' => $descr, 'art' => $art];
+            // animação do elo e velocidade (%): quem não envia (tela antiga) fica em 'auto' / 100
+            $fx = $row['fx'] ?? 'auto';
+            if (!is_string($fx) || !in_array($fx, self::FX, true)) throw new HttpError(400, "Nível $n: animação do elo inválida.", 'VALIDATION');
+            $sp = $row['speed'] ?? 100;
+            if (is_string($sp) && preg_match('/^\d{1,3}$/', $sp)) $sp = (int) $sp;
+            if (!is_int($sp) || $sp < self::FX_SPEED_MIN || $sp > self::FX_SPEED_MAX) throw new HttpError(400, "Nível $n: a velocidade da animação deve ficar entre " . self::FX_SPEED_MIN . '% e ' . self::FX_SPEED_MAX . '%.', 'VALIDATION');
+            $out[] = ['lvl' => $n, 'old' => $old, 'name' => $name, 'min' => $min, 'desc' => $descr, 'art' => $art, 'fx' => $fx, 'speed' => $sp];
         }
         $prev = null;
         foreach ($out as $l) {
@@ -163,11 +173,13 @@ final class Rank
     /** Níveis para a tela (sem a imagem em si): imgV muda a cada troca e vai na URL (cache longo no navegador). */
     public static function levels(string $track = 'tec'): array
     {
-        $rows = Db::all('SELECT lvl, name, min_xp, descr, art, img_v, (img IS NOT NULL) AS has_img FROM ' . self::tbl($track) . ' ORDER BY lvl');
+        $rows = Db::all('SELECT lvl, name, min_xp, descr, art, fx, fx_speed, img_v, (img IS NOT NULL) AS has_img FROM ' . self::tbl($track) . ' ORDER BY lvl');
         return array_map(static fn($r) => [
             'lvl' => (int) $r['lvl'], 'name' => $r['name'], 'min' => (int) $r['min_xp'], 'desc' => $r['descr'],
             // 'upload' sem imagem (apagada à mão) cai na arte padrão do nível, para nunca mostrar um emblema quebrado
             'art' => ($r['art'] === 'upload' && !(int) $r['has_img']) ? self::defArt($track, (int) $r['lvl']) : $r['art'],
+            'fx' => in_array($r['fx'], self::FX, true) ? $r['fx'] : 'auto',
+            'fxSpeed' => max(self::FX_SPEED_MIN, min(self::FX_SPEED_MAX, (int) $r['fx_speed'])),
             'imgV' => (int) $r['img_v'], 'hasImg' => (int) $r['has_img'] === 1,   // hasImg: o ADM pode voltar a usar a imagem enviada mesmo depois de escolher uma arte pronta
         ], $rows);
     }
@@ -181,13 +193,12 @@ final class Rank
     {
         $rules = $rules ?: self::rules();
         $out = [];
-        $where = 'finalizado = 1' . ($ids === null ? '' : ($ids ? ' AND tech_id IN (' . Db::marks($ids) . ')' : ' AND 1 = 0'));
-        $agg = "COUNT(*) AS n, COALESCE(SUM(resolvido = 1), 0) AS res, COALESCE(SUM(DATE(finished_at) <= due_date), 0) AS ont,
-                COALESCE(SUM(priority = 'ALTA'), 0) AS alta, COALESCE(SUM(priority = 'URGENTE'), 0) AS urg";
-        foreach (Db::all("SELECT tech_id, $agg FROM verifications WHERE $where GROUP BY tech_id", $ids ?: []) as $r) {
-            $out[$r['tech_id']] = ['xp' => self::xpOf($r, $rules), 'xp30' => 0, 'done' => (int) $r['n']];
-        }
-        foreach (Db::all("SELECT tech_id, $agg FROM verifications WHERE $where AND finished_at >= DATE_SUB(NOW(), INTERVAL 30 DAY) GROUP BY tech_id", $ids ?: []) as $r) {
+        foreach (Agg::xpTotals($ids) as $tid => $r) $out[$tid] = ['xp' => self::xpOf($r, $rules), 'xp30' => 0, 'done' => (int) $r['n']];
+        if (!$out) return $out;
+        $where = 'finalizado = 1 AND finished_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)' . ($ids === null ? '' : ' AND tech_id IN (' . Db::marks($ids) . ')');
+        foreach (Db::all("SELECT tech_id, COUNT(*) AS n, COALESCE(SUM(resolvido = 1), 0) AS res, COALESCE(SUM(on_time), 0) AS ont,
+                                 COALESCE(SUM(priority = 'ALTA'), 0) AS alta, COALESCE(SUM(priority = 'URGENTE'), 0) AS urg
+                            FROM verifications WHERE $where GROUP BY tech_id", $ids ?? []) as $r) {
             if (isset($out[$r['tech_id']])) $out[$r['tech_id']]['xp30'] = self::xpOf($r, $rules);
         }
         return $out;
@@ -214,7 +225,7 @@ final class Rank
         return self::progress($x['xp'], $levels) + ['xp30' => $x['xp30'], 'done' => $x['done']];
     }
 
-    /** ADM: grava nome, XP mínimo, descrição e arte de cada nível (a imagem enviada não muda aqui). */
+    /** ADM: grava nome, XP mínimo, descrição, arte, animação e velocidade de cada nível (a imagem enviada não muda aqui). */
     public static function saveLevels(array $in, string $track = 'tec'): array
     {
         $t = self::tbl($track);
@@ -228,10 +239,10 @@ final class Rank
             foreach ($list as $l) {
                 if ($l['old'] !== null) {
                     // a URL da imagem leva lvl e img_v: se o nível mudou de número, img_v muda para o navegador não mostrar a imagem de outro nível em cache
-                    Db::q("UPDATE $t SET lvl = ?, name = ?, min_xp = ?, descr = ?, art = ?, img_v = IF(img IS NOT NULL AND ? <> ?, GREATEST(img_v + 1, UNIX_TIMESTAMP()), img_v) WHERE lvl = ?",
-                        [$l['lvl'], $l['name'], $l['min'], $l['desc'], $l['art'], $l['lvl'], $l['old'], $l['old'] + 100]);
+                    Db::q("UPDATE $t SET lvl = ?, name = ?, min_xp = ?, descr = ?, art = ?, fx = ?, fx_speed = ?, img_v = IF(img IS NOT NULL AND ? <> ?, GREATEST(img_v + 1, UNIX_TIMESTAMP()), img_v) WHERE lvl = ?",
+                        [$l['lvl'], $l['name'], $l['min'], $l['desc'], $l['art'], $l['fx'], $l['speed'], $l['lvl'], $l['old'], $l['old'] + 100]);
                 } else {
-                    Db::q("INSERT INTO $t (lvl, name, min_xp, descr, art) VALUES (?,?,?,?,?)", [$l['lvl'], $l['name'], $l['min'], $l['desc'], $l['art']]);
+                    Db::q("INSERT INTO $t (lvl, name, min_xp, descr, art, fx, fx_speed) VALUES (?,?,?,?,?,?,?)", [$l['lvl'], $l['name'], $l['min'], $l['desc'], $l['art'], $l['fx'], $l['speed']]);
                 }
             }
             Db::q("DELETE FROM $t WHERE lvl > 100");

@@ -73,6 +73,21 @@ $eq($throws(fn() => S::validateGrades([$g('A', 0)])), true, 'multiplicador zero:
 $eq($throws(fn() => S::validateGrades([$g('A', 1001)])), true, 'multiplicador acima de 1000: recusado');
 $eq(S::validateGrades([$g('A<b>', 1)])[0]['name'], 'Ab', 'caracteres de HTML são removidos do nome');
 
+// ---- graus: de onde veio cada um e para onde vão os ajustes
+$gv = static fn(array $items, ?array $ex = null) => array_map(fn($g) => $g['old'], S::validateGrades($items, $ex));
+$G4 = [1, 2, 3, 4];
+$mk = static fn(string $n, int $m, $lvl = 'x') => ($lvl === 'x' ? [] : ['lvl' => $lvl]) + ['name' => $n, 'mult' => $m];
+$eq($gv([$mk('A', 1), $mk('B', 2), $mk('C', 3)], $G4), [1, 2, 3], 'sem "lvl": vale a posição (clientes antigos)');
+$eq($gv([$mk('A', 1, 1), $mk('C', 3, 3), $mk('D', 4, 4)], $G4), [1, 3, 4], 'com "lvl": identifica o grau que já existia');
+$eq($gv([$mk('A', 1, 1), $mk('Novo', 2, null)], $G4), [1, null], 'lvl null = grau novo');
+$eq($throws(fn() => S::validateGrades([$mk('A', 1, 9)], $G4)), true, 'grau de origem inexistente: recusado');
+$eq($throws(fn() => S::validateGrades([$mk('A', 1, 2), $mk('B', 2, 2)], $G4)), true, 'mesmo grau de origem duas vezes: recusado');
+$eq(S::levelMap($G4, [1 => 1, 2 => 2, 3 => 3, 4 => 4]), [1 => 1, 2 => 2, 3 => 3, 4 => 4], 'nada muda');
+$eq(S::levelMap($G4, [1 => 1, 2 => 3, 3 => 4]), [1 => 1, 3 => 2, 4 => 3, 2 => 1], 'remove o 2: o 2 vira 1; 3 e 4 sobem para 2 e 3');
+$eq(S::levelMap($G4, [1 => 2, 2 => 3, 3 => 4]), [2 => 1, 3 => 2, 4 => 3, 1 => 1], 'remove o 1: quem era 1 fica no novo 1');
+$eq(S::levelMap($G4, [1 => 1, 2 => 2]), [1 => 1, 2 => 2, 3 => 2, 4 => 2], 'remove os últimos: vão para o último que sobrou');
+$eq(S::levelMap([1, 2], [1 => 1, 2 => null, 3 => 2]), [1 => 1, 2 => 3], 'grau novo no meio empurra o seguinte');
+
 // ---- validação do catálogo
 $acts = ['WIFI_DNS', 'REBOOT_ONU'];
 $sk = static fn(array $o = []) => $o + ['label' => 'Wi-Fi', 'icon' => 'fa-wifi', 'metric' => 'action', 'actions' => ['WIFI_DNS'], 'base' => 5, 'minRate' => 50, 'color' => '#a78bfa', 'desc' => ''];

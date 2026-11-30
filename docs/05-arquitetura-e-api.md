@@ -45,6 +45,7 @@ flowchart LR
 | `Api.php` | Roteamento (`api.php?r=...`) e os endpoints de leitura/escrita |
 | `Sync.php` | **Grava** alterações de verificações, usuários e procedimentos: valida, aplica permissões, controla versão e gera os eventos de auditoria, tudo em transação |
 | `UserDeletion.php` | Exclusão **definitiva** de usuário, em transação: transfere as verificações em aberto, passa o histórico para o “Usuário removido” e preserva a auditoria |
+| `Agg.php` | Soma única das verificações concluídas por técnico (índice coberto), compartilhada pelo ranking e pelas habilidades |
 | `Rank.php`, `AdmRank.php`, `Skills.php` | Ranking de níveis (XP **calculado**, níveis, emblemas) dos técnicos e dos administradores, e habilidades automáticas. As regras puras são testadas em `tests/rank.test.php` e `tests/skills.test.php` |
 | `Redistribution.php` | Regra e execução da redistribuição automática e da designação de pendências |
 | `Auth.php` | Sessão por cookie assinado (HMAC-SHA256), relida do banco a cada requisição |
@@ -67,9 +68,9 @@ Princípios: **sem framework**, `declare(strict_types=1)`, SQL com parâmetros, 
 |---|---|
 | `users` | Contas. `role` (ADM/TEC), `shift` (Manhã, Tarde, Noite, Madrugada, Geral), `status` (Pendente/Aprovado/Bloqueado), senha (bcrypt), presença (`last_seen_at`), `token_version` (invalida sessões ao trocar a senha) |
 | `verifications` | **A verificação** (veja abaixo) |
-| `rank_levels` | Os níveis do ranking: nome, XP mínimo, descrição e arte (`art` = `preset:<chave>` ou `upload`, com a imagem em `img`/`img_v`) |
+| `rank_levels` | Os níveis do ranking: nome, XP mínimo, descrição, arte (`art` = `preset:<chave>` ou `upload`, com a imagem em `img`/`img_v`) e animação do elo (`fx`: `auto` ou um estilo de `Rank::FX`; `fx_speed`: 50 a 200, em %) |
 | `skills`, `skill_grades`, `user_skill_overrides` | Catálogo (com a regra automática), graus personalizáveis e os ajustes do ADM por técnico (CASCADE). `user_skills` é legado, sem uso |
-| `adm_rank_levels` | Níveis do ranking dos administradores |
+| `adm_rank_levels` | Níveis do ranking dos administradores (mesmas colunas, inclusive `fx` e `fx_speed`) |
 | `verification_events` | Linha do tempo de cada verificação (um registro por evento, com `details` em JSON) |
 | `batches` | Conjuntos criados por planilha (e agrupamentos nomeados) |
 | `actions` | Procedimentos (com exclusão lógica em `deleted_at`) |
@@ -198,6 +199,8 @@ São **sempre aditivas** e aplicadas em ordem; o checksum impede alterar uma já
 | 020 | Ranking de níveis (`rank_levels`) e habilidades (`skills`, `user_skills`) |
 | 021 | Habilidades automáticas e graus, ranking dos ADM e afastamentos (`vacations.kind/reason`) |
 | 022 | Nomes padrão neutros dos níveis (renomeia só o que ainda está com o nome padrão antigo) |
+| 023 | Velocidade do ranking: colunas virtuais `on_time`/`doc_ok` e índices cobertos em `verifications` e `audit_log` |
+| 024 | Animação do elo: `fx` e `fx_speed` em `rank_levels` e `adm_rank_levels` (padrão `auto` / 100) |
 
 ## 5. API
 
@@ -220,9 +223,9 @@ Métodos que alteram dados exigem **POST** e o cabeçalho anti-CSRF; a sessão v
 | `rank/art` | GET | logado | Imagem do emblema de um nível (`lvl`; `track=adm` para os administradores; `v` na URL para cache) |
 | `skills` | GET | logado | Catálogo de habilidades + o que cada técnico aprovado tem |
 | `profile/skills` | POST | ADM | Ajusta as habilidades de um técnico: `{userId, skills:[{id, level: null\|0..N, note}]}` (null = automático, 0 = ocultar) |
-| `admin/rank` | POST | ADM | Grava `rules` (regra de XP) e/ou `levels` (nome, XP mínimo, descrição, arte; de 2 a 10 níveis, `lvl: null` cria um nível novo e quem não vier na lista é removido, com a numeração refeita pela posição). Com `track: "adm"` grava o ranking dos administradores (e `category`) |
+| `admin/rank` | POST | ADM | Grava `rules` (regra de XP) e/ou `levels` (nome, XP mínimo, descrição, arte, `fx` e `speed`: animação do elo e velocidade em %, 50 a 200, padrão `auto`/100; de 2 a 10 níveis, `lvl: null` cria um nível novo e quem não vier na lista é removido, com a numeração refeita pela posição). Com `track: "adm"` grava o ranking dos administradores (e `category`) |
 | `admin/rank/art` | POST | ADM | Envia (`image` = data URL) ou remove (`image` = null) a imagem do emblema de `lvl` (`track: "adm"` para os administradores) |
-| `admin/skills` | POST | ADM | Grava o catálogo inteiro (`skills`, quem não vier é excluído) e/ou os graus (`grades`) |
+| `admin/skills` | POST | ADM | Grava o catálogo inteiro (`skills`, quem não vier é excluído) e/ou os graus (`grades`; `lvl` em cada item = grau de origem, `null` = novo, para os ajustes do ADM acompanharem o grau) |
 | `verification/audit` | GET | logado | Linha do tempo de uma verificação |
 | `verification/search` | GET | logado | Busca de verificações concluídas (*Soluções da equipe*) |
 | `pppoe/check` | POST | ADM | Histórico de uma lista de PPPoE antes de atribuir |

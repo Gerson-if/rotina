@@ -93,5 +93,20 @@ foreach (R::PRESETS as $key) {
     $eq(R::validateLevels([$row(1, 'A', 0, "preset:$key"), $row(2, 'B', 100), $row(3, 'C', 200)], $ex)[0]['art'], "preset:$key", "arte pronta $key");
 }
 
+// ---- animação do elo (v1.14.0): 'auto' / 100 quando a tela antiga não envia; estilos e velocidade validados
+$eq(array_column($v, 'fx'), ['auto', 'auto', 'auto'], 'sem fx: fica em auto');
+$eq(array_column($v, 'speed'), [100, 100, 100], 'sem velocidade: 100%');
+foreach (R::FX as $fx) {
+    $eq(R::validateLevels([$row(1, 'A', 0) + ['fx' => $fx, 'speed' => 150], $row(2, 'B', 100), $row(3, 'C', 200)], $ex)[0]['fx'], $fx, "animação $fx é aceita");
+}
+$eq(in_array('raios', R::FX, true), true, 'o estilo Raios existe');
+$eq(R::validateLevels([$row(1, 'A', 0) + ['fx' => 'raios', 'speed' => '80'], $row(2, 'B', 100), $row(3, 'C', 200)], $ex)[0]['speed'], 80, 'velocidade em texto numérico é aceita');
+$eq($throws(fn() => R::validateLevels([$row(1, 'A', 0) + ['fx' => 'inexistente'], $row(2, 'B', 100), $row(3, 'C', 200)], $ex)), true, 'animação desconhecida é recusada');
+$eq($throws(fn() => R::validateLevels([$row(1, 'A', 0) + ['fx' => 'url(x)'], $row(2, 'B', 100), $row(3, 'C', 200)], $ex)), true, 'animação não aceita texto livre');
+$eq($throws(fn() => R::validateLevels([$row(1, 'A', 0) + ['speed' => 49], $row(2, 'B', 100), $row(3, 'C', 200)], $ex)), true, 'velocidade abaixo de 50% é recusada');
+$eq($throws(fn() => R::validateLevels([$row(1, 'A', 0) + ['speed' => 201], $row(2, 'B', 100), $row(3, 'C', 200)], $ex)), true, 'velocidade acima de 200% é recusada');
+$eq($throws(fn() => R::validateLevels([$row(1, 'A', 0) + ['speed' => 'rápido'], $row(2, 'B', 100), $row(3, 'C', 200)], $ex)), true, 'velocidade em texto é recusada');
+$eq(R::validateLevels([$row(1, 'A', 0) + ['speed' => 50], $row(2, 'B', 100) + ['speed' => 200], $row(3, 'C', 200)], $ex)[1]['speed'], 200, 'velocidade nos limites (50 e 200) é aceita');
+
 echo $fail ? "\n$fail de $n verificações FALHARAM.\n" : "OK: $n verificações passaram.\n";
 exit($fail ? 1 : 0);

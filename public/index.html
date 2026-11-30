@@ -254,6 +254,161 @@
       box-shadow: inset 0 0 0 2px rgba(255,255,255,.14), 0 6px 16px -8px rgba(0,0,0,.9); }
     .rk-art > i { color: #fff; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
     .rk-art > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    /* ===== Elos animados: os efeitos do catálogo aplicados aos emblemas do ranking =====
+       CSS puro (sem canvas por emblema). O nível manda no efeito (cor, brilho, velocidade, partículas) e a arte
+       (preset ou imagem enviada pelo ADM) fica por baixo, então funciona com qualquer emblema.
+       Tamanho do emblema: rk-zl (>= 40px) = anel + brilho + reflexo + partículas; rk-zm (24-39px) = anel + brilho + reflexo;
+       rk-zs (< 24px) = só brilho fixo. O selo da equipe (.rk-pill) é a "pílula" do catálogo. */
+    @property --rk-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+    @keyframes rk-spin { to { --rk-a: 360deg; } }
+    @keyframes rk-hue { to { filter: hue-rotate(360deg); } }
+    @keyframes rk-pulse { 0%, 100% { box-shadow: 0 0 var(--rk-gs) var(--rk-glow); } 50% { box-shadow: 0 0 calc(var(--rk-gs) * 1.8) var(--rk-glow); } }
+    @keyframes rk-ico { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+    @keyframes rk-sheen { 0%, 56% { transform: translateX(-170%) skewX(-22deg); opacity: 0; } 72% { opacity: 1; } 100% { transform: translateX(380%) skewX(-22deg); opacity: 0; } }
+    @keyframes rk-rise { to { background-position: 0 calc(var(--rk-n) * -1.5px); } }
+    @keyframes rk-twinkle { from { opacity: .3; transform: scale(.96); } to { opacity: 1; transform: scale(1.04); } }
+    @keyframes rk-orbit { to { transform: rotate(360deg); } }
+    @keyframes rk-text { to { background-position: 220% center; } }
+    .rk-t1{--rk-primary:#38bdf8;--rk-secondary:#0ea5e9;--rk-accent:#bae6fd;--rk-glow:rgba(56, 189, 248, 0.28);--rk-glow-size:11px;--rk-tint:rgba(56, 189, 248, 0.08);--rk-text-a:#facc15;--rk-text-b:#fef08a;--rk-speed:5s;--rk-pulse-speed:3s;--rk-text-speed:3.8s;--rk-sheen-speed:4.8s;--rk-sheen-alpha:0.22;--rk-border-width:1.5px;--rk-rise:4s;}
+    .rk-t2{--rk-primary:#a855f7;--rk-secondary:#eab308;--rk-accent:#f5d0fe;--rk-glow:rgba(168, 85, 247, 0.38);--rk-glow-size:14px;--rk-tint:rgba(168, 85, 247, 0.11);--rk-text-a:#e9d5ff;--rk-text-b:#facc15;--rk-speed:4.2s;--rk-pulse-speed:2.6s;--rk-text-speed:3.8s;--rk-sheen-speed:4.2s;--rk-sheen-alpha:0.28;--rk-border-width:1.75px;--rk-rise:3.4s;}
+    .rk-t3{--rk-primary:#2dd4bf;--rk-secondary:#3b82f6;--rk-accent:#ccfbf1;--rk-glow:rgba(45, 212, 191, 0.44);--rk-glow-size:16px;--rk-tint:rgba(45, 212, 191, 0.12);--rk-text-a:#5eead4;--rk-text-b:#e0f2fe;--rk-speed:3.5s;--rk-pulse-speed:2.3s;--rk-text-speed:3.8s;--rk-sheen-speed:3.6s;--rk-sheen-alpha:0.34;--rk-border-width:2px;--rk-rise:2.8s;}
+    .rk-t4{--rk-primary:#fbbf24;--rk-secondary:#38bdf8;--rk-accent:#fef9c3;--rk-glow:rgba(251, 191, 36, 0.5);--rk-glow-size:19px;--rk-tint:rgba(251, 191, 36, 0.13);--rk-text-a:#fbbf24;--rk-text-b:#fef9c3;--rk-speed:3s;--rk-pulse-speed:2s;--rk-text-speed:3.8s;--rk-sheen-speed:3.2s;--rk-sheen-alpha:0.38;--rk-border-width:2px;}
+    .rk-t5{--rk-primary:#f97316;--rk-secondary:#ef4444;--rk-accent:#fef08a;--rk-glow:rgba(249, 115, 22, 0.6);--rk-glow-size:22px;--rk-tint:rgba(249, 115, 22, 0.15);--rk-text-a:#fb923c;--rk-text-b:#fef08a;--rk-speed:2.4s;--rk-pulse-speed:1.7s;--rk-text-speed:3.8s;--rk-sheen-speed:2.8s;--rk-sheen-alpha:0.42;--rk-border-width:2.2px;--rk-rise:1.8s;}
+    .rk-t6{--rk-primary:#c084fc;--rk-secondary:#f59e0b;--rk-accent:#fef08a;--rk-glow:rgba(192, 132, 252, 0.66);--rk-glow-size:26px;--rk-tint:rgba(168, 85, 247, 0.17);--rk-text-a:#f5d0fe;--rk-text-b:#fde047;--rk-speed:2s;--rk-pulse-speed:1.55s;--rk-text-speed:3.8s;--rk-sheen-speed:2.1s;--rk-sheen-alpha:0.5;--rk-border-width:2.3px;--rk-rise:3s;}
+    .rk-t7{--rk-primary:#6366f1;--rk-secondary:#38bdf8;--rk-accent:#e0f2fe;--rk-glow:rgba(99, 102, 241, 0.8);--rk-glow-size:30px;--rk-tint:rgba(79, 70, 229, 0.24);--rk-text-a:#a5b4fc;--rk-text-b:#38bdf8;--rk-speed:1.5s;--rk-pulse-speed:1.3s;--rk-text-speed:2.5s;--rk-sheen-speed:1.75s;--rk-sheen-alpha:0.54;--rk-border-width:2.5px;--rk-inner-bg:linear-gradient(135deg, #070916 0%, #141236 100%);}
+    .rk-t8{--rk-primary:#fef08a;--rk-secondary:#7dd3fc;--rk-accent:#ffffff;--rk-glow:rgba(254, 240, 138, 0.65);--rk-glow-size:26px;--rk-tint:rgba(254, 249, 195, 0.16);--rk-text-a:#ffffff;--rk-text-b:#fde68a;--rk-speed:2.2s;--rk-pulse-speed:1.6s;--rk-text-speed:3s;--rk-sheen-speed:2.4s;--rk-sheen-alpha:0.55;--rk-border-width:2.3px;--rk-inner-bg:linear-gradient(135deg, #10172b 0%, #1b2442 100%);}
+    .rk-t9{--rk-primary:#67e8f9;--rk-secondary:#38bdf8;--rk-accent:#f0f9ff;--rk-glow:rgba(103, 232, 249, 0.62);--rk-glow-size:24px;--rk-tint:rgba(103, 232, 249, 0.16);--rk-text-a:#e0f2fe;--rk-text-b:#67e8f9;--rk-speed:2.6s;--rk-pulse-speed:2s;--rk-text-speed:3.8s;--rk-sheen-speed:2.6s;--rk-sheen-alpha:0.48;--rk-border-width:2.2px;--rk-inner-bg:linear-gradient(135deg, #081829 0%, #0f2942 100%);}
+    .rk-t10{--rk-primary:#ff1e42;--rk-secondary:#991b1b;--rk-accent:#fda4af;--rk-glow:rgba(255, 30, 66, 0.78);--rk-glow-size:28px;--rk-tint:rgba(225, 29, 72, 0.22);--rk-text-a:#fda4af;--rk-text-b:#ff2a55;--rk-speed:1.55s;--rk-pulse-speed:1.25s;--rk-text-speed:2.4s;--rk-sheen-speed:2s;--rk-sheen-alpha:0.45;--rk-border-width:2.5px;--rk-inner-bg:linear-gradient(135deg, #09050a 0%, #240812 100%);--rk-rise:1.6s;}
+    .rk-t11{--rk-primary:#f472b6;--rk-secondary:#38bdf8;--rk-accent:#ffffff;--rk-glow:rgba(232, 121, 249, 0.7);--rk-glow-size:26px;--rk-tint:rgba(232, 121, 249, 0.14);--rk-text-a:#f9a8d4;--rk-text-b:#7dd3fc;--rk-speed:1.45s;--rk-pulse-speed:1.5s;--rk-text-speed:3.8s;--rk-sheen-speed:1.9s;--rk-sheen-alpha:0.4;--rk-border-width:2.5px;--rk-inner-bg:linear-gradient(135deg, #100c1f 0%, #171636 100%);--rk-sheen-bg:linear-gradient( 90deg, transparent 0%, rgba(244, 114, 182, 0.35) 28%, rgba(250, 204, 21, 0.45) 50%, rgba(56, 189, 248, 0.38) 72%, transparent 100% );}
+    .rk-t12{--rk-primary:#9333ea;--rk-secondary:#e879f9;--rk-accent:#fde047;--rk-glow:rgba(147, 51, 234, 0.78);--rk-glow-size:30px;--rk-tint:rgba(126, 34, 206, 0.24);--rk-text-a:#f0abfc;--rk-text-b:#fde047;--rk-speed:1.7s;--rk-pulse-speed:1.4s;--rk-text-speed:2.8s;--rk-sheen-speed:2.2s;--rk-sheen-alpha:0.48;--rk-border-width:2.5px;--rk-inner-bg:linear-gradient(135deg, #05040f 0%, #190a36 58%, #0c1029 100%);}
+    .rk-t13{--rk-primary:#10b981;--rk-secondary:#22d3ee;--rk-accent:#bbf7d0;--rk-glow:rgba(16, 185, 129, 0.68);--rk-glow-size:22px;--rk-tint:rgba(16, 185, 129, 0.16);--rk-text-a:#4ade80;--rk-text-b:#67e8f9;--rk-speed:2.1s;--rk-pulse-speed:1.6s;--rk-text-speed:2.6s;--rk-sheen-speed:2.3s;--rk-sheen-alpha:0.4;--rk-border-width:2px;--rk-inner-bg:linear-gradient(135deg, #04120c 0%, #072219 100%);--rk-rise:2.2s;}
+    .rk-fxw { position: relative; display: inline-flex; flex-shrink: 0; border-radius: 22%; --rk-gs: calc(var(--rk-glow-size) * var(--rk-n) / 56); box-shadow: 0 0 var(--rk-gs) var(--rk-glow); }
+    .rk-fxw > .rk-art { z-index: 1; }
+    /* Tempo: --rk-k (inline) = 100 / velocidade escolhida pelo ADM (2 = metade da velocidade, 0.5 = o dobro) e --rk-d (inline) = defasagem
+       negativa própria de cada pessoa, para os selos da Equipe nunca piscarem todos juntos. Cada ciclo abaixo já vem multiplicado por --rk-k. */
+    .rk-fxw, .rk-pill { --rk-sp: calc(var(--rk-speed) * var(--rk-k, 1)); --rk-pp: calc(var(--rk-pulse-speed) * var(--rk-k, 1)); --rk-ss: calc(var(--rk-sheen-speed) * var(--rk-k, 1));
+      --rk-ts: calc(var(--rk-text-speed) * var(--rk-k, 1)); --rk-rs: calc(var(--rk-rise, 3.2s) * var(--rk-k, 1)); --rk-bs: calc(var(--rk-speed) * 2.4 * var(--rk-k, 1));
+      --rk-dots: radial-gradient(circle at 18% 78%,var(--rk-primary) 0 1.1px,transparent 2.3px),radial-gradient(circle at 52% 40%,var(--rk-accent) 0 1px,transparent 2.1px),radial-gradient(circle at 84% 62%,var(--rk-secondary) 0 1.1px,transparent 2.3px),radial-gradient(circle at 34% 18%,var(--rk-secondary) 0 1px,transparent 2.1px),radial-gradient(circle at 70% 90%,var(--rk-primary) 0 1.2px,transparent 2.4px),radial-gradient(circle at 8% 44%,var(--rk-accent) 0 .9px,transparent 2px);
+      --rk-dots-o: radial-gradient(circle at 50% 3%,var(--rk-accent) 0 1.2px,transparent 2.4px),radial-gradient(circle at 95% 38%,var(--rk-primary) 0 1.3px,transparent 2.5px),radial-gradient(circle at 78% 92%,var(--rk-secondary) 0 1.2px,transparent 2.4px),radial-gradient(circle at 22% 90%,var(--rk-accent) 0 1px,transparent 2.2px),radial-gradient(circle at 5% 36%,var(--rk-primary) 0 1.2px,transparent 2.4px); }
+
+    /* ---- animações novas: pulso (respira), raios (clarão + faíscas elétricas), onda (ondas que se expandem) ---- */
+    @keyframes rk-breathe { 0%, 100% { transform: scale(1); box-shadow: 0 0 var(--rk-gs) var(--rk-glow); } 50% { transform: scale(1.06); box-shadow: 0 0 calc(var(--rk-gs) * 2.4) var(--rk-glow); } }
+    @keyframes rk-beat { 0%, 100% { transform: scale(1); } 14% { transform: scale(1.16); } 28% { transform: scale(1); } 42% { transform: scale(1.1); } 56% { transform: scale(1); } }
+    @keyframes rk-ripple { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(1.75); opacity: 0; } }
+    @keyframes rk-ripple-sh { 0% { box-shadow: 0 0 var(--rk-gs) var(--rk-glow), 0 0 0 0 var(--rk-glow); } 100% { box-shadow: 0 0 var(--rk-gs) var(--rk-glow), 0 0 0 calc(var(--rk-n) * .3px) rgba(0, 0, 0, 0); } }
+    @keyframes rk-pulse2 { 0%, 100% { box-shadow: 0 0 var(--rk-gs) var(--rk-glow); } 50% { box-shadow: 0 0 calc(var(--rk-gs) * 2.6) var(--rk-glow); } }
+    /* raios: três clarões por ciclo, em momentos irregulares e em posições diferentes (o conjunto de raios gira num salto, sem transição) */
+    @keyframes rk-bolt { 0%, 100% { opacity: 0; transform: rotate(0); } 4% { opacity: 1; transform: rotate(0); } 6% { opacity: .15; } 8% { opacity: 1; } 11% { opacity: 0; }
+      47% { opacity: 0; transform: rotate(62deg); } 49% { opacity: 1; } 51% { opacity: .2; } 53% { opacity: 1; } 56% { opacity: 0; }
+      77% { opacity: 0; transform: rotate(-38deg); } 79% { opacity: 1; } 82% { opacity: .25; } 84% { opacity: .9; } 87% { opacity: 0; } }
+    @keyframes rk-flash { 0%, 100% { box-shadow: 0 0 var(--rk-gs) var(--rk-glow); } 4%, 8%, 49%, 53%, 79%, 84% { box-shadow: 0 0 calc(var(--rk-gs) * 2.8) var(--rk-accent); }
+      6%, 11%, 51%, 56%, 82%, 87% { box-shadow: 0 0 var(--rk-gs) var(--rk-glow); } }
+    @keyframes rk-arc { 0%, 100% { opacity: 0; } 12% { opacity: .95; } 15% { opacity: 0; } 17% { opacity: .8; } 20% { opacity: 0; } 58% { opacity: .95; } 61% { opacity: .1; } 64% { opacity: .9; } 67% { opacity: 0; } 90% { opacity: .85; } 93% { opacity: 0; } }
+    @keyframes rk-bolt-p { 0%, 100% { opacity: 0; transform: scaleX(1); } 4% { opacity: 1; } 6% { opacity: .15; } 8% { opacity: 1; } 11% { opacity: 0; }
+      47% { opacity: 0; transform: scaleX(-1); } 49% { opacity: 1; } 51% { opacity: .2; } 53% { opacity: 1; } 56% { opacity: 0; }
+      77% { opacity: 0; transform: scaleX(1); } 79% { opacity: .9; } 82% { opacity: .2; } 84% { opacity: 1; } 87% { opacity: 0; } }
+    @keyframes rk-inflash { 0%, 100% { opacity: 0; } 4% { opacity: 1; } 6% { opacity: 0; } 8% { opacity: .8; } 11% { opacity: 0; } 49% { opacity: 1; } 51% { opacity: 0; } 53% { opacity: .8; } 56% { opacity: 0; } 79% { opacity: .9; } 82% { opacity: 0; } }
+
+    /* camadas: ::before = anel · ::after = efeito externo · .rk-art::after = reflexo/arcos por dentro */
+    .rk-zl, .rk-zm { animation: rk-pulse var(--rk-pp) ease-in-out infinite; animation-delay: var(--rk-d, 0s); }
+    .rk-zl::before, .rk-zm::before { content: ''; position: absolute; inset: calc(var(--rk-bw, var(--rk-border-width)) * -1); padding: var(--rk-border-width); border-radius: 25%; pointer-events: none; z-index: 2;
+      background: linear-gradient(135deg, var(--rk-primary), var(--rk-secondary));
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+    .rk-zl > .rk-art::after, .rk-zm > .rk-art::after { content: ''; position: absolute; top: -30%; left: 0; width: 40%; height: 160%; pointer-events: none; transform: translateX(-170%) skewX(-22deg); opacity: 0;
+      background: var(--rk-sheen-bg, linear-gradient(90deg, transparent 0%, rgba(255,255,255,var(--rk-sheen-alpha)) 50%, transparent 100%)); }
+    .rk-zs { --rk-gs: 7px; box-shadow: 0 0 var(--rk-gs) var(--rk-glow), 0 0 0 1px var(--rk-primary); }
+
+    /* anel que gira (giro, faíscas, raios, aurora) e anel com um ponto de luz (órbita); os outros estilos ficam com o anel liso */
+    .rk-zl[data-fx="giro"]::before, .rk-zm[data-fx="giro"]::before, .rk-zl[data-fx="faiscas"]::before, .rk-zm[data-fx="faiscas"]::before,
+    .rk-zl[data-fx="raios"]::before, .rk-zm[data-fx="raios"]::before, .rk-zl[data-fx="aurora"]::before, .rk-zm[data-fx="aurora"]::before {
+      background: conic-gradient(from var(--rk-a), transparent 0deg, var(--rk-primary) 75deg, var(--rk-accent) 115deg, var(--rk-secondary) 160deg, transparent 215deg, var(--rk-secondary) 285deg, var(--rk-primary) 340deg, transparent 360deg);
+      animation: rk-spin var(--rk-sp) linear infinite; animation-delay: var(--rk-d, 0s); }
+    .rk-zl[data-fx="faiscas"]::before, .rk-zm[data-fx="faiscas"]::before { animation-duration: calc(var(--rk-sp) * 1.8); }
+    .rk-zl[data-fx="raios"]::before, .rk-zm[data-fx="raios"]::before { animation: rk-spin calc(var(--rk-sp) * 1.4) linear infinite; animation-delay: var(--rk-d, 0s); }
+    .rk-zl[data-fx="aurora"]::before, .rk-zm[data-fx="aurora"]::before { animation: rk-spin var(--rk-sp) linear infinite, rk-hue 4s linear infinite; animation-duration: var(--rk-sp), calc(4s * var(--rk-k, 1)); animation-delay: var(--rk-d, 0s); }
+    .rk-zl[data-fx="orbita"]::before, .rk-zm[data-fx="orbita"]::before {
+      background: conic-gradient(from var(--rk-a), transparent 0deg 250deg, var(--rk-secondary) 305deg, var(--rk-accent) 342deg, #fff 360deg), linear-gradient(var(--rk-glow), var(--rk-glow));
+      animation: rk-spin calc(var(--rk-sp) * .85) linear infinite; animation-delay: var(--rk-d, 0s); }
+
+    /* wrapper: o brilho de cada estilo */
+    .rk-zl[data-fx="pulso"], .rk-zm[data-fx="pulso"] { animation: rk-breathe var(--rk-pp) ease-in-out infinite; animation-delay: var(--rk-d, 0s); }
+    .rk-zl[data-fx="raios"], .rk-zm[data-fx="raios"] { animation: rk-flash var(--rk-bs) steps(1, end) infinite; animation-delay: var(--rk-d, 0s); }
+    .rk-zl[data-fx="onda"], .rk-zm[data-fx="onda"] { animation: rk-ripple-sh calc(var(--rk-pp) * 1.5) ease-out infinite; animation-delay: var(--rk-d, 0s); }
+    .rk-zl[data-fx="nenhum"], .rk-zm[data-fx="nenhum"] { animation: none; }
+
+    /* ícone */
+    .rk-zl[data-fx="giro"] > .rk-art > i { animation: rk-ico var(--rk-pp) ease-in-out infinite; animation-delay: var(--rk-d, 0s); }
+    .rk-zl[data-fx="pulso"] > .rk-art > i { animation: rk-beat var(--rk-pp) ease-in-out infinite; animation-delay: var(--rk-d, 0s); }
+
+    /* reflexo (passa uma faixa de luz): giro, reflexo e aurora */
+    .rk-zl[data-fx="giro"] > .rk-art::after, .rk-zm[data-fx="giro"] > .rk-art::after, .rk-zl[data-fx="reflexo"] > .rk-art::after, .rk-zm[data-fx="reflexo"] > .rk-art::after,
+    .rk-zl[data-fx="aurora"] > .rk-art::after, .rk-zm[data-fx="aurora"] > .rk-art::after { opacity: 1; animation: rk-sheen var(--rk-ss) ease-in-out infinite; animation-delay: var(--rk-d, 0s); }
+    .rk-zl[data-fx="reflexo"] > .rk-art::after, .rk-zm[data-fx="reflexo"] > .rk-art::after { width: 52%; animation-duration: calc(var(--rk-ss) * .8); }
+    .rk-zl[data-fx="aurora"] > .rk-art::after, .rk-zm[data-fx="aurora"] > .rk-art::after { background: linear-gradient(90deg, transparent 0%, rgba(244,114,182,.38) 28%, rgba(250,204,21,.45) 50%, rgba(56,189,248,.4) 72%, transparent 100%); }
+
+    /* faíscas: partículas subindo */
+    .rk-zl[data-fx="faiscas"]::after { content: ''; position: absolute; inset: -10px -8px; pointer-events: none; z-index: 3; background-image: var(--rk-dots); background-repeat: repeat-y; background-size: 100% calc(var(--rk-n) * 1.5px);
+      -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 72%, transparent); mask-image: linear-gradient(transparent, #000 22%, #000 72%, transparent);
+      animation: rk-rise var(--rk-rs) linear infinite; animation-delay: var(--rk-d, 0s); }
+    /* aurora: pontos de luz que piscam e trocam de cor */
+    .rk-zl[data-fx="aurora"]::after { content: ''; position: absolute; inset: -10px -8px; pointer-events: none; z-index: 3; background-image: var(--rk-dots); background-size: 100% 100%; background-repeat: no-repeat;
+      animation: rk-twinkle calc(1.9s * var(--rk-k, 1)) ease-in-out infinite alternate, rk-hue calc(4s * var(--rk-k, 1)) linear infinite; animation-delay: var(--rk-d, 0s); }
+    /* órbita: pontos girando em volta do emblema */
+    .rk-zl[data-fx="orbita"]::after, .rk-zm[data-fx="orbita"]::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; pointer-events: none; z-index: 3; background-image: var(--rk-dots-o); background-size: 100% 100%; background-repeat: no-repeat;
+      animation: rk-orbit calc(6s * var(--rk-k, 1)) linear infinite; animation-delay: var(--rk-d, 0s); }
+    /* onda: uma onda de contorno que se expande e some (a segunda sai do brilho do próprio emblema) */
+    .rk-zl[data-fx="onda"]::after, .rk-zm[data-fx="onda"]::after { content: ''; position: absolute; inset: 0; border-radius: 25%; border: max(1.5px, calc(var(--rk-n) * .035px)) solid var(--rk-primary); pointer-events: none; z-index: 0; opacity: 0;
+      animation: rk-ripple calc(var(--rk-pp) * 1.5) ease-out infinite; animation-delay: calc(var(--rk-d, 0s) - var(--rk-pp) * .75); }
+    /* raios: faíscas elétricas por fora (clarões em posições que mudam) e arcos por dentro */
+    .rk-zl[data-fx="raios"]::after, .rk-zm[data-fx="raios"]::after { content: ''; position: absolute; inset: -25%; pointer-events: none; z-index: 3; opacity: 0; background: var(--rk-accent); filter: drop-shadow(0 0 3px var(--rk-primary)) drop-shadow(0 0 7px var(--rk-primary));
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 150'%3E%3Cg fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='miter'%3E%3Cpath d='M110 40l11-9-4-5 14-11-5-4 14-9'/%3E%3Cpath d='M40 110l-11 9 4 5-14 11 4 4-13 9'/%3E%3Cpath d='M36 42l-6-8 6-4-10-10 5-4-9-10'/%3E%3Cpath d='M112 108l9 9-5 4 12 10-4 4 11 11'/%3E%3Cpath d='M76 24l-5-9 8-5-6-8'/%3E%3Cpath d='M74 126l6 9-8 5 5 8'/%3E%3Cpath d='M121 31l12 4'/%3E%3Cpath d='M29 119l-12-4'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 150'%3E%3Cg fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='miter'%3E%3Cpath d='M110 40l11-9-4-5 14-11-5-4 14-9'/%3E%3Cpath d='M40 110l-11 9 4 5-14 11 4 4-13 9'/%3E%3Cpath d='M36 42l-6-8 6-4-10-10 5-4-9-10'/%3E%3Cpath d='M112 108l9 9-5 4 12 10-4 4 11 11'/%3E%3Cpath d='M76 24l-5-9 8-5-6-8'/%3E%3Cpath d='M74 126l6 9-8 5 5 8'/%3E%3Cpath d='M121 31l12 4'/%3E%3Cpath d='M29 119l-12-4'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+      animation: rk-bolt var(--rk-bs) steps(1, end) infinite; animation-delay: var(--rk-d, 0s); }
+    .rk-zl[data-fx="raios"] > .rk-art::after, .rk-zm[data-fx="raios"] > .rk-art::after { top: 0; left: 0; width: 100%; height: 100%; transform: none; opacity: 0; background: #fff; filter: drop-shadow(0 0 2px var(--rk-accent));
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='miter'%3E%3Cpath d='M6 92l22-30-6-4 26-26-6-4 28-26'/%3E%3Cpath d='M94 72l-20-18 4-4-22-20'/%3E%3Cpath d='M30 62l-14-4'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='miter'%3E%3Cpath d='M6 92l22-30-6-4 26-26-6-4 28-26'/%3E%3Cpath d='M94 72l-20-18 4-4-22-20'/%3E%3Cpath d='M30 62l-14-4'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+      animation: rk-arc calc(var(--rk-bs) * .63) steps(1, end) infinite; animation-delay: var(--rk-d, 0s); }
+
+    /* selo da equipe: a pílula do catálogo; o estilo escolhido para o nível muda o anel, o brilho e as camadas */
+    .rk-pill { position: relative; display: flex; width: fit-content; max-width: 100%; padding: var(--rk-border-width); border-radius: 11px; isolation: isolate; --rk-gs: calc(var(--rk-glow-size) * .75); --rk-n: 30;
+      background: linear-gradient(135deg, var(--rk-primary), var(--rk-secondary)); box-shadow: 0 0 var(--rk-gs) var(--rk-glow); }
+    .rk-pill[data-fx="giro"], .rk-pill[data-fx="faiscas"], .rk-pill[data-fx="raios"], .rk-pill[data-fx="aurora"] {
+      background: conic-gradient(from var(--rk-a), transparent 0deg, var(--rk-primary) 75deg, var(--rk-accent) 115deg, var(--rk-secondary) 160deg, transparent 215deg, var(--rk-secondary) 285deg, var(--rk-primary) 340deg, transparent 360deg);
+      animation: rk-spin var(--rk-sp) linear infinite; animation-delay: var(--rk-d, 0s); }
+    .rk-pill[data-fx="faiscas"] { animation-duration: calc(var(--rk-sp) * 1.8); }
+    .rk-pill[data-fx="raios"] { animation: rk-spin calc(var(--rk-sp) * 1.4) linear infinite, rk-flash var(--rk-bs) steps(1, end) infinite; animation-delay: var(--rk-d, 0s); }
+    .rk-pill[data-fx="aurora"] { animation: rk-spin var(--rk-sp) linear infinite, rk-hue 4s linear infinite; animation-duration: var(--rk-sp), calc(4s * var(--rk-k, 1)); animation-delay: var(--rk-d, 0s); }
+    .rk-pill[data-fx="orbita"] { background: conic-gradient(from var(--rk-a), transparent 0deg 250deg, var(--rk-secondary) 305deg, var(--rk-accent) 342deg, #fff 360deg), linear-gradient(var(--rk-glow), var(--rk-glow));
+      animation: rk-spin calc(var(--rk-sp) * .85) linear infinite; animation-delay: var(--rk-d, 0s); }
+    .rk-pill[data-fx="pulso"] { animation: rk-pulse2 var(--rk-pp) ease-in-out infinite; animation-delay: var(--rk-d, 0s); }
+    .rk-pill[data-fx="onda"] { animation: rk-ripple-sh calc(var(--rk-pp) * 1.5) ease-out infinite; animation-delay: var(--rk-d, 0s); }
+    .rk-pill[data-fx="raios"]::after { content: ''; position: absolute; inset: -9px -7px; pointer-events: none; z-index: 3; opacity: 0; background: var(--rk-accent); filter: drop-shadow(0 0 3px var(--rk-primary));
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='miter' vector-effect='non-scaling-stroke'%3E%3Cpath d='M168 3l-7 8 5 3-9 9 5 3-8 10' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M26 37l6-8-5-3 9-9-5-3 8-10' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M98 2l-5 7 5 3-7 8 5 2-6 9' vector-effect='non-scaling-stroke'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='miter' vector-effect='non-scaling-stroke'%3E%3Cpath d='M168 3l-7 8 5 3-9 9 5 3-8 10' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M26 37l6-8-5-3 9-9-5-3 8-10' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M98 2l-5 7 5 3-7 8 5 2-6 9' vector-effect='non-scaling-stroke'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+      animation: rk-bolt-p var(--rk-bs) steps(1, end) infinite; animation-delay: var(--rk-d, 0s); }
+    .rk-pill[data-fx="faiscas"]::after, .rk-pill[data-fx="aurora"]::after { content: ''; position: absolute; inset: -4px; pointer-events: none; z-index: 3; background-image: var(--rk-dots); background-size: 100% 100%; background-repeat: no-repeat;
+      animation: rk-twinkle calc(1.7s * var(--rk-k, 1)) ease-in-out infinite alternate; animation-delay: var(--rk-d, 0s); }
+    .rk-pill-in { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 3px 10px 3px 4px; border-radius: 9px; overflow: hidden;
+      background: var(--rk-inner-bg, linear-gradient(135deg, #0d1220 0%, #151c30 100%)); }
+    .rk-pill-in::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, var(--rk-tint) 0%, transparent 75%); pointer-events: none; }
+    .rk-pill-in::after { content: ''; position: absolute; top: -40%; left: 0; width: 34%; height: 180%; pointer-events: none; transform: translateX(-170%) skewX(-22deg); opacity: 0;
+      background: var(--rk-sheen-bg, linear-gradient(90deg, transparent 0%, rgba(255,255,255,var(--rk-sheen-alpha)) 50%, transparent 100%)); }
+    .rk-pill[data-fx="giro"] .rk-pill-in::after, .rk-pill[data-fx="reflexo"] .rk-pill-in::after, .rk-pill[data-fx="aurora"] .rk-pill-in::after { opacity: 1; animation: rk-sheen var(--rk-ss) ease-in-out infinite; animation-delay: var(--rk-d, 0s); }
+    .rk-pill[data-fx="reflexo"] .rk-pill-in::after { width: 48%; animation-duration: calc(var(--rk-ss) * .8); }
+    .rk-pill[data-fx="aurora"] .rk-pill-in::after { background: linear-gradient(90deg, transparent 0%, rgba(244,114,182,.38) 28%, rgba(250,204,21,.45) 50%, rgba(56,189,248,.4) 72%, transparent 100%); }
+    .rk-pill[data-fx="raios"] .rk-pill-in::after { top: 0; width: 100%; height: 100%; transform: none; background: linear-gradient(90deg, transparent, rgba(255,255,255,.22) 50%, transparent); animation: rk-inflash var(--rk-bs) steps(1, end) infinite; animation-delay: var(--rk-d, 0s); }
+    .rk-pill-in > .rk-art { z-index: 1; filter: drop-shadow(0 0 4px var(--rk-primary)); }
+    .rk-pill-tx { position: relative; z-index: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; font-weight: 800; letter-spacing: .015em;
+      background: linear-gradient(90deg, var(--rk-text-a) 0%, var(--rk-text-b) 45%, #fff 50%, var(--rk-text-b) 55%, var(--rk-text-a) 100%); background-size: 220% auto;
+      -webkit-background-clip: text; background-clip: text; color: transparent; animation: rk-text var(--rk-ts) linear infinite; animation-delay: var(--rk-d, 0s); }
+    .rk-pill[data-fx="nenhum"] .rk-pill-tx { animation: none; background-position: 0 center; }
+    /* movimento reduzido (sistema do usuário): o selo fica parado, com as cores do nível */
+    @media (prefers-reduced-motion: reduce) {
+      .rk-fxw, .rk-fxw::before, .rk-fxw::after, .rk-fxw > .rk-art::after, .rk-fxw > .rk-art > i, .rk-pill, .rk-pill::after, .rk-pill-in::after, .rk-pill-tx { animation: none !important; }
+      .rk-zl[data-fx="faiscas"]::after, .rk-zl[data-fx="aurora"]::after { opacity: .6; }
+      .rk-fxw[data-fx="raios"]::after, .rk-fxw[data-fx="raios"] > .rk-art::after, .rk-fxw[data-fx="onda"]::after, .rk-pill[data-fx="raios"]::after { opacity: 0 !important; }
+    }
     .rk-cur { box-shadow: 0 0 0 1px rgba(56,189,248,.55), 0 0 24px -8px rgba(56,189,248,.5); }
     .rk-skchip { display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .55rem; border-radius: .7rem; font-size: 11px; font-weight: 700;
       background: rgb(2 6 23 / .7); border: 1px solid rgb(51 65 85); color: #e2e8f0; }
@@ -2199,6 +2354,27 @@
         <div class="flex gap-2 text-xs font-bold">
           <button type="button" onclick="closeModal('modal-skills-edit')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition">Cancelar</button>
           <button type="button" id="ske-save" onclick="skeSave()" class="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white transition">Salvar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDITAR UM CARTÃO de Ranking & Habilidades (nível, grau ou habilidade). Edita uma cópia: Aplicar leva ao rascunho da página; Cancelar descarta. -->
+  <div id="modal-rka" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-[72] flex items-center justify-center p-3 sm:p-4 hidden">
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl animate-fadeIn overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="rka-m-title">
+      <div class="p-4 sm:p-5 border-b border-slate-800 flex justify-between items-start gap-3 shrink-0">
+        <div class="min-w-0">
+          <span id="rka-m-eyebrow" class="mdl-eyebrow block text-[10px] font-black text-amber-400 uppercase tracking-widest">Nível</span>
+          <h3 id="rka-m-title" class="mdl-title font-black text-xl text-white truncate">Editar</h3>
+        </div>
+        <button type="button" onclick="rkaEditClose()" aria-label="Fechar" class="text-slate-400 hover:text-white p-1.5 shrink-0"><i class="fa-solid fa-xmark text-xl"></i></button>
+      </div>
+      <div id="rka-m-body" class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4"></div>
+      <div class="p-3 sm:p-4 border-t border-slate-800 flex justify-between items-center gap-2 shrink-0">
+        <button type="button" id="rka-m-del" onclick="rkaEditDelete()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-rose-600/30 text-slate-300 hover:text-rose-200 border border-slate-700 text-xs font-bold transition"><i class="fa-solid fa-trash mr-1.5"></i><span id="rka-m-del-txt">Remover</span></button>
+        <div class="flex gap-2 text-xs font-bold">
+          <button type="button" onclick="rkaEditClose()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition">Cancelar</button>
+          <button type="button" id="rka-m-ok" onclick="rkaEditApply()" class="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white transition"><i class="fa-solid fa-check mr-1.5"></i>Aplicar</button>
         </div>
       </div>
     </div>
@@ -7566,10 +7742,10 @@ function pfBadge() {
           <div class="flex items-start gap-3">
             ${avatarHtml(m.name, 'w-12 h-12 text-base', pi, m.id, m.avatarV)}
             <div class="min-w-0 flex-1">
-              ${rankChipHtml(m.id, m.role)}
               <h4 class="font-extrabold text-white truncate">${esc(m.name)}</h4>
               <div class="text-[11px] font-bold mt-0.5 flex items-center gap-1.5 ${pi.txt} truncate">${pi.label}</div>
-              <div class="text-[10px] text-slate-500 mt-0.5 truncate">Turno ${esc(m.shift)}${m.email ? ' · ' + esc(m.email) : ''}</div>${vacTag(m)}
+              ${rankChipHtml(m.id, m.role)}
+              <div class="text-[10px] text-slate-500 mt-1 truncate">Turno ${esc(m.shift)}${m.email ? ' · ' + esc(m.email) : ''}</div>${vacTag(m)}
             </div>
           </div>
           <div class="text-[11px] text-slate-400 space-y-0.5">
@@ -7889,16 +8065,60 @@ function pfBadge() {
 
     // ---------- emblemas ----------
     // art = 'preset:<chave>' (arte pronta) ou 'upload' (imagem do ADM; imgV vai na URL e muda a cada troca, então o navegador atualiza)
-    function rankArtRaw(art, lvl, imgV, px, track) {
-      const st = `width:${px}px;height:${px}px`;
-      if (art === 'upload') return `<span class="rk-art" style="${st}"><img src="api.php?r=rank/art&lvl=${lvl}&v=${imgV}${track === 'adm' ? '&track=adm' : ''}" alt="" draggable="false"></span>`;
-      const P = RK_PRESETS[String(art).replace('preset:', '')] || RK_PRESETS.recruta;
-      return `<span class="rk-art" style="${st};background:linear-gradient(145deg,${P.a},${P.b})"><i class="fa-solid ${P.ico}" style="font-size:${Math.round(px * 0.5)}px"></i></span>`;
+    // Nível -> cores, brilho e velocidade (os 13 elos do catálogo). Técnicos: o nº do nível (1..13). Administradores (categoria superior):
+    // começam nos elos "extras" do catálogo (Celestial, Glacial, Abissal, Prismático...), acima do que um técnico tem.
+    function rkTier(lvl, track) {
+      const n = Math.max(1, parseInt(lvl, 10) || 1);
+      return Math.min(13, track === 'adm' ? 7 + n : n);
+    }
+    // Animações do elo (a mesma lista vale no servidor: app/Rank.php FX). O ADM escolhe uma por nível; "auto" dá um estilo diferente a cada nível.
+    const RK_FX = {
+      giro:    ['Borda giratória', 'fa-rotate',      'Um anel de luz gira em volta do emblema, com um reflexo que passa.'],
+      pulso:   ['Pulso',           'fa-heart-pulse', 'O emblema respira: o brilho cresce e diminui, e o ícone bate como um coração.'],
+      raios:   ['Raios',           'fa-bolt',        'Raios elétricos estalam em volta do emblema em momentos irregulares, com arcos por dentro.'],
+      faiscas: ['Faíscas',         'fa-fire',        'Partículas de luz sobem do emblema, com um anel girando devagar.'],
+      orbita:  ['Órbita',          'fa-satellite',   'Pontos de luz giram em volta do emblema, com um anel de ponto brilhante.'],
+      aurora:  ['Aurora',          'fa-wand-magic-sparkles', 'As cores mudam sozinhas (arco-íris), com reflexo colorido e luzes que piscam.'],
+      onda:    ['Ondas',           'fa-circle-dot',  'Ondas de luz saem do emblema e se espalham, como uma gota na água.'],
+      reflexo: ['Reflexo',         'fa-sun',         'Uma faixa de luz passa pelo emblema, com anel liso. Discreto e elegante.'],
+      nenhum:  ['Sem animação',    'fa-ban',         'O emblema fica parado, só com o anel e o brilho do nível.'],
+    };
+    // "Automático": cada nível recebe um estilo diferente (por posição), então a equipe nunca fica toda igual. Os de administrador (elos 8 a 11) também diferem entre si.
+    const RK_FX_AUTO = ['reflexo', 'giro', 'faiscas', 'pulso', 'onda', 'orbita', 'raios', 'aurora', 'faiscas', 'raios', 'orbita', 'aurora', 'onda'];
+    const rkFxAuto = (tier) => RK_FX_AUTO[(Math.max(1, tier) - 1) % RK_FX_AUTO.length];
+    const rkFxName = (fx, tier) => fx === 'auto' || !RK_FX[fx] ? `Automático (${RK_FX[rkFxAuto(tier)][0]})` : RK_FX[fx][0];
+    const rkFxSpeedLabel = (v) => v === 100 ? 'Normal' : v < 100 ? (v <= 70 ? 'Bem lenta' : 'Lenta') : (v >= 150 ? 'Bem rápida' : 'Rápida');
+    // defasagem própria de cada pessoa (segundos negativos): os selos da Equipe ficam no mesmo estilo/velocidade do nível, mas nunca piscam em uníssono
+    function rkPhase(seed) {
+      let h = 2166136261; const t = String(seed == null ? '' : seed);
+      for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return -(((h >>> 0) % 1000) / 1000 * 9).toFixed(2) + 's';
+    }
+    // o = { fx, speed, tier, seed } (opcional). Sem ele, o estilo e a velocidade vêm do nível já carregado do servidor; o editor do ADM passa o rascunho.
+    function rkFxAttrs(lvl, track, o) {
+      const Lv = (o && o.fx !== undefined) ? null : rankLevel(lvl, track), tier = (o && o.tier) || rkTier(lvl, track);
+      const fx0 = o && o.fx !== undefined ? o.fx : (Lv && Lv.fx) || 'auto', fx = RK_FX[fx0] ? fx0 : rkFxAuto(tier);
+      const sp = Math.max(50, Math.min(200, parseInt(o && o.speed !== undefined ? o.speed : (Lv && Lv.fxSpeed) || 100, 10) || 100));
+      const seed = o && o.seed != null ? o.seed : track + ':' + lvl;
+      return { tier, fx, style: `--rk-k:${+(100 / sp).toFixed(3)};--rk-d:${rkPhase(seed)}` };
+    }
+    // fx = false desenha o emblema parado (usado onde ele é só uma amostra para escolher). O efeito vale também para imagem enviada.
+    function rankArtRaw(art, lvl, imgV, px, track, fx, o) {
+      const wantFx = fx !== false, st = wantFx ? 'width:100%;height:100%' : `width:${px}px;height:${px}px`;
+      let body;
+      if (art === 'upload') body = `<span class="rk-art" style="${st}"><img src="api.php?r=rank/art&lvl=${lvl}&v=${imgV}${track === 'adm' ? '&track=adm' : ''}" alt="" draggable="false"></span>`;
+      else {
+        const P = RK_PRESETS[String(art).replace('preset:', '')] || RK_PRESETS.recruta;
+        body = `<span class="rk-art" style="${st};background:linear-gradient(145deg,${P.a},${P.b})"><i class="fa-solid ${P.ico}" style="font-size:${Math.round(px * 0.5)}px"></i></span>`;
+      }
+      if (!wantFx) return body;
+      const z = px >= 40 ? 'l' : px >= 24 ? 'm' : 's', A = rkFxAttrs(lvl, track, o);
+      return `<span class="rk-fxw rk-t${A.tier} rk-z${z}" data-fx="${A.fx}" style="width:${px}px;height:${px}px;--rk-n:${px};${A.style}">${body}</span>`;
     }
     // track: 'tec' (técnicos) ou 'adm' (administradores: categoria superior, níveis e ranking próprios)
     const rkLevels = (track) => track === 'adm' ? RK.adm.levels : RK.levels;
     const rankLevel = (lvl, track) => { const l = rkLevels(track); return l.find((x) => x.lvl === lvl) || l[0] || null; };
-    function rankArt(lvl, px, track) { const L = rankLevel(lvl, track); return L ? rankArtRaw(L.art, L.lvl, L.imgV, px, track) : ''; }
+    function rankArt(lvl, px, track, seed) { const L = rankLevel(lvl, track); return L ? rankArtRaw(L.art, L.lvl, L.imgV, px, track, true, seed == null ? undefined : { seed }) : ''; }
     // "0 – 499 XP" ... "5.000+ XP"
     function rankRange(i, track) { const l = rkLevels(track), L = l[i], N = l[i + 1]; return N ? `${fmtNum(L.min)} – ${fmtNum(N.min - 1)} XP` : `${fmtNum(L.min)}+ XP`; }
 
@@ -7975,8 +8195,10 @@ function pfBadge() {
     }
     // etiqueta "emblema + Nv 3 · Nome" nos cartões da equipe (o nível vem do ranking já carregado). role = 'ADM' usa a categoria superior.
     function rankChipHtml(id, role) {
-      const adm = role === 'ADM', b = (adm ? RK.adm.board : RK.board).find((x) => x.id === id), L = b && rankLevel(b.lvl, adm ? 'adm' : 'tec');
-      return L ? `<div class="flex items-center gap-1.5 mt-1" title="${fmtNum(b.xp)} XP${adm ? ' · ' + esc(RK.adm.category) : ''}">${rankArt(L.lvl, 18, adm ? 'adm' : 'tec')}<span class="text-[10px] font-bold ${adm ? 'text-violet-200' : 'text-amber-200'} truncate">Nv ${L.lvl} · ${esc(L.name)}</span></div>` : '';
+      const adm = role === 'ADM', tr = adm ? 'adm' : 'tec', b = (adm ? RK.adm.board : RK.board).find((x) => x.id === id), L = b && rankLevel(b.lvl, tr);
+      if (!L) return '';
+      const A = rkFxAttrs(L.lvl, tr, { seed: id });   // mesmo estilo e velocidade do nível; a defasagem é da pessoa
+      return `<div class="mt-1.5 min-w-0" title="${fmtNum(b.xp)} XP${adm ? ' · ' + esc(RK.adm.category) : ''}"><div class="rk-pill rk-t${A.tier}" data-fx="${A.fx}" style="${A.style}"><div class="rk-pill-in">${rankArtRaw(L.art, L.lvl, L.imgV, 22, tr, false)}<span class="rk-pill-tx">Nv ${L.lvl} · ${esc(L.name)}</span></div></div></div>`;
     }
     // cartão: emblema, nível, barra de progresso e quanto falta. o.track = 'adm' para administradores
     function rankCardHtml(p, o = {}) {
@@ -8167,7 +8389,8 @@ function pfBadge() {
             <span class="w-7 text-center font-black ${i < 3 ? medal[i] : 'text-slate-500'} text-sm shrink-0">${i < 3 ? `<i class="fa-solid fa-medal"></i>` : i + 1}</span>
             <span class="w-9 h-9 rounded-xl bg-gradient-to-br ${avatarCls(b.name)} flex items-center justify-center text-xs font-black text-white overflow-hidden shrink-0">${avatarInner(b.name, b.id, b.avatarV)}</span>
             <span class="min-w-0 flex-1"><span class="block text-sm font-bold text-white truncate">${esc(b.name)}${b.id === meId ? ' <span class="chip align-middle">Você</span>' : ''}</span>
-              <span class="flex items-center gap-1.5 text-[11px] text-slate-400 truncate">${L ? `${rankArt(L.lvl, 16)}Nv ${L.lvl} · ${esc(L.name)}` : ''}</span></span>
+              <span class="block text-[11px] text-slate-400 truncate">${L ? `Nv ${L.lvl} · ${esc(L.name)}` : ''}</span></span>
+            ${L ? `<span class="shrink-0 px-1">${rankArt(L.lvl, 36, 'tec', b.id)}</span>` : ''}
             <span class="text-right shrink-0"><span class="block text-sm font-black text-white">${fmtNum(b[key])}</span><span class="block text-[9px] uppercase font-black text-slate-500">XP</span></span></button>`;
         }).join('') : '<div class="p-8 text-center text-slate-500 text-sm">Ainda não há técnicos no ranking.</div>');
     }
@@ -8197,7 +8420,8 @@ function pfBadge() {
             <span class="w-7 text-center font-black ${i < 3 ? medal[i] : 'text-slate-500'} text-sm shrink-0">${i < 3 ? '<i class="fa-solid fa-medal"></i>' : i + 1}</span>
             <span class="w-9 h-9 rounded-xl bg-gradient-to-br ${avatarCls(b.name)} flex items-center justify-center text-xs font-black text-white overflow-hidden shrink-0">${avatarInner(b.name, b.id, b.avatarV)}</span>
             <span class="min-w-0 flex-1"><span class="block text-sm font-bold text-white truncate">${esc(b.name)}${b.id === meId ? ' <span class="chip align-middle">Você</span>' : ''}</span>
-              <span class="flex items-center gap-1.5 text-[11px] text-slate-400 truncate">${L ? `${rankArt(L.lvl, 16, 'adm')}Nv ${L.lvl} · ${esc(L.name)}` : ''}</span></span>
+              <span class="block text-[11px] text-slate-400 truncate">${L ? `Nv ${L.lvl} · ${esc(L.name)}` : ''}</span></span>
+            ${L ? `<span class="shrink-0 px-1">${rankArt(L.lvl, 36, 'adm', b.id)}</span>` : ''}
             <span class="text-right shrink-0"><span class="block text-sm font-black text-white">${fmtNum(b[key])}</span><span class="block text-[9px] uppercase font-black text-slate-500">XP</span></span></button>`;
         }).join('') : '<div class="p-8 text-center text-slate-500 text-sm">Nenhum administrador no ranking.</div>');
     }
@@ -8263,13 +8487,17 @@ function pfBadge() {
     // ======================= ADM: níveis, emblemas, regra de XP e catálogo de habilidades =======================
     // Tudo é editado em RASCUNHO (RKA) e só vale ao salvar. A única exceção é a imagem do emblema: ela é enviada na hora (o servidor guarda a imagem).
     // track: 'tec' = ranking, regra, catálogo e graus das habilidades dos técnicos · 'adm' = categoria, níveis e regra de XP dos administradores
-    const RKA = { track: 'tec', levels: null, admLevels: null, rules: null, admRules: null, category: '', skills: null, grades: null, artIdx: null, busy: false };
+    const RKA = { track: 'tec', levels: null, admLevels: null, rules: null, admRules: null, category: '', skills: null, grades: null, artIdx: null, busy: false, edit: null };
     const rkaLv = () => RKA.track === 'adm' ? RKA.admLevels : RKA.levels;
     async function renderAdmRank(fresh) {
       const box = byId('adm-rank-body'); if (!box) return;
       if (fresh || !RKA.levels) {
-        box.innerHTML = '<div class="skeleton h-48"></div><div class="skeleton h-40"></div><div class="skeleton h-40"></div>';
-        await Promise.all([rankLoad(true), skLoad(true)]);
+        // usa o que já está carregado (o cabeçalho já buscou o ranking); só vai ao servidor se estiver velho (mais de 20 s) ou ausente
+        const old = (x) => !x.loaded || Date.now() - x.at > 20000;
+        if (old(RK) || old(SK)) {
+          box.innerHTML = '<div class="skeleton h-40"></div><div class="skeleton h-32"></div><div class="skeleton h-32"></div>';
+          await Promise.all([old(RK) ? rankLoad(true) : null, old(SK) ? skLoad(true) : null]);
+        }
         if (!RK.loaded || !SK.loaded) { box.innerHTML = '<div class="p-10 text-center text-slate-500 bg-slate-900/50 border border-slate-800 rounded-3xl">Não foi possível carregar. Abra a página de novo.</div>'; RKA.levels = null; return; }
         RKA.levels = RK.levels.map((l) => ({ ...l })); RKA.rules = { ...RK.rules }; RKA.skills = SK.catalog.map((c) => ({ ...c, actions: [...(c.actions || [])] }));
         RKA.grades = SK.grades.map((g) => ({ ...g })); RKA.admLevels = RK.adm.levels.map((l) => ({ ...l })); RKA.admRules = { ...RK.adm.rules }; RKA.category = RK.adm.category;
@@ -8284,6 +8512,148 @@ function pfBadge() {
       <div><h3 class="text-sm font-bold text-white flex items-center gap-2"><i class="fa-solid ${ico}"></i> ${title}</h3><p class="text-[12px] text-slate-400 leading-relaxed mt-1">${help}</p></div>${body}${foot || ''}</div>`;
     const rkaInput = 'w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-500';
 
+    // --- cartões: cada um é um botão que abre uma janela (modal) para editar; "adicionar" abre a mesma janela em branco
+    const rkaGrid = 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3';
+    const rkaPen = '<i class="fa-solid fa-pen text-slate-600 group-hover:text-slate-300 text-[11px] shrink-0 transition"></i>';
+    const rkaCardCls = 'group w-full text-left bg-slate-950 border border-slate-800 hover:border-brand-500/50 hover:-translate-y-0.5 rounded-2xl p-3 flex items-center gap-3 transition';
+    const rkaAddCard = (fn, label, hint, dis) => `<button type="button" onclick="${fn}" ${dis ? 'disabled' : ''} class="min-h-[4.5rem] rounded-2xl border-2 border-dashed border-slate-700 hover:border-brand-500/60 text-slate-400 hover:text-white transition flex flex-col items-center justify-center gap-0.5 p-3 disabled:opacity-40 disabled:hover:border-slate-700 disabled:hover:text-slate-400"><span class="text-xs font-bold"><i class="fa-solid fa-plus mr-1.5"></i>${label}</span><span class="text-[10px] text-slate-500">${hint}</span></button>`;
+
+    // ---- confirmação antes de excluir: diz o que acontece com as pessoas (nada some sem o ADM saber o efeito)
+    const rkaLi = (items) => `<ul class="list-disc pl-5 space-y-1.5 text-left mt-2">${items.filter(Boolean).map((t) => `<li>${t}</li>`).join('')}</ul>`;
+    const rkaPl = (n, one, many) => `<b class="text-slate-100">${n}</b> ${n === 1 ? one : many}`;
+    const rkaOnlySave = '<span class="text-slate-400">Só vale depois de clicar em <b class="text-slate-200">Salvar</b> na página; antes disso você ainda pode sair sem gravar.</span>';
+
+    // ---- a janela de edição: trabalha numa CÓPIA (RKA.edit.draft). Aplicar leva a cópia para a lista da página; Cancelar descarta.
+    const RKA_KIND = { lvl: ['Nível', 'text-amber-400'], grade: ['Grau da habilidade', 'text-fuchsia-400'], skill: ['Habilidade', 'text-brand-400'] };
+    const rkaListOf = (kind) => kind === 'lvl' ? rkaLv() : kind === 'grade' ? RKA.grades : RKA.skills;
+    function rkaEditOpen(kind, index) {
+      const list = rkaListOf(kind);
+      let draft;
+      if (index === null) {   // novo
+        if (kind === 'lvl') {
+          const last = list[list.length - 1], used = new Set(list.map((l) => l.art));
+          const art = Object.keys(RK_PRESETS).map((k) => 'preset:' + k).find((a) => !used.has(a)) || 'preset:estrela';
+          draft = { lvl: null, name: 'Novo nível', min: last.min + Math.max(100, Math.round(last.min * 0.5 / 100) * 100), desc: '', art, fx: 'auto', fxSpeed: 100, imgV: 0, hasImg: false };
+        } else if (kind === 'grade') {
+          const last = list[list.length - 1], pal = ['#fb7185', '#34d399', '#f472b6', '#22d3ee'];
+          draft = { lvl: null, name: 'Novo grau', mult: (last ? last.mult : 1) * 2 + 1, color: pal[list.length % pal.length], desc: '' };
+        } else draft = { id: null, label: '', icon: 'fa-star', metric: 'resolved', actions: [], base: 10, minRate: 50, color: '#38bdf8', desc: '' };
+      } else draft = { ...list[index], ...(kind === 'skill' ? { actions: [...(list[index].actions || [])] } : {}) };
+      RKA.edit = { kind, index, draft };
+      byId('rka-m-eyebrow').textContent = RKA_KIND[kind][0] + (index === null ? ' · novo' : '');
+      byId('rka-m-eyebrow').className = `mdl-eyebrow block text-[10px] font-black uppercase tracking-widest ${RKA_KIND[kind][1]}`;
+      const delTxt = { lvl: 'Remover nível', grade: 'Remover grau', skill: 'Remover habilidade' }[kind];
+      byId('rka-m-del-txt').textContent = delTxt; byId('rka-m-del').classList.toggle('hidden', index === null);
+      byId('rka-m-ok').innerHTML = `<i class="fa-solid fa-check mr-1.5"></i>${index === null ? 'Adicionar' : 'Aplicar'}`;
+      rkaMRender(); openModal('modal-rka');
+    }
+    function rkaEditClose() { RKA.edit = null; closeModal('modal-rka'); }
+    function rkaMRender() {
+      const E = RKA.edit; if (!E) return;
+      const body = byId('rka-m-body'), top = body.scrollTop;
+      byId('rka-m-title').textContent = (E.kind === 'skill' ? E.draft.label : E.draft.name) || (E.kind === 'skill' ? 'Nova habilidade' : 'Sem nome');
+      body.innerHTML = E.kind === 'lvl' ? rkaFormLevel(E) : E.kind === 'grade' ? rkaFormGrade(E) : rkaFormSkill(E);
+      body.scrollTop = top;
+    }
+    // campo -> cópia (com limites). Nome aparece ao vivo no título; ícone, cor e regra redesenham a janela.
+    function rkaM(f, v) {
+      const E = RKA.edit; if (!E) return; const d = E.draft;
+      if (E.kind === 'lvl') d[f] = f === 'min' ? Math.max(0, parseInt(v, 10) || 0) : v;
+      else if (E.kind === 'grade') d[f] = f === 'mult' ? Math.max(1, Math.min(1000, parseInt(v, 10) || 1)) : v;
+      else if (f === 'base') d.base = Math.max(1, Math.min(1000, parseInt(v, 10) || 1));
+      else if (f === 'minRate') d.minRate = Math.max(0, Math.min(100, parseInt(v, 10) || 0));
+      else d[f] = v;
+      if (f === 'name' || f === 'label') byId('rka-m-title').textContent = v || (E.kind === 'skill' ? 'Nova habilidade' : 'Sem nome');
+      if (E.kind === 'skill' && f === 'base' && byId('rka-m-needs')) byId('rka-m-needs').textContent = RKA.grades.map((x) => fmtNum(d.base * x.mult)).join(' · ');
+      if (f === 'icon' || f === 'color' || f === 'metric') rkaMRender();
+    }
+    function rkaMAct(id) { const d = RKA.edit.draft, k = d.actions.indexOf(id); if (k >= 0) d.actions.splice(k, 1); else d.actions.push(id); rkaMRender(); }
+    function rkaEditApply() {
+      const E = RKA.edit; if (!E) return;
+      const d = E.draft, nome = String(E.kind === 'skill' ? d.label : d.name).trim();
+      if (!nome) { showToast('Dê um nome antes de aplicar.', 'warning'); return; }
+      if (E.kind === 'skill' && d.metric === 'action' && !d.actions.length) { showToast('Marque pelo menos um procedimento (ou mude a forma de identificar).', 'warning'); return; }
+      if (E.kind === 'skill') d.label = nome; else d.name = nome;
+      const list = rkaListOf(E.kind);
+      if (E.index === null) list.push(d); else list[E.index] = d;
+      RKA.edit = null; closeModal('modal-rka');
+      if (E.kind === 'lvl') { rkaRenderLevels(); rkaRuleExample(); } else if (E.kind === 'grade') { rkaRenderGrades(); rkaRenderSkills(); } else rkaRenderSkills();
+    }
+    // Remover dentro da janela: usa a mesma confirmação com consequências; só fecha se a pessoa confirmou
+    async function rkaEditDelete() {
+      const E = RKA.edit; if (!E || E.index === null) return;
+      const list = rkaListOf(E.kind), n = list.length, fn = { lvl: rkaLevelDel, grade: rkaGradeDel, skill: rkaSkillDel }[E.kind];
+      await fn(E.index);
+      if (list.length < n) { RKA.edit = null; closeModal('modal-rka'); }
+    }
+    const rkaIn = rkaInput;
+    function rkaFormLevel(E) {
+      const d = E.draft, i = E.index === null ? rkaLv().length : E.index, first = i === 0;
+      return `<div class="flex items-center gap-4">${rankArtRaw(d.art, d.lvl, d.imgV, 84, RKA.track, true, rkaFxOpt(d, i, 'mh'))}
+          <div class="min-w-0"><button type="button" onclick="rkaPickArt(${E.index === null ? -1 : E.index})" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition"><i class="fa-solid fa-image mr-1.5 text-brand-400"></i>Trocar emblema</button>
+            <p class="text-[11px] text-slate-500 mt-1.5 leading-snug">Uma arte pronta ou uma imagem sua.${d.lvl === null ? ' Para enviar uma imagem própria, aplique e salve o nível antes.' : ''}</p></div></div>
+        <div class="grid grid-cols-1 sm:grid-cols-6 gap-3 text-xs">
+          <label class="sm:col-span-4"><span class="block text-[10px] font-black uppercase text-slate-500 mb-1">Nome do nível ${i + 1}</span>
+            <input type="text" maxlength="60" value="${esc(d.name)}" oninput="rkaM('name', this.value)" class="${rkaIn}"></label>
+          <label class="sm:col-span-2"><span class="block text-[10px] font-black uppercase text-slate-500 mb-1">XP mínimo</span>
+            <input type="number" min="0" step="1" value="${first ? 0 : d.min}" ${first ? 'disabled title="O primeiro nível sempre começa em 0"' : ''} oninput="rkaM('min', this.value)" class="${rkaIn} ${first ? 'opacity-60' : ''}"></label>
+          <label class="sm:col-span-6"><span class="block text-[10px] font-black uppercase text-slate-500 mb-1">Descrição</span>
+            <input type="text" maxlength="160" value="${esc(d.desc)}" oninput="rkaM('desc', this.value)" class="${rkaIn}"></label>
+        </div>
+        ${rkaFxBlock(d, i, RKA.track)}
+        <p class="text-[11px] text-slate-500 leading-relaxed"><i class="fa-solid fa-circle-info mr-1"></i>${E.index === null ? 'O nível novo entra no fim da lista; ajuste o XP mínimo para a ordem certa.' : 'A numeração segue a posição na lista.'} Aplicar leva a alteração para a página; ela só é gravada em <b class="text-slate-300">Salvar</b>.</p>`;
+    }
+    function rkaFormGrade(E) {
+      const d = E.draft;
+      return `<div class="flex items-center gap-3"><span class="sk-badge lg" style="--c:#e2e8f0;--g:${esc(d.color)};cursor:default">${skIcon('fa-star')}<span class="sk-lv">${(E.index === null ? RKA.grades.length : E.index) + 1}</span></span>
+          <p class="text-[11px] text-slate-400 leading-snug">Os graus valem para <b class="text-slate-200">todas</b> as habilidades: o grau exige <b class="text-slate-200">base da habilidade x multiplicador</b> atividades.</p></div>
+        <div class="grid grid-cols-1 sm:grid-cols-6 gap-3 text-xs">
+          <label class="sm:col-span-3"><span class="block text-[10px] font-black uppercase text-slate-500 mb-1">Nome do grau</span>
+            <input type="text" maxlength="30" value="${esc(d.name)}" oninput="rkaM('name', this.value)" class="${rkaIn}"></label>
+          <label class="sm:col-span-2"><span class="block text-[10px] font-black uppercase text-slate-500 mb-1">Multiplicador</span>
+            <input type="number" min="1" max="1000" value="${d.mult}" oninput="rkaM('mult', this.value)" class="${rkaIn}"></label>
+          <label class="sm:col-span-1"><span class="block text-[10px] font-black uppercase text-slate-500 mb-1">Cor</span>
+            <input type="color" value="${esc(d.color)}" oninput="rkaM('color', this.value)" onchange="rkaMRender()" class="w-full h-[2.4rem] rounded-xl bg-slate-900 border border-slate-700 cursor-pointer p-1"></label>
+        </div>
+        <p class="text-[11px] text-slate-500 leading-relaxed"><i class="fa-solid fa-circle-info mr-1"></i>Ex.: base 5 e multiplicadores 1, 4, 10 e 25 pedem 5, 20, 50 e 125 atividades. Os multiplicadores precisam crescer de um grau para o seguinte.</p>`;
+    }
+
+    // --- animação do elo: o rascunho do nível guarda fx ('auto' ou um estilo) e fxSpeed (%); a prévia usa a posição do nível na lista
+    const rkaFxOpt = (L, i, seed, fx) => ({ fx: fx === undefined ? (L.fx || 'auto') : fx, speed: L.fxSpeed || 100, tier: rkTier(i + 1, RKA.track), seed });
+    function rkaFxBlock(L, i, tr) {
+      const cur = L.fx || 'auto', sp = L.fxSpeed || 100, tier = rkTier(i + 1, tr);
+      const tile = (key) => {
+        const on = cur === key, name = key === 'auto' ? 'Automático' : RK_FX[key][0];
+        const sub = key === 'auto' ? RK_FX[rkFxAuto(tier)][0] : '';
+        return `<button type="button" onclick="rkaFx(${i}, '${key}')" title="${esc(key === 'auto' ? 'O sistema escolhe um estilo diferente para cada nível (aqui: ' + sub + ')' : RK_FX[key][2])}" class="flex flex-col items-center gap-1.5 px-1.5 py-2.5 rounded-2xl border transition ${on ? (tr === 'adm' ? 'border-violet-500 bg-violet-500/10' : 'border-brand-500 bg-brand-500/10') : 'border-slate-800 bg-slate-950 hover:border-slate-600'}">
+          <span class="h-14 flex items-center">${rankArtRaw(L.art, L.lvl, L.imgV, 44, tr, true, rkaFxOpt(L, i, 't' + key + i, key))}</span>
+          <span class="text-[10px] font-bold leading-tight text-center ${on ? 'text-white' : 'text-slate-400'}">${name}${sub ? `<span class="block font-semibold text-slate-500">${sub}</span>` : ''}</span></button>`;
+      };
+      const chip = (v, label) => `<button type="button" onclick="rkaFxSpeed(${i}, ${v}, true)" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition ${sp === v ? 'border-sky-500 bg-sky-500/15 text-sky-200' : 'border-slate-700 bg-slate-900 text-slate-400 hover:text-white'}">${label}</button>`;
+      return `<div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-3 space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap"><span class="text-[10px] font-black uppercase text-slate-500"><i class="fa-solid fa-wand-magic-sparkles mr-1.5 text-amber-400"></i>Animação do elo</span>
+          <span class="text-[11px] text-slate-500">Escolhida: <b class="text-slate-200">${esc(rkFxName(cur, tier))}</b></span></div>
+        <div class="grid grid-cols-3 sm:grid-cols-5 gap-2">${['auto', ...Object.keys(RK_FX)].map(tile).join('')}</div>
+        <p class="text-[11px] text-slate-400 leading-relaxed" id="rka-fxdesc-${i}">${esc(cur === 'auto' || !RK_FX[cur] ? 'Automático: o sistema dá um estilo diferente a cada nível (neste nível: ' + RK_FX[rkFxAuto(tier)][0] + '), então a Equipe não fica toda igual.' : RK_FX[cur][2])}</p>
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span class="text-[10px] font-black uppercase text-slate-500"><i class="fa-solid fa-gauge-high mr-1.5 text-sky-400"></i>Velocidade</span>
+          <input type="range" min="50" max="200" step="10" value="${sp}" oninput="rkaFxSpeed(${i}, this.value)" class="flex-1 min-w-[9rem] accent-sky-500" aria-label="Velocidade da animação">
+          <span id="rka-fxsp-${i}" class="text-[11px] font-bold text-slate-200 w-24 text-right">${sp}% · ${rkFxSpeedLabel(sp)}</span>
+          <div class="flex gap-1.5">${chip(60, 'Lenta')}${chip(100, 'Normal')}${chip(160, 'Rápida')}</div></div>
+        <p class="text-[11px] text-slate-500"><i class="fa-solid fa-circle-info mr-1"></i>Cada pessoa começa a animação em um ponto diferente, então os selos da Equipe não piscam todos juntos. Vale também para imagem enviada.</p></div>`;
+    }
+    // a cópia aberta na janela (ou o item da lista, fora dela)
+    const rkaFxL = (i) => RKA.edit && RKA.edit.kind === 'lvl' ? RKA.edit.draft : rkaLv()[i];
+    const rkaFxRedraw = () => { if (RKA.edit) rkaMRender(); else rkaRenderLevels(); };
+    function rkaFx(i, key) { const L = rkaFxL(i); if (!L) return; L.fx = key; rkaFxRedraw(); }
+    // velocidade: arrastar o controle só ajusta a prévia (sem redesenhar); os atalhos redesenham
+    function rkaFxSpeed(i, v, redraw) {
+      const L = rkaFxL(i); if (!L) return;
+      L.fxSpeed = Math.max(50, Math.min(200, parseInt(v, 10) || 100));
+      if (redraw) { rkaFxRedraw(); return; }
+      const card = RKA.edit ? byId('rka-m-body') : byId('rka-card-' + i); if (card) card.querySelectorAll('.rk-fxw').forEach((el) => el.style.setProperty('--rk-k', +(100 / L.fxSpeed).toFixed(3)));
+      const lab = byId('rka-fxsp-' + i); if (lab) lab.textContent = `${L.fxSpeed}% · ${rkFxSpeedLabel(L.fxSpeed)}`;
+    }
     // --- níveis e emblemas (a lista é um rascunho: adicionar, remover e editar só valem ao salvar)
     // L.lvl = número que o nível tem hoje no servidor (null = nível novo); a numeração mostrada é sempre a posição na lista
     const RKA_MAX_LEVELS = 10, RKA_MIN_LEVELS = 2;
@@ -8291,48 +8661,38 @@ function pfBadge() {
       const box = byId('rka-levels'); if (!box) return;
       const adm = RKA.track === 'adm', tr = RKA.track, LV = rkaLv();
       LV[0].min = 0;
-      const rows = LV.map((L, i) => `<div class="flex flex-col sm:flex-row gap-3 bg-slate-950 border border-slate-800 rounded-2xl p-3">
-          <button type="button" onclick="rkaPickArt(${i})" title="Escolher a arte do emblema" class="group relative shrink-0 self-start rounded-2xl">
-            ${rankArtRaw(L.art, L.lvl, L.imgV, 76, tr)}
-            <span class="absolute inset-x-0 bottom-0 text-center text-[9px] font-black bg-slate-950/85 text-white py-0.5 opacity-0 group-hover:opacity-100 focus:opacity-100 transition rounded-b-[22%]">TROCAR ARTE</span>
-          </button>
-          <div class="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-6 gap-2 text-xs">
-            <label class="sm:col-span-4"><span class="block text-[10px] font-black uppercase text-slate-500 mb-1">Nível ${i + 1} · nome${L.lvl === null ? ' <span class="text-emerald-300 normal-case">(novo)</span>' : ''}</span>
-              <input type="text" maxlength="60" value="${esc(L.name)}" oninput="rkaLevel(${i}, 'name', this.value)" class="${rkaInput}"></label>
-            <label class="sm:col-span-2"><span class="block text-[10px] font-black uppercase text-slate-500 mb-1">XP mínimo</span>
-              <input type="number" min="0" step="1" value="${L.min}" ${i === 0 ? 'disabled title="O primeiro nível sempre começa em 0"' : ''} oninput="rkaLevel(${i}, 'min', this.value)" class="${rkaInput} ${i === 0 ? 'opacity-60' : ''}"></label>
-            <label class="sm:col-span-5"><span class="block text-[10px] font-black uppercase text-slate-500 mb-1">Descrição</span>
-              <input type="text" maxlength="160" value="${esc(L.desc)}" oninput="rkaLevel(${i}, 'desc', this.value)" class="${rkaInput}"></label>
-            <div class="sm:col-span-1 flex items-end"><button type="button" onclick="rkaLevelDel(${i})" ${LV.length <= RKA_MIN_LEVELS ? 'disabled' : ''} title="${LV.length <= RKA_MIN_LEVELS ? 'É preciso manter pelo menos ' + RKA_MIN_LEVELS + ' níveis' : 'Remover este nível'}" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-rose-600/30 text-slate-400 hover:text-rose-200 border border-slate-700 transition disabled:opacity-30 disabled:hover:bg-slate-800 disabled:hover:text-slate-400"><i class="fa-solid fa-trash"></i></button></div>
-          </div></div>`).join('');
+      const cards = LV.map((L, i) => `<button type="button" onclick="rkaEditOpen('lvl', ${i})" class="${rkaCardCls}">
+          ${rankArtRaw(L.art, L.lvl, L.imgV, 48, tr, true, rkaFxOpt(L, i, 'h' + i))}
+          <span class="min-w-0 flex-1"><span class="block text-sm font-bold text-white truncate">${esc(L.name)}</span>
+            <span class="block text-[11px] text-slate-500">Nível ${i + 1} · ${fmtNum(L.min)}${i === LV.length - 1 ? '+' : ''} XP${L.lvl === null ? ' · <b class="text-emerald-300">novo</b>' : ''}</span></span>${rkaPen}</button>`).join('');
       const cat = adm ? `<label class="block text-xs"><span class="block text-[10px] font-black uppercase text-violet-300 mb-1"><i class="fa-solid fa-user-shield mr-1"></i>Categoria superior (todo administrador pertence a ela)</span>
           <input type="text" maxlength="40" value="${esc(RKA.category)}" oninput="RKA.category = this.value" class="${rkaInput}" placeholder="Ex.: Comando"></label>` : '';
       box.innerHTML = rkaCard(adm ? 'fa-user-shield text-violet-300' : 'fa-shield-halved text-amber-400', adm ? 'Administradores: categoria e níveis' : 'Níveis e emblemas',
         (adm ? 'Os administradores têm uma categoria própria, acima e separada do ranking dos técnicos. Dê um nome a ela e defina os níveis internos e seus emblemas. '
-             : 'Defina o nome, o XP mínimo e a descrição de cada nível, e escolha a arte do emblema: uma arte pronta ou uma imagem sua. ')
+             : 'Cada cartão é um nível: clique para abrir a janela e editar o nome, o XP mínimo, a descrição, o emblema e a <b class="text-slate-200">animação do elo</b> (estilo e velocidade). ')
         + `Você pode <b class="text-slate-200">adicionar</b> e <b class="text-slate-200">remover</b> níveis (de ${RKA_MIN_LEVELS} a ${RKA_MAX_LEVELS}); a numeração se refaz sozinha. O nível de cada pessoa é o maior cujo XP mínimo ela já atingiu.`,
-        cat + `<div class="space-y-2.5">${rows}</div>
-         <div class="flex flex-wrap items-center gap-2"><button type="button" onclick="rkaLevelAdd()" ${LV.length >= RKA_MAX_LEVELS ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition disabled:opacity-40"><i class="fa-solid fa-plus mr-1.5 ${adm ? 'text-violet-300' : 'text-amber-400'}"></i>Adicionar nível</button>
-           <span class="text-[11px] text-slate-500">${LV.length} de ${RKA_MAX_LEVELS} níveis · o novo nível entra no fim; ajuste o XP mínimo para a ordem certa</span></div>`,
-        `<div class="flex items-center justify-between gap-3 flex-wrap"><span class="text-[11px] text-slate-500"><i class="fa-solid fa-circle-info mr-1"></i>Nível novo, removido, nome, XP e descrição só valem depois de salvar. A imagem enviada é guardada na hora.</span>
+        cat + `<div class="${rkaGrid}">${cards}${rkaAddCard(`rkaEditOpen('lvl', null)`, 'Adicionar nível', `${LV.length} de ${RKA_MAX_LEVELS}`, LV.length >= RKA_MAX_LEVELS)}</div>`,
+        `<div class="flex items-center justify-between gap-3 flex-wrap"><span class="text-[11px] text-slate-500"><i class="fa-solid fa-circle-info mr-1"></i>Nível novo, removido, nome, XP, descrição e animação só valem depois de salvar. A imagem enviada é guardada na hora.</span>
           <button type="button" onclick="rkaSaveLevels()" class="px-5 py-2.5 rounded-xl ${adm ? 'bg-violet-600 hover:bg-violet-500' : 'bg-brand-500 hover:bg-brand-600'} text-white font-bold text-xs transition flex items-center gap-2 shadow-lg"><i class="fa-solid fa-floppy-disk"></i> Salvar ${adm ? 'categoria e níveis' : 'níveis'}</button></div>`);
     }
-    function rkaLevel(i, f, v) {
-      const L = rkaLv()[i]; if (!L) return;
-      L[f] = f === 'min' ? (parseInt(v, 10) || 0) : v;
-      if (f === 'min') rkaRuleExample();
-    }
-    function rkaLevelAdd() {
-      const LV = rkaLv(); if (LV.length >= RKA_MAX_LEVELS) return;
-      const last = LV[LV.length - 1], used = new Set(LV.map((l) => l.art));
-      const pool = Object.keys(RK_PRESETS).map((k) => 'preset:' + k), art = pool.find((a) => !used.has(a)) || 'preset:estrela';
-      LV.push({ lvl: null, name: 'Novo nível', min: last.min + Math.max(100, Math.round(last.min * 0.5 / 100) * 100), desc: '', art, imgV: 0, hasImg: false });
-      rkaRenderLevels(); rkaRuleExample();
-    }
     async function rkaLevelDel(i) {
-      const LV = rkaLv(); if (LV.length <= RKA_MIN_LEVELS) return;
-      const L = LV[i];
-      if (L.hasImg && !(await askConfirm({ tone: 'warn', title: 'Remover este nível?', ok: 'Remover', html: `<p>O nível <b class="text-slate-100">${esc(L.name)}</b> tem uma imagem de emblema enviada. Ao salvar, a imagem é apagada junto com o nível.</p>` }))) return;
+      const LV = rkaLv(); if (LV.length <= RKA_MIN_LEVELS) { showToast(`É preciso manter pelo menos ${RKA_MIN_LEVELS} níveis.`, 'warning'); return; }
+      const L = LV[i], adm = RKA.track === 'adm', quem = adm ? ['administrador', 'administradores'] : ['técnico', 'técnicos'];
+      let html;
+      if (L.lvl === null) html = `<p>Descartar o nível novo <b class="text-slate-100">${esc(L.name)}</b>? Ele ainda não foi salvo, então ninguém é afetado.</p>`;
+      else {
+        // quem está neste nível hoje e para onde vai depois da remoção (o nível é sempre o maior cujo XP mínimo a pessoa atingiu)
+        const rest = LV.filter((_, k) => k !== i).map((l, k) => ({ min: k === 0 ? 0 : l.min, name: l.name }));
+        const people = (adm ? RK.adm.board : RK.board).filter((b) => b.lvl === L.lvl), dest = {};
+        people.forEach((b) => { let d = rest[0]; for (const r of rest) if (r.min <= b.xp) d = r; dest[d.name] = (dest[d.name] || 0) + 1; });
+        const where = Object.entries(dest).map(([n, c]) => `${c} para <b class="text-slate-100">${esc(n)}</b>`).join(', ');
+        html = `<p>Remover o nível <b class="text-slate-100">${i + 1} · ${esc(L.name)}</b> (${fmtNum(L.min)} XP mínimo)?</p>` + rkaLi([
+          people.length ? `${rkaPl(people.length, quem[0] + ' está', quem[1] + ' estão')} neste nível e ${people.length === 1 ? 'muda' : 'mudam'} de nível: ${where}. O XP não muda; só o nível.` : `Ninguém está neste nível agora.`,
+          i < LV.length - 1 ? `Os níveis seguintes sobem de número (o ${i + 2} vira ${i + 1}, e assim por diante), levando nome e emblema.` : '',
+          L.hasImg ? 'A <b class="text-slate-100">imagem de emblema enviada</b> para este nível será apagada.' : '',
+          rkaOnlySave]);
+      }
+      if (!(await askConfirm({ tone: 'danger', icon: 'fa-trash', title: 'Remover este nível?', ok: 'Remover nível', cancel: 'Voltar', html }))) return;
       LV.splice(i, 1); rkaRenderLevels(); rkaRuleExample();
     }
     async function rkaSaveLevels() {
@@ -8342,7 +8702,7 @@ function pfBadge() {
       if (removed > 0 && !(await askConfirm({ tone: 'warn', title: 'Remover níveis?', ok: 'Remover e salvar', html: `<p>Você está removendo <b class="text-slate-100">${removed}</b> nível${removed === 1 ? '' : 'is'}. Quem estava neles passa ao nível mais próximo pelo XP, e o ranking é recalculado.</p>` }))) return;
       RKA.busy = true;
       try {
-        const body = { levels: LV.map((l) => ({ lvl: l.lvl, name: l.name, min: l.min, desc: l.desc, art: l.art })) };
+        const body = { levels: LV.map((l) => ({ lvl: l.lvl, name: l.name, min: l.min, desc: l.desc, art: l.art, fx: l.fx || 'auto', speed: l.fxSpeed || 100 })) };
         if (adm) Object.assign(body, { track: 'adm', category: RKA.category });
         const r = await rotinaApi('POST', '/api/admin/rank', body);
         if (!r.ok) { showToast((r.data && r.data.error) || 'Não foi possível salvar os níveis.', 'error'); return; }
@@ -8354,10 +8714,13 @@ function pfBadge() {
     }
     // --- escolha da arte (RKA.artIdx = posição do nível na lista em edição)
     function rkaPickArt(i) { RKA.artIdx = i; rkaRenderPicker(); openModal('modal-rank-art'); }
+    // o nível em edição: a cópia da janela (se aberta) ou o item da lista. Imagem enviada/removida vale no servidor na hora, então vai nos dois.
+    const rkaArtL = () => RKA.edit && RKA.edit.kind === 'lvl' ? RKA.edit.draft : rkaLv()[RKA.artIdx];
+    const rkaArtSync = (sv) => { const patch = { art: sv.art, imgV: sv.imgV, hasImg: sv.hasImg }; Object.assign(rkaArtL(), patch); const li = RKA.edit && RKA.edit.index !== null ? rkaLv()[RKA.edit.index] : rkaLv()[RKA.artIdx]; if (li) Object.assign(li, patch); };
     function rkaRenderPicker() {
-      const L = rkaLv()[RKA.artIdx]; if (!L) return;
-      byId('rka-title').textContent = `Nível ${RKA.artIdx + 1} · ${L.name}`;
-      const tile = (art, label, on, js) => `<button type="button" onclick="${js}" class="flex flex-col items-center gap-1.5 p-2 rounded-2xl border transition ${on ? 'border-brand-500 bg-brand-500/10' : 'border-slate-800 bg-slate-950 hover:border-slate-600'}">${rankArtRaw(art, L.lvl, L.imgV, 56, RKA.track)}<span class="text-[10px] font-bold ${on ? 'text-brand-100' : 'text-slate-400'}">${label}</span></button>`;
+      const L = rkaArtL(); if (!L) return;
+      byId('rka-title').textContent = `Nível ${(RKA.edit && RKA.edit.index === null ? rkaLv().length : RKA.artIdx) + 1} · ${L.name}`;
+      const tile = (art, label, on, js) => `<button type="button" onclick="${js}" class="flex flex-col items-center gap-1.5 p-2 rounded-2xl border transition ${on ? 'border-brand-500 bg-brand-500/10' : 'border-slate-800 bg-slate-950 hover:border-slate-600'}">${rankArtRaw(art, L.lvl, L.imgV, 56, RKA.track, false)}<span class="text-[10px] font-bold ${on ? 'text-brand-100' : 'text-slate-400'}">${label}</span></button>`;
       const isNew = L.lvl === null;
       byId('rka-body').innerHTML = `
         <div><div class="text-[10px] font-black uppercase tracking-wider text-slate-500 mb-2">Sua imagem</div>
@@ -8373,17 +8736,17 @@ function pfBadge() {
         <p class="text-[11px] text-slate-500"><i class="fa-solid fa-circle-info mr-1"></i>Escolher uma arte pronta só vale depois de clicar em <b class="text-slate-300">Salvar níveis</b>.</p>`;
     }
     function rkaUse(art) {
-      const L = rkaLv()[RKA.artIdx]; if (!L) return;
-      L.art = art; rkaRenderLevels(); rkaRenderPicker();
+      const L = rkaArtL(); if (!L) return;
+      L.art = art; if (RKA.edit) rkaMRender(); else rkaRenderLevels(); rkaRenderPicker();
     }
     async function rkaRemoveImg() {
-      const L = rkaLv()[RKA.artIdx]; if (!L || L.lvl === null) return; const lvl = L.lvl;
+      const L = rkaArtL(); if (!L || L.lvl === null) return; const lvl = L.lvl;
       if (!(await askConfirm({ tone: 'danger', title: 'Remover a imagem enviada?', ok: 'Remover', html: `<p>O emblema deste nível volta à arte pronta padrão. A imagem é apagada do sistema.</p>` }))) return;
       const r = await rotinaApi('POST', '/api/admin/rank/art', { lvl, image: null, track: RKA.track });
       if (!r.ok) { showToast((r.data && r.data.error) || 'Não foi possível remover a imagem.', 'error'); return; }
       const sv = r.data.levels.find((x) => x.lvl === lvl); if (RKA.track === 'adm') RK.adm.levels = r.data.levels; else RK.levels = r.data.levels;
-      Object.assign(L, { art: sv.art, imgV: sv.imgV, hasImg: sv.hasImg });
-      rkaRenderLevels(); rkaRenderPicker(); rankAfterLoad(); showToast('Imagem removida.', 'info');
+      rkaArtSync(sv);
+      rkaRenderLevels(); if (RKA.edit) rkaMRender(); rkaRenderPicker(); rankAfterLoad(); showToast('Imagem removida.', 'info');
     }
     // recorta no centro (quadrado) e reduz para 256x256 mantendo a transparência: WebP (ou PNG, se o navegador não gerar WebP)
     function rkResizeImage(file) {
@@ -8412,7 +8775,7 @@ function pfBadge() {
     }
     async function rkaFileChosen(input) {
       const f = input.files && input.files[0]; input.value = '';
-      const L = rkaLv() && rkaLv()[RKA.artIdx];
+      const L = rkaLv() && rkaArtL();
       if (!f || !L || L.lvl === null) return; const lvl = L.lvl;
       if (f.type && !/^image\//.test(f.type)) { showToast('Escolha um arquivo de imagem (JPG, PNG ou WebP).', 'warning'); return; }
       if (f.size > 15 * 1024 * 1024) { showToast('Imagem muito grande (máx. 15 MB).', 'warning'); return; }
@@ -8421,8 +8784,8 @@ function pfBadge() {
         const r = await rotinaApi('POST', '/api/admin/rank/art', { lvl, image: dataUrl, track: RKA.track });
         if (!r.ok) { showToast((r.data && r.data.error) || 'Não foi possível enviar a imagem.', 'error'); return; }
         const sv = r.data.levels.find((x) => x.lvl === lvl); if (RKA.track === 'adm') RK.adm.levels = r.data.levels; else RK.levels = r.data.levels;
-        Object.assign(L, { art: sv.art, imgV: sv.imgV, hasImg: sv.hasImg });
-        rkaRenderLevels(); rkaRenderPicker(); rankAfterLoad(); showToast('Imagem do emblema enviada!', 'success');
+        rkaArtSync(sv);
+        rkaRenderLevels(); if (RKA.edit) rkaMRender(); rkaRenderPicker(); rankAfterLoad(); showToast('Imagem do emblema enviada!', 'success');
       } catch (e) { showToast(e.message || 'Não foi possível processar a imagem.', 'error'); }
     }
 
@@ -8472,39 +8835,39 @@ function pfBadge() {
     function rkaRenderGrades() {
       const box = byId('rka-grades'); if (!box) return;
       const G = RKA.grades;
-      const rows = G.map((g, i) => `<div class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl p-2">
-          <span class="sk-badge sm shrink-0" style="--c:#e2e8f0;--g:${esc(g.color)};cursor:default">${skIcon('fa-star')}<span class="sk-lv">${i + 1}</span></span>
-          <input type="color" value="${esc(g.color)}" oninput="rkaGrade(${i}, 'color', this.value)" title="Cor do grau" class="w-9 h-9 shrink-0 rounded-lg bg-slate-900 border border-slate-700 cursor-pointer p-0.5">
-          <input type="text" maxlength="30" value="${esc(g.name)}" placeholder="Nome do grau" oninput="rkaGrade(${i}, 'name', this.value)" class="${rkaInput} flex-1 min-w-0">
-          <label class="shrink-0 w-24" title="Multiplicador: o grau exige (base da habilidade) x este número de atividades"><span class="block text-[9px] font-black uppercase text-slate-500 leading-none mb-0.5">Multiplicador</span>
-            <input type="number" min="1" max="1000" value="${g.mult}" oninput="rkaGrade(${i}, 'mult', this.value)" class="${rkaInput} !py-1.5"></label>
-          <button type="button" onclick="rkaGradeDel(${i})" ${G.length <= 1 ? 'disabled' : ''} title="Remover grau" class="w-9 h-9 shrink-0 rounded-xl bg-slate-800 hover:bg-rose-600/30 text-slate-400 hover:text-rose-200 border border-slate-700 transition disabled:opacity-30"><i class="fa-solid fa-trash"></i></button></div>`).join('');
+      const cards = G.map((g, i) => `<button type="button" onclick="rkaEditOpen('grade', ${i})" class="${rkaCardCls}">
+          <span class="sk-badge sm shrink-0" style="--c:#e2e8f0;--g:${esc(g.color)};cursor:inherit">${skIcon('fa-star')}<span class="sk-lv">${i + 1}</span></span>
+          <span class="min-w-0 flex-1"><span class="block text-sm font-bold truncate" style="color:${esc(g.color)}">${esc(g.name)}</span><span class="block text-[11px] text-slate-500">Grau ${i + 1} · multiplicador ${g.mult}x${g.lvl === null ? ' · <b class="text-emerald-300">novo</b>' : ''}</span></span>${rkaPen}</button>`).join('');
       box.innerHTML = rkaCard('fa-stairs text-fuchsia-400', 'Graus das habilidades',
-        'Os graus são os mesmos para todas as habilidades. Cada habilidade tem uma <b class="text-slate-200">base</b> (quantas atividades valem o 1º grau) e cada grau tem um <b class="text-slate-200">multiplicador</b>: o grau exige base x multiplicador atividades. Ex.: base 5 e multiplicadores 1, 4, 10 e 25 pedem 5, 20, 50 e 125 atividades. Os multiplicadores precisam crescer.',
-        `<div class="space-y-2">${rows}</div>
-         <div class="flex flex-wrap items-center gap-2"><button type="button" onclick="rkaGradeAdd()" ${G.length >= 6 ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition disabled:opacity-40"><i class="fa-solid fa-plus mr-1.5 text-fuchsia-400"></i>Adicionar grau</button>
-           <span class="text-[11px] text-slate-500">de 1 a 6 graus · ao remover um grau, quem o tinha passa ao último</span></div>`,
+        'Os graus são os mesmos para todas as habilidades. Cada habilidade tem uma <b class="text-slate-200">base</b> (quantas atividades valem o 1º grau) e cada grau tem um <b class="text-slate-200">multiplicador</b>: o grau exige base x multiplicador atividades. Ex.: base 5 e multiplicadores 1, 4, 10 e 25 pedem 5, 20, 50 e 125 atividades. Clique em um grau para editar.',
+        `<div class="${rkaGrid}">${cards}${rkaAddCard(`rkaEditOpen('grade', null)`, 'Adicionar grau', `${G.length} de 6 · ao remover, quem o tinha passa ao anterior`, G.length >= 6)}</div>`,
         `<div class="flex justify-end"><button type="button" onclick="rkaSaveGrades()" class="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs transition flex items-center gap-2 shadow-lg shadow-brand-500/20"><i class="fa-solid fa-floppy-disk"></i> Salvar graus</button></div>`);
     }
-    function rkaGrade(i, f, v) {
-      const g = RKA.grades[i]; if (!g) return;
-      g[f] = f === 'mult' ? Math.max(1, Math.min(1000, parseInt(v, 10) || 1)) : v;
-      if (f === 'color') rkaRenderGrades();
+    async function rkaGradeDel(i) {
+      if (RKA.grades.length <= 1) { showToast('É preciso manter pelo menos 1 grau.', 'warning'); return; }
+      const g = RKA.grades[i];
+      let html;
+      if (g.lvl === null) html = `<p>Descartar o grau novo <b class="text-slate-100">${esc(g.name)}</b>? Ele ainda não foi salvo, então nada muda para ninguém.</p>`;
+      else {
+        const pairs = SK.team.flatMap((t) => t.skills.filter((x) => x.level === g.lvl).map((x) => ({ t, x }))), techs = new Set(pairs.map((p) => p.t.id)).size;
+        const fixed = pairs.filter((p) => p.x.src === 'adm').length, prev = RKA.grades.slice(0, i).reverse().find((x) => x.lvl !== null), after = RKA.grades.length - 1 - i;
+        html = `<p>Remover o grau <b class="text-slate-100">${i + 1} · ${esc(g.name)}</b>? Os graus valem para <b class="text-slate-100">todas</b> as habilidades.</p>` + rkaLi([
+          pairs.length ? `${rkaPl(pairs.length, 'vínculo', 'vínculos')} (${rkaPl(techs, 'técnico', 'técnicos')}) estão neste grau.` : 'Ninguém está neste grau agora.',
+          fixed ? `${rkaPl(fixed, 'ajuste fixo seu passa', 'ajustes fixos seus passam')} para ${prev ? `<b class="text-slate-100">${esc(prev.name)}</b>` : 'o primeiro grau'}. Os automáticos são recalculados.` : '',
+          after > 0 ? `Os ${after} grau${after === 1 ? '' : 's'} seguinte${after === 1 ? '' : 's'} sobem de número, mantendo nome e os ajustes de quem os tem.` : '',
+          'A <b class="text-slate-100">exigência de atividades de todos os graus</b> é refeita, então o grau automático de qualquer técnico pode mudar.',
+          rkaOnlySave]);
+      }
+      if (!(await askConfirm({ tone: 'danger', icon: 'fa-trash', title: 'Remover este grau?', ok: 'Remover grau', cancel: 'Voltar', html }))) return;
+      RKA.grades.splice(i, 1); rkaRenderGrades(); rkaRenderSkills();
     }
-    function rkaGradeAdd() {
-      if (RKA.grades.length >= 6) return;
-      const last = RKA.grades[RKA.grades.length - 1], pal = ['#fb7185', '#34d399', '#f472b6', '#22d3ee'];
-      RKA.grades.push({ lvl: RKA.grades.length + 1, name: 'Novo grau', mult: (last ? last.mult : 1) * 2 + 1, color: pal[RKA.grades.length % pal.length], desc: '' });
-      rkaRenderGrades();
-    }
-    function rkaGradeDel(i) { if (RKA.grades.length <= 1) return; RKA.grades.splice(i, 1); rkaRenderGrades(); }
     async function rkaSaveGrades() {
       if (RKA.busy) return;
-      const dropped = SK.grades.length - RKA.grades.length;
-      if (dropped > 0 && !(await askConfirm({ tone: 'warn', title: 'Remover graus?', ok: 'Remover e salvar', html: `<p>Você está reduzindo de ${SK.grades.length} para ${RKA.grades.length} graus. Quem tinha um grau acima do último passa ao último grau.</p>` }))) return;
+      const gone = SK.grades.filter((g) => !RKA.grades.some((x) => x.lvl === g.lvl));
+      if (gone.length && !(await askConfirm({ tone: 'danger', title: 'Salvar a remoção de graus?', ok: 'Remover e salvar', cancel: 'Voltar', html: `<p>Você está removendo ${rkaPl(gone.length, 'grau', 'graus')}: <b class="text-slate-100">${gone.map((g) => esc(g.name)).join(', ')}</b>.</p>${rkaLi(['Ajustes fixos seus nos graus removidos passam ao grau anterior.', 'O grau automático de todos é recalculado com a nova lista.', 'Não dá para desfazer depois de salvar.'])}` }))) return;
       RKA.busy = true;
       try {
-        const r = await rotinaApi('POST', '/api/admin/skills', { grades: RKA.grades.map((g) => ({ name: String(g.name).trim(), mult: g.mult, color: g.color, desc: g.desc || '' })) });
+        const r = await rotinaApi('POST', '/api/admin/skills', { grades: RKA.grades.map((g) => ({ lvl: g.lvl, name: String(g.name).trim(), mult: g.mult, color: g.color, desc: g.desc || '' })) });
         if (!r.ok) { showToast((r.data && r.data.error) || 'Não foi possível salvar os graus.', 'error'); return; }
         SK.grades = r.data.grades; RKA.grades = r.data.grades.map((g) => ({ ...g }));
         rkaRenderGrades(); rkaRenderSkills(); skLoad(true);
@@ -8512,50 +8875,98 @@ function pfBadge() {
       } finally { RKA.busy = false; }
     }
 
-    // --- catálogo de habilidades (regra automática de cada uma)
+    // --- catálogo de habilidades (regra automática de cada uma) em cartões; a janela também vincula técnicos
+    const rkaTechAv = (t) => `<span class="w-7 h-7 rounded-lg bg-gradient-to-br ${avatarCls(t.name)} flex items-center justify-center text-[9px] font-black text-white overflow-hidden shrink-0">${avatarInner(t.name, t.id, t.avatarV || 0)}</span>`;
+    const rkaHas = (S) => S.id ? SK.team.filter((t) => t.skills.some((x) => x.id === S.id)).length : 0;
     function rkaRenderSkills() {
       const box = byId('rka-skills'); if (!box) return;
-      const procs = state.actions.filter((a) => a.id !== 'NONE' && !a.deleted);
-      const needs = (S) => { const g = RKA.grades || []; return g.length ? g.map((x) => fmtNum(S.base * x.mult)).join(' · ') : ''; };
-      const rows = RKA.skills.map((S, i) => `<div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 space-y-2.5">
-          <div class="flex items-center gap-2">
-            <span id="rka-sk-ico-${i}" class="sk-badge shrink-0" style="--c:${esc(S.color || '#38bdf8')};--g:#475569;cursor:default">${skIcon(S.icon)}</span>
-            <input type="text" maxlength="60" value="${esc(S.label)}" placeholder="Nome da habilidade" oninput="rkaSkill(${i}, 'label', this.value)" class="${rkaInput} flex-1 min-w-0">
-            <input type="color" value="${esc(S.color || '#38bdf8')}" oninput="rkaSkill(${i}, 'color', this.value)" title="Cor do ícone" class="w-9 h-9 shrink-0 rounded-lg bg-slate-900 border border-slate-700 cursor-pointer p-0.5">
-            <button type="button" onclick="rkaSkillDel(${i})" title="Remover" class="w-9 h-9 shrink-0 rounded-xl bg-slate-800 hover:bg-rose-600/30 text-slate-400 hover:text-rose-200 border border-slate-700 transition"><i class="fa-solid fa-trash"></i></button></div>
-          <div class="flex flex-wrap gap-1">${SK_ICON_LIST.map(([k, n]) => `<button type="button" onclick="rkaSkill(${i}, 'icon', '${k}')" title="${esc(n)}" class="w-8 h-8 rounded-lg flex items-center justify-center transition ${S.icon === k ? 'bg-brand-500/25 text-white ring-1 ring-brand-500' : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'}"><span class="w-4 h-4 block">${skIcon(k)}</span></button>`).join('')}</div>
-          <input type="text" maxlength="160" value="${esc(S.desc || '')}" placeholder="Descrição curta (aparece ao passar o mouse no emblema)" oninput="rkaSkill(${i}, 'desc', this.value)" class="${rkaInput}">
-          <div class="grid grid-cols-1 sm:grid-cols-6 gap-2 text-xs">
-            <label class="sm:col-span-3"><span class="block text-[10px] font-black uppercase text-slate-500 mb-1">Como o sistema identifica</span>
-              <select onchange="rkaSkill(${i}, 'metric', this.value); rkaRenderSkills()" class="${rkaInput}">${Object.entries(SK_METRICS).map(([k, m]) => `<option value="${k}" ${S.metric === k ? 'selected' : ''}>${esc(m[0])}</option>`).join('')}</select></label>
-            <label class="sm:col-span-1 ${S.metric === 'manual' ? 'opacity-40' : ''}"><span class="block text-[10px] font-black uppercase text-slate-500 mb-1" title="Atividades para o 1º grau">Base</span>
-              <input type="number" min="1" max="1000" value="${S.base}" ${S.metric === 'manual' ? 'disabled' : ''} oninput="rkaSkill(${i}, 'base', this.value); rkaNeeds(${i})" class="${rkaInput}"></label>
-            <label class="sm:col-span-2 ${S.metric === 'manual' ? 'opacity-40' : ''}"><span class="block text-[10px] font-black uppercase text-slate-500 mb-1" title="Percentual mínimo de resolvidas para passar da metade dos graus">Mín. resolvidas (%)</span>
-              <input type="number" min="0" max="100" value="${S.minRate}" ${S.metric === 'manual' ? 'disabled' : ''} oninput="rkaSkill(${i}, 'minRate', this.value)" class="${rkaInput}"></label>
-          </div>
-          <div class="text-[11px] text-slate-500 leading-snug">${esc(SK_METRICS[S.metric][1])}${S.metric === 'manual' ? '' : ` Atividades por grau: <b id="rka-needs-${i}" class="text-slate-300">${needs(S)}</b>.`}</div>
-          ${S.metric === 'action' ? `<div><div class="text-[10px] font-black uppercase text-slate-500 mb-1">Procedimentos que contam</div><div class="flex flex-wrap gap-1.5">${procs.map((a) => { const on = (S.actions || []).includes(a.id); return `<button type="button" onclick="rkaSkillAct(${i}, '${esc(a.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${on ? 'bg-brand-500/20 text-brand-100 border-brand-500/60' : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'}">${on ? '<i class="fa-solid fa-check mr-1"></i>' : ''}${esc(a.label)}</button>`; }).join('') || '<span class="text-[11px] text-slate-600">Cadastre procedimentos na página Procedimentos.</span>'}</div></div>` : ''}
-        </div>`).join('');
+      const cards = RKA.skills.map((S, i) => `<button type="button" onclick="rkaEditOpen('skill', ${i})" class="${rkaCardCls}">
+          <span class="sk-badge shrink-0" style="--c:${esc(S.color || '#38bdf8')};--g:#475569;cursor:inherit">${skIcon(S.icon)}</span>
+          <span class="min-w-0 flex-1"><span class="block text-sm font-bold text-white truncate">${esc(S.label) || '<i class="text-slate-500">Sem nome</i>'}</span>
+            <span class="block text-[11px] text-slate-500 truncate">${esc(SK_METRICS[S.metric][0])}${S.id ? ` · ${rkaHas(S)} técnico${rkaHas(S) === 1 ? '' : 's'}` : ' · <b class="text-emerald-300">nova</b>'}</span></span>${rkaPen}</button>`).join('');
       box.innerHTML = rkaCard('fa-screwdriver-wrench text-brand-400', 'Catálogo de habilidades',
-        'Cada habilidade tem uma regra que o sistema aplica às verificações concluídas de cada técnico: ele descobre sozinho quem tem a habilidade e em que grau. O técnico não escolhe nada. Você pode ajustar qualquer técnico no perfil dele. Remover uma habilidade tira ela de todos (inclusive os ajustes).',
-        `<div class="space-y-3">${rows || '<div class="p-4 text-center text-slate-500 text-sm">Nenhuma habilidade cadastrada.</div>'}</div>
-         <button type="button" onclick="rkaSkillAdd()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition"><i class="fa-solid fa-plus mr-1.5 text-brand-400"></i>Adicionar habilidade</button>`,
-        `<div class="flex justify-end"><button type="button" onclick="rkaSaveSkills()" class="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs transition flex items-center gap-2 shadow-lg shadow-brand-500/20"><i class="fa-solid fa-floppy-disk"></i> Salvar catálogo</button></div>`);
+        'Cada cartão é uma habilidade: clique para abrir e editar. O sistema aplica a regra às verificações concluídas e descobre sozinho quem tem a habilidade e em que grau. Na janela da habilidade você também pode <b class="text-slate-200">vincular um técnico</b> e definir o grau de maestria dele. Remover uma habilidade a tira de todos (inclusive os ajustes).',
+        `<div class="${rkaGrid}">${cards}${rkaAddCard(`rkaEditOpen('skill', null)`, 'Adicionar habilidade', `${RKA.skills.length} de 40`, RKA.skills.length >= 40)}</div>`,
+        `<div class="flex items-center justify-between gap-3 flex-wrap"><span class="text-[11px] text-slate-500"><i class="fa-solid fa-circle-info mr-1"></i>Nome, ícone, regra, base e taxa só valem depois de salvar. Vincular técnicos vale na hora.</span>
+          <button type="button" onclick="rkaSaveSkills()" class="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs transition flex items-center gap-2 shadow-lg shadow-brand-500/20"><i class="fa-solid fa-floppy-disk"></i> Salvar catálogo</button></div>`);
     }
-    function rkaNeeds(i) { const S = RKA.skills[i], el = byId('rka-needs-' + i); if (el) el.textContent = RKA.grades.map((x) => fmtNum(S.base * x.mult)).join(' · '); }
-    function rkaSkill(i, f, v) {
+    function rkaFormSkill(E) {
+      const S = E.draft, procs = state.actions.filter((a) => a.id !== 'NONE' && !a.deleted), manual = S.metric === 'manual';
+      const needs = RKA.grades.map((x) => fmtNum(S.base * x.mult)).join(' · ');
+      return `<div class="flex items-center gap-3"><span class="sk-badge lg shrink-0" style="--c:${esc(S.color || '#38bdf8')};--g:#475569;cursor:default">${skIcon(S.icon)}</span>
+          <label class="flex-1 min-w-0 text-xs"><span class="block text-[10px] font-black uppercase text-slate-500 mb-1">Nome da habilidade</span>
+            <input type="text" maxlength="60" value="${esc(S.label)}" placeholder="Ex.: Fibra óptica" oninput="rkaM('label', this.value)" class="${rkaIn}"></label>
+          <label class="w-20 text-xs shrink-0"><span class="block text-[10px] font-black uppercase text-slate-500 mb-1">Cor</span>
+            <input type="color" value="${esc(S.color || '#38bdf8')}" onchange="rkaM('color', this.value)" class="w-full h-[2.4rem] rounded-xl bg-slate-900 border border-slate-700 cursor-pointer p-1"></label></div>
+        <div><span class="block text-[10px] font-black uppercase text-slate-500 mb-1">Ícone</span>
+          <div class="flex flex-wrap gap-1">${SK_ICON_LIST.map(([k, n]) => `<button type="button" onclick="rkaM('icon', '${k}')" title="${esc(n)}" class="w-8 h-8 rounded-lg flex items-center justify-center transition ${S.icon === k ? 'bg-brand-500/25 text-white ring-1 ring-brand-500' : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'}"><span class="w-4 h-4 block">${skIcon(k)}</span></button>`).join('')}</div></div>
+        <label class="block text-xs"><span class="block text-[10px] font-black uppercase text-slate-500 mb-1">Descrição (aparece ao passar o mouse no emblema)</span>
+          <input type="text" maxlength="160" value="${esc(S.desc || '')}" oninput="rkaM('desc', this.value)" class="${rkaIn}"></label>
+        <div class="grid grid-cols-1 sm:grid-cols-6 gap-3 text-xs">
+          <label class="sm:col-span-3"><span class="block text-[10px] font-black uppercase text-slate-500 mb-1">Como o sistema identifica</span>
+            <select onchange="rkaM('metric', this.value)" class="${rkaIn}">${Object.entries(SK_METRICS).map(([k, m]) => `<option value="${k}" ${S.metric === k ? 'selected' : ''}>${esc(m[0])}</option>`).join('')}</select></label>
+          <label class="sm:col-span-1 ${manual ? 'opacity-40' : ''}"><span class="block text-[10px] font-black uppercase text-slate-500 mb-1" title="Atividades para o 1º grau">Base</span>
+            <input type="number" min="1" max="1000" value="${S.base}" ${manual ? 'disabled' : ''} oninput="rkaM('base', this.value)" class="${rkaIn}"></label>
+          <label class="sm:col-span-2 ${manual ? 'opacity-40' : ''}"><span class="block text-[10px] font-black uppercase text-slate-500 mb-1" title="Percentual mínimo de resolvidas para passar da metade dos graus">Mín. resolvidas (%)</span>
+            <input type="number" min="0" max="100" value="${S.minRate}" ${manual ? 'disabled' : ''} oninput="rkaM('minRate', this.value)" class="${rkaIn}"></label>
+        </div>
+        <div class="text-[11px] text-slate-500 leading-snug">${esc(SK_METRICS[S.metric][1])}${manual ? '' : ` Atividades por grau: <b id="rka-m-needs" class="text-slate-300">${needs}</b>.`}</div>
+        ${S.metric === 'action' ? `<div><div class="text-[10px] font-black uppercase text-slate-500 mb-1">Procedimentos que contam</div><div class="flex flex-wrap gap-1.5">${procs.map((a) => { const on = (S.actions || []).includes(a.id); return `<button type="button" onclick="rkaMAct('${esc(a.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${on ? 'bg-brand-500/20 text-brand-100 border-brand-500/60' : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'}">${on ? '<i class="fa-solid fa-check mr-1"></i>' : ''}${esc(a.label)}</button>`; }).join('') || '<span class="text-[11px] text-slate-600">Cadastre procedimentos na página Procedimentos.</span>'}</div></div>` : ''}
+        ${rkaSkillTechs(S)}`;
+    }
+    // painel "Técnicos com esta habilidade": grau de cada um (Auto / ocultar / 1..N) e vincular um técnico novo (grava na hora)
+    function rkaSkillTechs(S) {
+      if (!S.id) return `<div class="rounded-xl border border-dashed border-slate-700 p-3 text-[11px] text-slate-500"><i class="fa-solid fa-user-plus mr-1.5"></i>Aplique e salve o catálogo para poder vincular técnicos a esta habilidade.</div>`;
+      const G = SK.grades, auto = S.metric !== 'manual';
+      const having = SK.team.map((t) => ({ t, s: t.skills.find((x) => x.id === S.id) })).filter((x) => x.s);
+      const without = SK.team.filter((t) => !t.skills.some((x) => x.id === S.id));
+      const btn = (t, v, label, title, on, color) => `<button type="button" onclick="rkaLink('${esc(t.id)}', '${esc(S.id)}', ${v})" title="${esc(title)}" class="min-w-[1.9rem] h-7 px-1.5 rounded-lg text-[11px] font-black transition ${on ? 'text-white' : 'bg-slate-900 text-slate-400 hover:bg-slate-800 border border-slate-800'}" ${on ? `style="background:${esc(color || '#3b82f6')}"` : ''}>${label}</button>`;
+      const rows = having.map(({ t, s: x }) => `<div class="flex items-center gap-2 flex-wrap rounded-xl bg-slate-900/60 border border-slate-800 px-2.5 py-2">
+          ${rkaTechAv(t)}<div class="min-w-0 flex-1 basis-32"><div class="text-xs font-bold text-white truncate">${esc(t.name)}</div>
+            <div class="text-[10px] ${x.src === 'adm' ? 'text-amber-300' : 'text-slate-500'}">${x.src === 'adm' ? 'Definida por você' : `Automática · ${fmtNum(x.n)} atividade${x.n === 1 ? '' : 's'}`} · ${esc(skGrade(x.level).name)}</div></div>
+          <div class="flex flex-wrap gap-1">${auto ? btn(t, 'null', '<i class="fa-solid fa-wand-magic-sparkles"></i>', 'Voltar ao automático', x.src !== 'adm') : ''}${G.map((g) => btn(t, g.lvl, g.lvl, g.name, x.level === g.lvl && (x.src === 'adm' || !auto), g.color)).join('')}${btn(t, 0, '<i class="fa-solid fa-eye-slash"></i>', auto ? 'Ocultar esta habilidade deste técnico' : 'Desvincular', false)}</div></div>`).join('');
+      return `<div class="rounded-xl border border-slate-800 p-3 space-y-2.5">
+        <div class="flex items-center justify-between gap-2"><span class="text-[10px] font-black uppercase tracking-wider text-slate-500"><i class="fa-solid fa-users mr-1"></i>Técnicos com esta habilidade <span class="font-mono text-slate-600">${having.length}</span></span>
+          <span class="text-[10px] text-emerald-300/80"><i class="fa-solid fa-bolt mr-1"></i>vale na hora</span></div>
+        ${rows || '<div class="text-[11px] text-slate-600 italic">Ninguém com esta habilidade ainda.</div>'}
+        <div class="flex flex-wrap items-end gap-2 pt-1.5 border-t border-slate-800">
+          <label class="flex-1 basis-40 min-w-0"><span class="block text-[10px] font-black uppercase text-slate-500 mb-1">Vincular técnico</span>
+            <select id="rka-lk-u" class="${rkaIn}" ${without.length ? '' : 'disabled'}>${without.length ? without.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('') : '<option>Todos já têm</option>'}</select></label>
+          <label class="basis-36"><span class="block text-[10px] font-black uppercase text-slate-500 mb-1">Grau de maestria</span>
+            <select id="rka-lk-g" class="${rkaIn}">${G.map((g) => `<option value="${g.lvl}">${g.lvl} · ${esc(g.name)}</option>`).join('')}</select></label>
+          <button type="button" onclick="rkaLinkAdd('${esc(S.id)}')" ${without.length ? '' : 'disabled'} class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition disabled:opacity-40"><i class="fa-solid fa-link mr-1.5"></i>Vincular</button></div></div>`;
+    }
+    // grava na hora o ajuste de UM técnico em UMA habilidade (level: null = automático, 0 = ocultar/desvincular, N = grau)
+    async function rkaLink(userId, skillId, level) {
+      if (RKA.busy) return; RKA.busy = true;
+      try {
+        const r = await rotinaApi('POST', '/api/profile/skills', { userId, skills: [{ id: skillId, level }] });
+        if (!r.ok) { showToast((r.data && r.data.error) || 'Não foi possível salvar.', 'error'); return; }
+        const t = SK.team.find((x) => x.id === userId); if (t) t.skills = r.data.skills;
+        if (typeof profileState !== 'undefined' && profileState.data && profileState.data.user.id === userId) { profileState.data.skills = r.data.skills; profileState.data.skillsEdit = r.data.all; }
+        rkaMRender(); rkaRenderSkills(); showToast(level === 0 ? 'Habilidade removida deste técnico.' : 'Habilidade do técnico atualizada!', 'success');
+      } finally { RKA.busy = false; }
+    }
+    function rkaLinkAdd(skillId) {
+      const u = (byId('rka-lk-u') || {}).value, g = parseInt((byId('rka-lk-g') || {}).value, 10);
+      if (!u || !g) return;
+      rkaLink(u, skillId, g);
+    }
+    async function rkaSkillDel(i) {
       const S = RKA.skills[i]; if (!S) return;
-      if (f === 'base') S.base = Math.max(1, Math.min(1000, parseInt(v, 10) || 1));
-      else if (f === 'minRate') S.minRate = Math.max(0, Math.min(100, parseInt(v, 10) || 0));
-      else S[f] = v;
-      if (f === 'icon' || f === 'color') rkaRenderSkills();
+      let html;
+      if (!S.id) html = `<p>Descartar a habilidade nova <b class="text-slate-100">${esc(S.label) || 'sem nome'}</b>? Ela ainda não foi salva, então ninguém é afetado.</p>`;
+      else {
+        const have = SK.team.filter((t) => t.skills.some((x) => x.id === S.id)), fixed = SK.team.reduce((n, t) => n + t.skills.filter((x) => x.id === S.id && x.src === 'adm').length, 0);
+        html = `<p>Remover a habilidade <b class="text-slate-100">${esc(S.label)}</b> do catálogo?</p>` + rkaLi([
+          have.length ? `${rkaPl(have.length, 'técnico perde', 'técnicos perdem')} este emblema (${have.slice(0, 4).map((t) => esc(t.name)).join(', ')}${have.length > 4 ? ' e mais ' + (have.length - 4) : ''}), no perfil e na lista da equipe.` : 'Nenhum técnico tem esta habilidade agora.',
+          fixed ? `${rkaPl(fixed, 'vínculo definido por você será apagado', 'vínculos definidos por você serão apagados')} junto.` : '',
+          'Isso não tem como desfazer depois de salvar: para voltar, seria preciso recriar a habilidade e refazer os vínculos.',
+          rkaOnlySave]);
+      }
+      if (!(await askConfirm({ tone: 'danger', icon: 'fa-trash', title: 'Remover esta habilidade?', ok: 'Remover habilidade', cancel: 'Voltar', html }))) return;
+      RKA.skills.splice(i, 1); rkaRenderSkills();
     }
-    function rkaSkillAct(i, id) { const S = RKA.skills[i]; S.actions = S.actions || []; const k = S.actions.indexOf(id); if (k >= 0) S.actions.splice(k, 1); else S.actions.push(id); rkaRenderSkills(); }
-    function rkaSkillAdd() {
-      if (RKA.skills.length >= 40) { showToast('No máximo 40 habilidades.', 'warning'); return; }
-      RKA.skills.push({ id: null, label: '', icon: 'fa-star', metric: 'resolved', actions: [], base: 10, minRate: 50, color: '#38bdf8', desc: '' }); rkaRenderSkills();
-    }
-    function rkaSkillDel(i) { RKA.skills.splice(i, 1); rkaRenderSkills(); }
     async function rkaSaveSkills() {
       if (RKA.busy) return;
       const items = RKA.skills.map((s) => ({ id: s.id, label: String(s.label).trim(), icon: s.icon, metric: s.metric, actions: s.actions || [], base: s.base, minRate: s.minRate, color: s.color, desc: s.desc || '' }));
@@ -8565,8 +8976,8 @@ function pfBadge() {
       const keep = new Set(items.map((s) => s.id).filter(Boolean));
       const gone = SK.catalog.filter((c) => !keep.has(c.id));
       const links = gone.reduce((n, g) => n + SK.team.filter((t) => t.skills.some((s) => s.id === g.id)).length, 0);
-      if (gone.length && links && !(await askConfirm({ tone: 'warn', title: 'Remover habilidades?', ok: 'Remover e salvar',
-          html: `<p>Você está removendo <b class="text-slate-100">${gone.map((g) => esc(g.label)).join(', ')}</b>.</p><p>${links} técnico${links === 1 ? ' perde' : 's perdem'} esse emblema e os ajustes feitos por você nela serão apagados.</p>` }))) return;
+      if (gone.length && !(await askConfirm({ tone: 'danger', title: 'Salvar a remoção de habilidades?', ok: 'Remover e salvar', cancel: 'Voltar',
+          html: `<p>Você está removendo <b class="text-slate-100">${gone.map((g) => esc(g.label)).join(', ')}</b>.</p>${rkaLi([links ? `${rkaPl(links, 'vínculo de técnico será perdido', 'vínculos de técnicos serão perdidos')} (emblemas no perfil e na lista da equipe), inclusive os definidos por você.` : 'Nenhum técnico tem essas habilidades agora.', 'Não dá para desfazer depois de salvar.'])}` }))) return;
       RKA.busy = true;
       try {
         const r = await rotinaApi('POST', '/api/admin/skills', { skills: items });
@@ -9252,6 +9663,7 @@ function pfBadge() {
       'modal-work': () => closeWorkModal(),   // guarda o que foi escrito
       'modal-pending': () => { pendingLeaveId = null; closeModal('modal-pending'); },
       'modal-confirm': () => cfDone(false),   // Esc = cancelar
+      'modal-rka': () => rkaEditClose(),   // Esc = cancelar a edição do cartão
       'modal-reopen-dest': () => rdDone(false),   // Esc = cancelar
       'modal-confirm-action-delete': () => { deletingActionId = null; closeModal('modal-confirm-action-delete'); },
     };
@@ -9272,6 +9684,6 @@ function pfBadge() {
     }, true);
 
   </script>
-  <script src="api-adapter.js?v=1.11.0"></script>   <!-- ?v= força o navegador a buscar a versão nova -->
+  <script src="api-adapter.js?v=1.14.1"></script>   <!-- ?v= força o navegador a buscar a versão nova -->
 </body>
 </html>
