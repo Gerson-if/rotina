@@ -595,8 +595,9 @@ final class Api
         $me = Auth::require();
         $levels = Rank::levels(); $rules = Rank::rules();
         $al = Rank::levels('adm'); $ar = AdmRank::rules();
+        $pubRules = $rules; if ($me['role'] !== 'ADM') unset($pubRules['pend']);   // a regra de pendência é só do ADM: o técnico nem recebe o número
         Http::json([
-            'levels' => $levels, 'rules' => $rules, 'board' => Rank::board($levels, $rules),
+            'levels' => $levels, 'rules' => $pubRules, 'board' => Rank::board($levels, $rules),
             'me' => $me['role'] === 'TEC' ? Rank::forUser($me['id'], $levels, $rules) : null,
             'adm' => [
                 'category' => AdmRank::category(), 'levels' => $al, 'rules' => $ar, 'board' => AdmRank::board($al, $ar),

@@ -27,12 +27,13 @@ final class Rank
 
     /** Artes prontas do sistema (a tela desenha cada uma com um ícone e um degradê). Chave => arte padrão de qual nível. */
     public const PRESETS = ['recruta', 'escudo', 'cavaleiro', 'mago', 'dragao', 'coroa', 'estrela', 'raio', 'fogo', 'gema',
-                            'trofeu', 'medalha', 'foguete', 'aguia', 'lobo', 'fenix', 'comando', 'torre', 'rei', 'sol'];
+                            'trofeu', 'medalha', 'foguete', 'aguia', 'lobo', 'fenix', 'comando', 'torre', 'rei', 'sol',
+                            'abismo', 'glacial', 'cosmico'];   // as três últimas são desenhos em SVG
     private const DEFAULT_ART = [1 => 'recruta', 2 => 'escudo', 3 => 'cavaleiro', 4 => 'mago', 5 => 'dragao', 6 => 'coroa'];
     public const MIN_LEVELS = 2;
     public const MAX_LEVELS = 10;
     /** Animações do elo que o ADM pode escolher ('auto' = o sistema dá um estilo diferente a cada nível). A tela desenha cada uma em CSS (public/index.html). */
-    public const FX = ['auto', 'giro', 'pulso', 'raios', 'faiscas', 'orbita', 'aurora', 'onda', 'reflexo', 'nenhum'];
+    public const FX = ['auto', 'giro', 'pulso', 'raios', 'faiscas', 'orbita', 'aurora', 'onda', 'reflexo', 'nenhum', 'brasas', 'cristais', 'singular'];
     public const FX_SPEED_MIN = 50;
     public const FX_SPEED_MAX = 200;
     private const DEFAULT_ART_ADM = [1 => 'comando', 2 => 'torre', 3 => 'rei', 4 => 'sol'];
@@ -49,7 +50,7 @@ final class Rank
 
     public static function defaultRules(): array
     {
-        return ['base' => 10, 'res' => 5, 'time' => 3, 'alta' => 2, 'urg' => 5];
+        return ['base' => 10, 'res' => 5, 'time' => 3, 'alta' => 2, 'urg' => 5, 'pend' => 2];   // pend: verificação deixada pendente (só o ADM vê esta regra)
     }
 
     /** Valida e completa a regra de XP. $strict = true recusa valores inválidos (gravação); false apenas corrige (leitura). */
@@ -72,11 +73,11 @@ final class Rank
         return $out;
     }
 
-    /** XP de um conjunto de conclusões agregadas: n (concluídas), res (resolvidas), ont (no prazo), alta, urg. */
+    /** XP de um conjunto de conclusões agregadas: n (concluídas), res (resolvidas), ont (no prazo), alta, urg. 'pend' (opcional): pendências deixadas. */
     public static function xpOf(array $a, array $rules): int
     {
         return (int) $a['n'] * $rules['base'] + (int) $a['res'] * $rules['res'] + (int) $a['ont'] * $rules['time']
-             + (int) $a['alta'] * $rules['alta'] + (int) $a['urg'] * $rules['urg'];
+             + (int) $a['alta'] * $rules['alta'] + (int) $a['urg'] * $rules['urg'] + (int) ($a['pend'] ?? 0) * (int) ($rules['pend'] ?? 0);
     }
 
     /** O nível de um XP: o maior cujo mínimo foi atingido. $levels ordenados por lvl: [['lvl','min',...], ...] */
@@ -194,13 +195,39 @@ final class Rank
         $rules = $rules ?: self::rules();
         $out = [];
         foreach (Agg::xpTotals($ids) as $tid => $r) $out[$tid] = ['xp' => self::xpOf($r, $rules), 'xp30' => 0, 'done' => (int) $r['n']];
+        // quem deixou verificações pendentes também ganha um pouco (mesmo sem nenhuma conclusão ainda)
+        $pend = self::pendingCounts($ids);
+        foreach ($pend as $tid => $c) {
+            $out[$tid] = $out[$tid] ?? ['xp' => 0, 'xp30' => 0, 'done' => 0];
+            $out[$tid]['xp'] += $c['all'] * (int) ($rules['pend'] ?? 0);
+            $out[$tid]['xp30'] += $c['d30'] * (int) ($rules['pend'] ?? 0);
+        }
         if (!$out) return $out;
         $where = 'finalizado = 1 AND finished_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)' . ($ids === null ? '' : ' AND tech_id IN (' . Db::marks($ids) . ')');
         foreach (Db::all("SELECT tech_id, COUNT(*) AS n, COALESCE(SUM(resolvido = 1), 0) AS res, COALESCE(SUM(on_time), 0) AS ont,
                                  COALESCE(SUM(priority = 'ALTA'), 0) AS alta, COALESCE(SUM(priority = 'URGENTE'), 0) AS urg
                             FROM verifications WHERE $where GROUP BY tech_id", $ids ?? []) as $r) {
-            if (isset($out[$r['tech_id']])) $out[$r['tech_id']]['xp30'] = self::xpOf($r, $rules);
+            if (isset($out[$r['tech_id']])) $out[$r['tech_id']]['xp30'] += self::xpOf($r, $rules);
         }
+        return $out;
+    }
+
+    /**
+     * Pendências que contam XP: UMA por técnico e verificação (deixar a mesma pendente de novo não soma outra vez).
+     * Não conta quando o próprio técnico acabou concluindo essa verificação: aí vale só a conclusão, sem pagar duas vezes.
+     * O técnico não é avisado disso na tela; o sistema só soma. Usa o índice ix_vev_pend (migration 025).
+     * @return array<string, array{all:int, d30:int}>
+     */
+    public static function pendingCounts(?array $ids = null): array
+    {
+        if ($ids !== null && !$ids) return [];
+        $rows = Db::all("SELECT e.user_id AS tech_id, COUNT(DISTINCT e.verification_id) AS n,
+                                COUNT(DISTINCT CASE WHEN e.created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY) THEN e.verification_id END) AS n30
+                           FROM verification_events e JOIN verifications v ON v.id = e.verification_id
+                          WHERE e.event = 'PENDENTE' AND e.user_id IS NOT NULL AND NOT (v.finalizado = 1 AND v.tech_id = e.user_id)"
+                        . ($ids === null ? '' : ' AND e.user_id IN (' . Db::marks($ids) . ')') . ' GROUP BY e.user_id', $ids ?? []);
+        $out = [];
+        foreach ($rows as $r) $out[$r['tech_id']] = ['all' => (int) $r['n'], 'd30' => (int) $r['n30']];
         return $out;
     }
 

@@ -1,5 +1,30 @@
 # Histórico de versões
 
+## 1.14.7
+- **Quem deixa uma verificação pendente de contato agora ganha um XP pequeno** (padrão: 2 XP; a regra *Pendência deixada (sem concluir)* fica em Ranking & Habilidades → Níveis, junto das outras). Vale **uma vez por verificação** (deixar a mesma pendente de novo não soma outra vez) e **não paga duas vezes**: se o próprio técnico concluir essa verificação depois, vale só a conclusão. O XP aparece no total e nos últimos 30 dias, e já conta para quem ainda não concluiu nada.
+- **O técnico não é avisado:** a regra não aparece na tela dele nem nos "Como ganhar XP" (o servidor nem envia esse número ao técnico). O sistema só soma. Só o administrador vê e ajusta o valor.
+- **Administrador escreve a própria bio:** o botão *Ver meu perfil e escrever minha bio* agora aparece no *Meu Perfil (ADM)* e leva ao perfil, onde está *Editar bio* (até 500 caracteres). O editor e a gravação já existiam; faltava o caminho até eles.
+- Migration `025_pending_xp_index.sql`: índice que mantém o ranking rápido com a nova conta (leva alguns segundos em tabelas grandes). Teste de XP atualizado (novo padrão com `pend`).
+
+## 1.14.6
+- **Correção: posições repetidas no Ranking da equipe.** Técnicos com o mesmo XP (por exemplo vários com 0) apareciam com o mesmo número. Agora cada um tem a sua posição (1º, 2º, 3º...), com desempate pelo outro período (todo o período / 30 dias) e depois pelo nome.
+
+## 1.14.5
+- **Ranking da equipe redesenhado.** Pódio com o **1º, 2º e 3º lugar** em destaque (coroa e medalhas ouro, prata e bronze, degraus de alturas diferentes) e, abaixo, as **demais colocações numa coluna só**, com a posição grande à esquerda e uma barra de XP em relação ao líder. Antes a lista ia em duas colunas em tela larga e a ordem ficava difícil de ler. As posições são sempre únicas (1º, 2º, 3º...): no empate de XP vale o outro período e, depois, o nome. O resumo mostra "você está em Nº · faltam X XP para o 1º". Vale para técnicos e administradores.
+
+## 1.14.4
+- **Três elos novos em SVG:** *Titã do Abismo*, *Soberano Glacial* e *Singularidade Cósmica* entram na lista de **artes prontas** do emblema (o editor de níveis, técnicos e administradores). São desenhos vetoriais: ficam nítidos em qualquer tamanho e funcionam com todas as animações.
+- **Três animações novas:** **Brasas**, **Cristais** e **Singularidade**, escolhidas no cartão do nível junto com as outras (estilo e velocidade). Em CSS puro, sem canvas por emblema, então não pesam com a equipe grande. Respeitam *movimento reduzido* e também desenham o selo da Equipe. Não entram no *Automático*: os níveis que já existem continuam iguais.
+- Servidor: `Rank::PRESETS` e `Rank::FX` aceitam as chaves novas (`abismo`, `glacial`, `cosmico`; `brasas`, `cristais`, `singular`). Sem migration: a coluna `fx` já comporta os nomes.
+
+## 1.14.3
+- **Níveis e Ranking da equipe agora estão na barra lateral.** A janela *Níveis e ranking* (4 abas) foi removida. *Ranking & Habilidades* ganhou subitens diretos: **ADM** → Níveis · Ranking da equipe · Habilidades; **técnico** → Meu nível · Níveis · Ranking da equipe (item próprio; *Meu Dashboard* voltou a ser um item simples).
+- **Técnicos | Administradores dentro da página**, em vez de duas abas a mais; níveis em duas colunas e ranking em lista (duas colunas em tela larga), com "você está em Nº".
+- **Rascunho do ADM preservado** ao trocar entre os subitens de Ranking & Habilidades.
+- **Elos alinhados.** Cada elo fica numa **caixa de tamanho fixo** (cartão do ranking, lista de níveis, linhas do ranking e cartões do editor) e a coluna de XP tem **largura fixa**, então o emblema não muda de lugar nem de tamanho conforme o número de XP ou o texto ao lado.
+- **"Meu ranking" abre na hora.** A tela usa o que já está carregado (só consulta o servidor se os dados tiverem mais de 30 s), o esqueleto agora tem o formato do cartão, e o conteúdo só é redesenhado quando muda (a atualização periódica não recria os elos nem reinicia a animação).
+- Atalhos do perfil e do cartão *Meu ranking* levam direto à página. Só `public/index.html` e a documentação: sem migration e sem mudança de API ou banco.
+
 ## 1.14.2
 - **Correção: número da Equipe errado até clicar.** O número ao lado de *Equipe & Aprovações* (menu e cartão *Equipe*) contava só os técnicos até a aba ser aberta e, ao clicar, "pulava" para o total certo, com os administradores. Agora é sempre a mesma conta (**técnicos + administradores aprovados**) e o ADM carrega a equipe **já ao entrar**, então o número (e o *online/total*) sai certo desde o começo. Fora da aba Equipe, o número do menu se renova a cada 1 minuto (dentro dela, a cada 15 s, como antes).
 - **Equipe separa técnicos e administradores.** Em vez de tudo misturado, a Equipe mostra a seção **Técnicos** e, logo abaixo, a seção **Administradores · (categoria)**, cada uma com a sua contagem e a sua hierarquia de níveis (a dos administradores continua separada e editável em *Ranking & Habilidades*). Dentro de cada seção a ordem é a de antes (presença e nome). Vale para a Equipe do ADM e a do técnico.

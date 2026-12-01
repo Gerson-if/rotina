@@ -22,7 +22,9 @@ $L = [
 ];
 
 // ---- regra de XP
-$eq(R::defaultRules(), ['base' => 10, 'res' => 5, 'time' => 3, 'alta' => 2, 'urg' => 5], 'padrão de XP');
+$eq(R::defaultRules(), ['base' => 10, 'res' => 5, 'time' => 3, 'alta' => 2, 'urg' => 5, 'pend' => 2], 'padrão de XP');
+$eq(R::xpOf(['n' => 0, 'res' => 0, 'ont' => 0, 'alta' => 0, 'urg' => 0, 'pend' => 3], R::defaultRules()), 6, 'pendências somam o valor da regra "pend"');
+$eq(R::xpOf(['n' => 1, 'res' => 0, 'ont' => 0, 'alta' => 0, 'urg' => 0], ['base' => 10, 'res' => 5, 'time' => 3, 'alta' => 2, 'urg' => 5]), 10, 'regra antiga sem "pend" continua valendo');
 $eq(R::normalizeRules([])['base'], 10, 'sem nada: usa o padrão');
 $eq(R::normalizeRules(['base' => '20', 'res' => 0])['base'], 20, 'texto numérico é aceito');
 $eq(R::normalizeRules(['base' => 'abc'])['base'], 10, 'leitura: valor inválido volta ao padrão');

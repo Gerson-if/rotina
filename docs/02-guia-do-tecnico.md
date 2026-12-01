@@ -129,8 +129,8 @@ Mestre do Suporte → Lenda do Suporte → Lendário; os nomes são do ADM), cad
 *Resolvida*, **+3** se foi entregue **no prazo**, **+2** se a prioridade era *Alta* e **+5** se era *Urgente* (o ADM pode mudar esses valores; a tela
 sempre mostra os valores em vigor). O XP é **calculado** do seu histórico, então não se perde nem "trava": reabrir um PPPoE não tira o que você já ganhou.
 
-- **Meu ranking** (em *Meu Dashboard → Ranking & Habilidades*, tela exclusiva; o painel de gráficos fica separado): seu emblema, nível, barra até o próximo nível, quanto falta e sua posição. **Todos os níveis** lista a hierarquia
-  com a faixa de XP de cada um; **Ranking da equipe** compara todos (**todo o período** ou **últimos 30 dias**).
+- No menu **Ranking & Habilidades** (item próprio, com três subitens): **Meu nível** mostra seu emblema, nível, barra até o próximo nível, quanto falta, sua posição e as habilidades; **Níveis** lista a hierarquia
+  com a faixa de XP de cada um; **Ranking da equipe** mostra o **pódio** (1º ao 3º) e, abaixo, as demais colocações em ordem, com a barra de XP em relação ao líder (**todo o período** ou **últimos 30 dias**; no empate de XP vale o outro período e depois o nome). O alternador **Técnicos | Administradores** fica dentro de *Níveis* e *Ranking da equipe*. *Meu Dashboard* voltou a ser um item simples (só os gráficos).
 - Ao subir de nível o sistema avisa. Seu nível e emblema aparecem também no **cabeçalho**, no **seu perfil** e nos **cartões da Equipe**.
 
 ### Habilidades
