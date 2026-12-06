@@ -98,6 +98,8 @@ Exceção: se **você mesmo** retoma uma pendência que você deixou, nada é li
 
 ## 7. Verificações dos outros técnicos
 
+**Números de hoje e busca.** O painel *Verificações de Hoje* mostra sempre o dia atual (não há mais escolha de data). Na sua fila há busca por PPPoE e filtro de prioridade; ao **concluir** ou **deixar pendente**, a busca é limpa sozinha. Se a busca não achar nada, a tela avisa quantas você ainda tem na fila e oferece **Limpar busca e filtros**.
+
 Em *Verificações dos outros técnicos* você pode **assumir verificações abertas de colegas**. Há busca por PPPoE ou técnico,
 paginação e a opção *Ver concluídas dos colegas* (somente consulta). Ao assumir, a verificação passa para a sua fila e as
 observações que ela já tinha **continuam como estavam** (o "começar em branco" da seção 6 vale só para quem assume uma

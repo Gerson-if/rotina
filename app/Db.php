@@ -22,13 +22,16 @@ final class Db
         if (($db['host'] ?? '') === 'localhost' && !empty($db['socket'])) {
             $dsn = sprintf('mysql:unix_socket=%s;%scharset=utf8mb4', $db['socket'], $dbPart);
         }
+        // PHP 8.4+ trocou PDO::MYSQL_ATTR_* por Pdo\Mysql::ATTR_* (e no 8.5 as antigas geram "Deprecated" a CADA conexão, enchendo o log).
+        // constant() em vez do nome direto: o PHP só avalia a que existir, então não há aviso em nenhuma versão.
+        $my = static fn(string $n) => constant(class_exists('Pdo\Mysql', false) && defined('Pdo\Mysql::' . $n) ? 'Pdo\Mysql::' . $n : 'PDO::MYSQL_' . $n);
         return new PDO($dsn, $db['user'], $db['password'], [
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES   => false,
-            PDO::MYSQL_ATTR_USE_BUFFERED_QUERY => $buffered,
+            $my('ATTR_USE_BUFFERED_QUERY') => $buffered,
             // innodb_lock_wait_timeout: quem espera um bloqueio desiste em 10 s (padrão do MySQL: 50 s), antes de o navegador abortar a requisição
-            PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4, time_zone = '" . self::tzOffset() . "', innodb_lock_wait_timeout = 10",
+            $my('ATTR_INIT_COMMAND') => "SET NAMES utf8mb4, time_zone = '" . self::tzOffset() . "', innodb_lock_wait_timeout = 10",
             PDO::ATTR_TIMEOUT            => 10,
         ]);
     }

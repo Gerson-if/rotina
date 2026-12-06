@@ -8,7 +8,7 @@ declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/../app/bootstrap.php';
 
-use Rotina\{Backup, Config, Db, Installer, Jobs, Migrator, Scheduler, SqlSplitter, Updater, Util};
+use Rotina\{Backup, Config, Db, Installer, Jobs, Logs, Migrator, Scheduler, SqlSplitter, Updater, Util};
 
 // ----------------------------------------------------------------------------- utilitários CLI
 $G = "\033[32m"; $Y = "\033[33m"; $R = "\033[31m"; $Z = "\033[0m";
@@ -81,6 +81,10 @@ Sistema de Rotina — comandos (php bin/rotina.php <comando>)
   restore <arquivo> [--yes]   Restaura um backup gerado por este sistema
   update <pacote.zip|pasta> [--force]   Atualização segura (backup, migrations, troca, rollback automático)
   rollback [versão]       Volta o código para a versão anterior guardada
+  logs                    Lista os logs (atuais e antigos), o espaço usado e os limites
+  logs-clean [--old] [--days=N] [--clear]   Limpeza dos logs. Sem opções: aplica os limites agora (arquiva o que passou do tamanho e
+                          apaga antigos em excesso). --old apaga os arquivos antigos (com --days=N, só os com mais de N dias);
+                          --clear esvazia também os logs atuais
   cron                    Executa as rotinas agendadas UMA vez (redistribuição, métricas, backup). Agende a cada minuto
   cron-install            Instala o agendador no cron (a cada minuto), para tudo rodar SEM ninguém logado (use sudo)
   cron-remove             Remove o agendador do cron
@@ -219,6 +223,33 @@ TXT);
             if (!isset($opt['yes'])) { out('Releases guardadas: ' . (implode(', ', array_map('basename', Updater::releases())) ?: 'nenhuma')); }
             confirm('Voltar o CÓDIGO para a versão anterior (dados do banco não mudam).', $opt);
             Updater::rollback($args[0] ?? null, fn($m) => ok($m));
+            break;
+
+        case 'logs':
+            $files = Logs::files(); $u = Logs::usage($files);
+            foreach ($files as $f) out(sprintf('%s  %9s  %s%s', $f['mtime'], Util::human($f['size']), $f['name'], $f['archived'] ? '   (antigo)' : ''));
+            if (!$files) out('Nenhum arquivo de log.');
+            out(sprintf("\nTotal: %s em %d arquivo(s) — atuais %s, antigos %s", Util::human($u['total']), count($files), Util::human($u['current']), Util::human($u['archived'])));
+            out(sprintf('Limites: %s por log, %d antigos por log, %s, teto da pasta %s  (config "logs")', Util::human($u['limits']['maxFile']), $u['limits']['keepFiles'],
+                $u['limits']['keepDays'] > 0 ? 'até ' . $u['limits']['keepDays'] . ' dias' : 'sem limite de dias', Util::human($u['limits']['maxTotal'])));
+            break;
+
+        case 'logs-clean':
+            // não precisa de banco: só mexe em storage/logs
+            if (isset($opt['old']) || isset($opt['days'])) {
+                $days = isset($opt['days']) ? (int) $opt['days'] : 0;
+                if (isset($opt['days']) && (!ctype_digit((string) $opt['days']))) fail('--days precisa de um número inteiro (ex.: --days=7).');
+                $r = Logs::purge($days);
+                ok($r['deleted'] . ' arquivo(s) antigo(s) apagado(s) (' . Util::human($r['freed']) . ' liberados).');
+            } else {
+                $r = Logs::enforce();
+                ok($r['rotated'] . ' log(s) arquivado(s); ' . $r['deleted'] . ' antigo(s) apagado(s) (' . Util::human($r['freed']) . ' liberados).');
+            }
+            if (isset($opt['clear'])) {
+                $n = 0; $b = 0;
+                foreach (Logs::files() as $f) if (!$f['archived']) { $x = Logs::clear($f['name']); $n++; $b += $x['freed']; }
+                ok("$n log(s) atual(is) esvaziado(s) (" . Util::human($b) . ' liberados).');
+            }
             break;
 
         case 'cron':

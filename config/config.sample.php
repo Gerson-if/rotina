@@ -20,6 +20,9 @@ return [
     // logado, instale o agendador do servidor:  sudo ./rotina cron-install   (com ele, true ou false funcionam).
     'auto_cron' => true,                // tenta instalar sozinho o agendador (crontab do usuário) ao atualizar. false = só manual.
     'auto_jobs' => true,
+    // Logs (storage/logs): quando um arquivo passa de 'max_mb' ele é arquivado (app.20261206-112233.log) e um novo começa.
+    // Os arquivados são apagados sozinhos por quantidade ('keep_files' por log), por idade ('keep_days') e pelo teto da pasta.
+    'logs' => ['max_mb' => 5, 'keep_files' => 5, 'keep_days' => 30, 'max_total_mb' => 100],
     'backup' => [
         'auto' => true, 'time' => '02:30',
         'keep_daily' => 14, 'keep_monthly' => 6, 'keep_labeled' => 10,

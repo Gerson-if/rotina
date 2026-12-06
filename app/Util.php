@@ -58,7 +58,9 @@ final class Util
     public static function log(string $tag, string $msg): void
     {
         $dir = ROOT . '/storage/logs';
+        if (!is_dir($dir)) @mkdir($dir, 0770, true);   // instalações novas não trazem a pasta: sem ela o log ia parar no log do servidor web
         if (is_dir($dir) && is_writable($dir)) {
+            Logs::rotateIfNeeded("$dir/app.log");          // passou do limite de tamanho: arquiva e começa um novo
             @file_put_contents("$dir/app.log", sprintf("[%s] [%s] %s\n", date('Y-m-d H:i:s'), $tag, $msg), FILE_APPEND | LOCK_EX);
         } else {
             error_log("[rotina:$tag] $msg");

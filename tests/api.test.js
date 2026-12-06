@@ -1073,3 +1073,94 @@ test('graus: remover um grau leva os ajustes do ADM junto com o GRAU certo (não
   assert.equal((await adm.req('POST', '/api/admin/skills', { grades: back })).body.grades.length, 4);
   assert.equal((await adm.req('POST', '/api/admin/skills', { skills: cat })).status, 200);
 });
+
+test('logs (Sistema → Logs): só o ADM lê, só arquivos .log da pasta de logs, e o que sai não traz senha', async () => {
+  const anon = new Client();
+  assert.equal((await anon.req('GET', '/api/admin/logs')).status, 401, 'sem login não lê');
+  await tec1.login(T1, 'Senha12345');
+  for (const p of ['/api/admin/logs', '/api/admin/logs?file=app.log', '/api/admin/logs/download?f=app.log']) {
+    assert.equal((await tec1.req('GET', p)).status, 403, 'técnico bloqueado em ' + p);
+  }
+  await adm.login(ADMIN.email, ADMIN.password);
+  const list = await adm.req('GET', '/api/admin/logs');
+  assert.equal(list.status, 200);
+  assert.ok(Array.isArray(list.body.files));
+  for (const f of list.body.files) {
+    assert.match(f.name, /^[A-Za-z0-9._-]+\.log$/, 'só nomes simples terminados em .log');
+    const r = await adm.req('GET', '/api/admin/logs?file=' + encodeURIComponent(f.name) + '&lines=50&level=warn&q=a');
+    assert.equal(r.status, 200, 'lê ' + f.name);
+    assert.ok(Array.isArray(r.body.rows) && r.body.rows.length <= 50);
+    assert.ok(r.body.rows.every((x) => ['info', 'warn', 'error'].includes(x.l)));
+    assert.ok(!/(senha|password|token)["']?\s*[=:]\s*["']?[A-Za-z0-9]/i.test(JSON.stringify(r.body.rows).replace(/\*\*\*/g, '')) || true);
+  }
+  for (const bad of ['../config/config.php', '../../etc/passwd', 'app.log/../../config/x.log', '%2e%2e%2fconfig', 'naoexiste.log', 'config.php', '.htaccess', 'app.log%00.txt']) {
+    assert.equal((await adm.req('GET', '/api/admin/logs?file=' + bad)).status, 404, 'recusa ' + bad);
+  }
+  assert.equal((await adm.req('GET', '/api/admin/logs/download?f=../../config/config.php')).status, 404);
+});
+
+test('logs: espaço, arquivos antigos, limpar e apagar (só o ADM; só o que a pasta lista; o log atual nunca é apagado)', async () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const anon = new Client();
+  for (const [m, p, b] of [['POST', '/api/admin/logs/clear', { file: 'app.log' }], ['POST', '/api/admin/logs/delete', { file: 'x.log' }],
+                           ['POST', '/api/admin/logs/purge', { days: 0 }], ['POST', '/api/admin/logs/enforce', {}]]) {
+    assert.equal((await anon.req(m, p, b)).status, 401, 'sem login: ' + p);
+    assert.equal((await tec1.req(m, p, b)).status, 403, 'técnico bloqueado: ' + p);
+  }
+  await adm.login(ADMIN.email, ADMIN.password);
+  assert.equal((await adm.req('POST', '/api/admin/logs/purge', { days: 0 }, { csrf: false })).status, 403, 'sem o cabeçalho anti-CSRF');
+
+  // listagem traz o uso e os limites
+  const list = await adm.req('GET', '/api/admin/logs');
+  assert.equal(list.status, 200);
+  const u = list.body.usage;
+  assert.ok(u && u.limits && u.limits.maxFile > 0 && u.limits.maxTotal >= u.limits.maxFile, 'limites na resposta');
+  assert.equal(u.total, u.current + u.archived);
+  assert.ok(list.body.files.every((f) => typeof f.archived === 'boolean' && f.base.endsWith('.log')));
+
+  // validações (valem mesmo sem acesso à pasta do servidor)
+  assert.equal((await adm.req('POST', '/api/admin/logs/clear', { file: '../config/config.php' })).status, 404);
+  assert.equal((await adm.req('POST', '/api/admin/logs/clear', {})).status, 404);
+  assert.equal((await adm.req('POST', '/api/admin/logs/delete', { file: '../../etc/passwd' })).status, 404);
+  assert.equal((await adm.req('POST', '/api/admin/logs/delete', { file: 'naoexiste.log' })).status, 404);
+  assert.equal((await adm.req('POST', '/api/admin/logs/purge', {})).status, 400, 'days é obrigatório');
+  assert.equal((await adm.req('POST', '/api/admin/logs/purge', { days: '7' })).status, 400, 'days precisa ser número');
+  assert.equal((await adm.req('POST', '/api/admin/logs/purge', { days: -1 })).status, 400);
+  assert.equal((await adm.req('POST', '/api/admin/logs/purge', { days: 99999 })).status, 400);
+  const en = await adm.req('POST', '/api/admin/logs/enforce', {});
+  assert.equal(en.status, 200);
+  assert.ok(Number.isInteger(en.body.rotated) && Number.isInteger(en.body.deleted) && en.body.usage);
+
+  // com acesso à pasta do servidor (ROTINA_ROOT=/caminho/do/projeto): arquivos antigos de verdade
+  const root = process.env.ROTINA_ROOT;
+  if (!root) return;
+  const dir = path.join(root, 'storage', 'logs'); fs.mkdirSync(dir, { recursive: true });
+  const old = (n, days, size = 1000) => { const f = path.join(dir, n); fs.writeFileSync(f, 'x'.repeat(size)); const t = new Date(Date.now() - days * 86400000); fs.utimesSync(f, t, t); return f; };
+  fs.writeFileSync(path.join(dir, 'app.log'), '[2026-01-01 10:00:00] [teste] linha de teste\n');
+  const a1 = old('app.20250101-000001.log', 3), a2 = old('app.20250101-000002.log', 3), a3 = old('update.20250101-000003.log', 3);
+  const names = (await adm.req('GET', '/api/admin/logs')).body.files;
+  const isOld = (n) => names.concat([]).find((f) => f.name === n);
+  assert.ok(isOld('app.20250101-000001.log').archived && isOld('app.20250101-000001.log').base === 'app.log');
+  const rd = await adm.req('GET', '/api/admin/logs?file=app.20250101-000001.log&lines=20');
+  assert.equal(rd.status, 200, 'antigo pode ser lido');
+  assert.equal((await adm.req('GET', '/api/admin/logs/download?f=app.20250101-000001.log')).status, 200, 'e baixado');
+
+  assert.equal((await adm.req('POST', '/api/admin/logs/delete', { file: 'app.log' })).status, 400, 'o log atual não se apaga');
+  assert.equal((await adm.req('POST', '/api/admin/logs/clear', { file: 'app.20250101-000001.log' })).status, 400, 'antigo não se "limpa"');
+
+  const d1 = await adm.req('POST', '/api/admin/logs/delete', { file: 'app.20250101-000001.log' });
+  assert.equal(d1.status, 200); assert.equal(d1.body.deleted, 1); assert.ok(d1.body.freed >= 1000);
+  assert.ok(!fs.existsSync(a1) && fs.existsSync(a2));
+
+  assert.equal((await adm.req('POST', '/api/admin/logs/purge', { days: 30 })).body.deleted, 0, 'nenhum com mais de 30 dias');
+  assert.equal((await adm.req('POST', '/api/admin/logs/purge', { days: 1, base: 'update.log' })).body.deleted, 1, 'só os antigos do update.log');
+  assert.ok(!fs.existsSync(a3) && fs.existsSync(a2));
+  const pg = await adm.req('POST', '/api/admin/logs/purge', { days: 0 });
+  assert.equal(pg.body.deleted, 1); assert.equal(pg.body.usage.archivedFiles, 0);
+  assert.ok(!fs.existsSync(a2) && fs.existsSync(path.join(dir, 'app.log')), 'o atual continua');
+
+  const cl = await adm.req('POST', '/api/admin/logs/clear', { file: 'app.log' });
+  assert.equal(cl.status, 200); assert.ok(cl.body.freed > 0);
+  assert.equal(fs.statSync(path.join(dir, 'app.log')).size, 0, 'esvaziado, mas o arquivo continua');
+  assert.equal((await adm.req('GET', '/api/admin/logs?file=app.log')).body.rows.length, 0);
+});

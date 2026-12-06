@@ -45,7 +45,7 @@ final class Scheduler
         Db::q('INSERT INTO app_state (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)', ['sched_try', (string) time()]);
 
         if (DIRECTORY_SEPARATOR === '\\') return 'Agendador: Windows não suportado (use o Agendador de Tarefas para rodar "php bin/rotina.php cron" a cada minuto).';
-        if (is_file('/etc/cron.d/rotina')) return 'Agendador: já instalado em /etc/cron.d/rotina.';
+        if (@is_file('/etc/cron.d/rotina')) return 'Agendador: já instalado em /etc/cron.d/rotina.';
         if (!self::canExec()) return 'Agendador: o PHP não pode executar comandos aqui. No servidor, rode: sudo ./rotina cron-install';
 
         $o = []; $rc = 1;

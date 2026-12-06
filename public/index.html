@@ -543,6 +543,7 @@
           <div id="sub-system" class="nav-sub-list"><div class="nav-sub-inner">
             <button type="button" id="adm-sub-SYSGEN" data-title="Geral" onclick="admGo('SYSTEM','GENERAL')" title="Geral" class="nav-sub"><span class="sub-ico"><i class="fa-solid fa-gear"></i></span><span class="nav-label">Geral</span></button>
             <button type="button" id="adm-sub-SYSMON" data-title="Monitoramento" onclick="admGo('SYSTEM','MONITOR')" title="Monitoramento" class="nav-sub"><span class="sub-ico"><i class="fa-solid fa-heart-pulse"></i></span><span class="nav-label">Monitoramento</span></button>
+            <button type="button" id="adm-sub-SYSLOG" data-title="Logs" onclick="admGo('SYSTEM','LOGS')" title="Logs do sistema" class="nav-sub"><span class="sub-ico"><i class="fa-solid fa-file-lines"></i></span><span class="nav-label">Logs</span></button>
           </div></div>
         </div>
         <div class="sb-sep"></div>
@@ -1258,6 +1259,68 @@
         </div>
       </div>
 
+        <!-- Logs: erros, avisos e o passo a passo das atualizações, sem precisar abrir o servidor -->
+        <div id="sys-pane-logs" class="hidden space-y-6">
+          <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-lg font-bold text-white flex items-center gap-2"><i class="fa-solid fa-file-lines text-sky-400"></i> Logs do sistema</h3>
+                <p class="text-xs text-slate-400">Erros, avisos e o passo a passo das atualizações. Senhas e tokens aparecem ocultos (***).</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span id="lg-updated" class="text-[10px] text-slate-500"></span>
+                <button type="button" id="lg-live" onclick="logsToggleLive()" aria-pressed="false" title="Atualiza a cada 5 segundos enquanto esta página estiver aberta" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold flex items-center gap-2"><span id="lg-live-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>Ao vivo</button>
+                <button type="button" onclick="logsLoad(true)" title="Atualizar agora" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs"><i class="fa-solid fa-rotate"></i></button>
+              </div>
+            </div>
+            <div id="lg-files" class="flex flex-wrap gap-2"></div>
+            <!-- Espaço: os logs têm limite de tamanho; o que passa vira "arquivo antigo" e os antigos em excesso são apagados sozinhos -->
+            <div class="rounded-2xl bg-slate-950 border border-slate-800 px-4 py-3 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div id="lg-usage-text" class="text-xs text-slate-300"></div>
+                <button type="button" onclick="logsEnforce()" title="Arquiva o que passou do limite de tamanho e apaga os antigos em excesso, sem esperar a limpeza automática (a cada 10 minutos)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-bold whitespace-nowrap"><i class="fa-solid fa-broom mr-1.5"></i>Aplicar limites agora</button>
+              </div>
+              <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div id="lg-usage-bar" class="h-full rounded-full bg-sky-500 transition-all" style="width:0%"></div></div>
+              <p id="lg-usage-rules" class="text-[10px] text-slate-500"></p>
+            </div>
+            <details id="lg-old-box" class="rounded-2xl bg-slate-950 border border-slate-800">
+              <summary class="cursor-pointer select-none px-4 py-3 text-xs font-bold text-slate-200"><i class="fa-solid fa-box-archive text-slate-400 mr-2"></i>Arquivos antigos <span id="lg-old-count" class="font-normal text-slate-500"></span></summary>
+              <div class="px-4 pb-4 space-y-3">
+                <div class="flex flex-wrap items-center gap-2">
+                  <select id="lg-purge-days" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none">
+                    <option value="0">Todos os antigos</option><option value="30">Com mais de 30 dias</option><option value="7">Com mais de 7 dias</option><option value="1">Com mais de 1 dia</option>
+                  </select>
+                  <button type="button" onclick="logsPurge()" class="px-3 py-2 rounded-xl bg-rose-600/15 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 text-xs font-bold"><i class="fa-solid fa-trash-can mr-1.5"></i>Apagar antigos</button>
+                  <span class="text-[10px] text-slate-500">Os logs atuais não são apagados.</span>
+                </div>
+                <div id="lg-old" class="space-y-1.5"></div>
+              </div>
+            </details>
+            <div class="flex flex-col lg:flex-row gap-2 lg:items-center">
+              <div id="lg-levels" class="flex bg-slate-950 border border-slate-800 rounded-xl p-1 text-[11px] font-bold shrink-0"></div>
+              <div class="relative flex-1 min-w-0">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                <input id="lg-q" type="text" maxlength="120" oninput="dbn('lgq', () => logsLoad(false), 350)" placeholder="Buscar no log: PPPoE, usuário, palavra do erro..." class="w-full bg-slate-950 border border-slate-700 rounded-xl pl-8 pr-3 py-2 text-xs text-white focus:outline-none focus:border-brand-500">
+              </div>
+              <select id="lg-lines" onchange="logsLoad(true)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none shrink-0">
+                <option value="100">Últimas 100 linhas</option><option value="300" selected>Últimas 300 linhas</option><option value="600">Últimas 600 linhas</option><option value="1000">Últimas 1000 linhas</option>
+              </select>
+            </div>
+            <div id="lg-summary" class="text-[11px] text-slate-500 min-h-[1rem]"></div>
+            <div id="lg-view" class="bg-slate-950 border border-slate-800 rounded-2xl h-[58vh] min-h-[16rem] overflow-auto font-mono text-[11.5px] leading-relaxed"><div class="p-6"><div class="skeleton h-5 w-2/3 mb-2"></div><div class="skeleton h-5 w-1/2"></div></div></div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="logsCopy()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold"><i class="fa-regular fa-copy mr-1.5"></i>Copiar o que está na tela</button>
+                <button type="button" onclick="logsDownloadView()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold"><i class="fa-solid fa-download mr-1.5"></i>Baixar o que está na tela</button>
+                <a id="lg-dl" href="#" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold"><i class="fa-solid fa-file-arrow-down mr-1.5"></i>Baixar o arquivo inteiro</a>
+                <button type="button" id="lg-clear" onclick="logsClear()" title="Esvazia este log (o arquivo continua e volta a receber registros)" class="px-3 py-2 rounded-xl bg-rose-600/15 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 text-xs font-bold"><i class="fa-solid fa-eraser mr-1.5"></i>Limpar este log</button>
+                <button type="button" id="lg-del" onclick="logsDelete(LG.file)" title="Apaga este arquivo antigo" class="hidden px-3 py-2 rounded-xl bg-rose-600/15 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 text-xs font-bold"><i class="fa-solid fa-trash-can mr-1.5"></i>Apagar este arquivo</button>
+              </div>
+              <button type="button" onclick="logsToEnd()" class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold"><i class="fa-solid fa-arrow-down mr-1.5"></i>Ir para o fim</button>
+            </div>
+          </div>
+        </div>
+
         <!-- Monitoramento: acompanhar se o sistema está fazendo o que deveria (avançado) -->
         <div id="sys-pane-monitor" class="hidden space-y-6">
           <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4">
@@ -1683,7 +1746,7 @@
         <!-- KPIs Técnico Resumido -->
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
           <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
-            <div class="text-[10px] font-black text-slate-400 uppercase mb-1" title="Feitas na data selecionada, do total (feitas + as que ainda faltam em Minha Verificação)">Verificações da Data</div>
+            <div id="tec-kpi-title" class="text-[10px] font-black text-slate-400 uppercase mb-1" title="Feitas na data selecionada, do total (feitas + as que ainda faltam em Minha Verificação)">Verificações de Hoje</div>
             <div class="flex items-baseline gap-2 flex-wrap">
               <span id="tec-kpi-progress-text" class="text-2xl font-extrabold text-white">0 de 0</span>
               <span id="tec-kpi-progress-pct" class="text-xs font-bold text-brand-400">verificações</span>
@@ -1691,7 +1754,7 @@
             <div class="w-full bg-slate-950 rounded-full h-1.5 mt-2 overflow-hidden border border-slate-800">
               <div id="tec-kpi-progress-bar" class="bg-brand-500 h-full rounded-full transition-all" style="width: 0%"></div>
             </div>
-            <div id="tec-kpi-progress-left" class="text-[11px] text-slate-400 mt-1.5">Nenhuma verificação nesta data</div>
+            <div id="tec-kpi-progress-left" class="text-[11px] text-slate-400 mt-1.5">Nenhuma verificação hoje</div>
           </div>
 
           <div class="bg-slate-900 border border-rose-500/30 p-4 rounded-2xl bg-gradient-to-b from-rose-500/5 to-transparent">
@@ -1740,8 +1803,9 @@
         <div id="tec-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-start"></div>
 
         <div id="tec-active-empty" class="p-12 text-center bg-slate-900/50 border border-slate-800 rounded-3xl text-slate-500 hidden space-y-2">
-          <i class="fa-solid fa-circle-check text-4xl text-emerald-500"></i>
-          <p class="text-sm font-bold text-slate-300">Tudo limpo! Nenhuma verificação pendente para estes filtros.</p>
+          <i id="tec-empty-ico" class="fa-solid fa-circle-check text-4xl text-emerald-500"></i>
+          <p id="tec-empty-msg" class="text-sm font-bold text-slate-300">Tudo limpo! Nenhuma verificação pendente na sua fila.</p>
+          <button type="button" id="tec-empty-clear" onclick="tecClearFilters()" class="hidden mt-2 px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-400 text-white text-xs font-bold"><i class="fa-solid fa-xmark mr-1"></i>Limpar busca e filtros</button>
         </div>
 
         <!-- Paginação -->
@@ -2910,7 +2974,7 @@
       const old = todayStr; todayStr = now;
       const inp = document.getElementById('tec-date-filter');
       if (inp && (!inp.value || inp.value === old)) inp.value = now;      // só move o filtro se o técnico não escolheu outra data
-      if (state.currentUser) { try { renderAppScreen(); } catch (_) {} }
+      if (state.currentUser) { try { (typeof refreshFromServer === 'function' ? refreshFromServer(true) : Promise.resolve(renderAppScreen())).catch(() => renderAppScreen()); } catch (_) {} }   // novo dia: traz o 'hoje' do servidor e redesenha
     }, 60000);
 
     let state = {
@@ -3219,7 +3283,7 @@
       const mark = (id, on) => { const b = g(id); if (b) { b.dataset.active = on ? 'true' : 'false'; if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); } };
       const mode = state.vf.mode, view = state.usersView;
       mark('adm-sub-BATCH', mode !== 'SINGLE'); mark('adm-sub-SINGLE', mode === 'SINGLE');
-      mark('adm-sub-TEAM', view === 'TEAM'); mark('adm-sub-APPROVALS', view === 'APPROVALS'); mark('adm-sub-MANAGE', view === 'MANAGE'); mark('adm-sub-VACATION', view === 'VACATION'); mark('adm-sub-SYSGEN', state.sysView !== 'MONITOR'); mark('adm-sub-SYSMON', state.sysView === 'MONITOR');
+      mark('adm-sub-TEAM', view === 'TEAM'); mark('adm-sub-APPROVALS', view === 'APPROVALS'); mark('adm-sub-MANAGE', view === 'MANAGE'); mark('adm-sub-VACATION', view === 'VACATION'); mark('adm-sub-SYSGEN', state.sysView !== 'MONITOR' && state.sysView !== 'LOGS'); mark('adm-sub-SYSMON', state.sysView === 'MONITOR'); mark('adm-sub-SYSLOG', state.sysView === 'LOGS');
       { const rv = state.rankView, inR = tab === 'RANK'; mark('adm-sub-RKLEVELS', inR && rv === 'LEVELS'); mark('adm-sub-RKBOARD', inR && rv === 'BOARD'); mark('adm-sub-RKSKILLS', inR && rv === 'SKILLS'); }
       if (state.currentUser && state.currentUser.role === 'ADM') { if (!state.pf.loadedAt && !state.pf.loading) pfLoad(false); pfBadge(); }   // contadores de Pendências já no login, sem precisar abrir a tela
       if (state.currentUser && state.currentUser.role === 'ADM' && !state.vac.loaded && !state.vac.loading) vacLoad(false);   // 1ª vez: traz as férias para o selo do menu
@@ -3241,7 +3305,7 @@
       const t = g('topbar-title');
       if (t && tab === 'BATCHES') t.textContent = 'Verificação · ' + (mode === 'SINGLE' ? 'Atribuições únicas' : 'Conjuntos');
       else if (t && tab === 'RANK') t.textContent = 'Ranking & Habilidades · ' + ({ LEVELS: 'Níveis', BOARD: 'Ranking da equipe', SKILLS: 'Habilidades' }[state.rankView] || 'Níveis');
-      else if (t && tab === 'SYSTEM') t.textContent = 'Sistema · ' + (state.sysView === 'MONITOR' ? 'Monitoramento' : 'Geral');
+      else if (t && tab === 'SYSTEM') t.textContent = 'Sistema · ' + (state.sysView === 'MONITOR' ? 'Monitoramento' : state.sysView === 'LOGS' ? 'Logs' : 'Geral');
       else if (t && tab === 'APPROVALS') t.textContent = 'Equipe & Aprovações · ' + ({ TEAM: 'Equipe', APPROVALS: 'Aprovações', MANAGE: 'Gerenciar usuários', VACATION: 'Férias e afastamentos' }[view] || 'Equipe');
     }
 
@@ -3582,11 +3646,12 @@
 
     state.sysView = 'GENERAL';
     function sysSetView(v) {
-      state.sysView = v === 'MONITOR' ? 'MONITOR' : 'GENERAL';
+      state.sysView = v === 'MONITOR' ? 'MONITOR' : v === 'LOGS' ? 'LOGS' : 'GENERAL';
       byId('sys-pane-general').classList.toggle('hidden', state.sysView !== 'GENERAL');
       byId('sys-pane-monitor').classList.toggle('hidden', state.sysView !== 'MONITOR');
+      byId('sys-pane-logs').classList.toggle('hidden', state.sysView !== 'LOGS');
       sbRenderSubs();
-      if (state.sysView === 'MONITOR') monLoad(true); else loadSystemTab();
+      if (state.sysView === 'MONITOR') monLoad(true); else if (state.sysView === 'LOGS') logsInit(); else loadSystemTab();
     }
     // Monitoramento: mesma leitura da Redistribuição (admin/redistribution), mostrada completa
     let monData = null, monBusy = false;
@@ -3605,6 +3670,172 @@
       if (!sec || sec.classList.contains('hidden') || state.sysView !== 'MONITOR' || document.hidden || !state.currentUser || state.currentUser.role !== 'ADM') return;
       monLoad(false);
     }, 15000);
+
+
+    // ======================= Sistema → Logs =======================
+    // Lê storage/logs pelo servidor (admin/logs): app.log (sistema), update.log (atualizações), php-error.log (erros do PHP).
+    // Mostra o FIM do arquivo (mais novo embaixo), colore avisos e erros, busca texto e atualiza sozinho no modo "Ao vivo".
+    const LG = { file: '', files: [], level: 'all', live: false, busy: false, data: null, ready: false };
+    const LG_LEVELS = [['all', 'Tudo'], ['warn', 'Avisos e erros'], ['error', 'Só erros']];
+    const lgHuman = (n) => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1).replace('.', ',') + ' KB' : (n / 1048576).toFixed(1).replace('.', ',') + ' MB';
+    const lgDay = (t) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
+
+    async function logsInit() {
+      const r = await sysApi('GET', 'admin/logs');
+      if (!r.ok) { byId('lg-view').innerHTML = `<div class="p-6 text-rose-300">${esc((r.data && r.data.error) || 'Não foi possível ler os logs.')}</div>`; return; }
+      LG.files = r.data.files || []; LG.usage = r.data.usage || null;
+      if (!LG.files.some((f) => f.name === LG.file)) LG.file = (LG.files[0] || {}).name || '';
+      LG.ready = true;
+      logsRenderFiles();
+      if (!LG.file) { byId('lg-summary').textContent = ''; delete byId('lg-view').dataset.lg; logsRenderEmpty('Ainda não há nenhum arquivo de log. Eles aparecem quando o sistema registra o primeiro aviso, erro ou atualização.'); return; }
+      logsLoad(true);
+    }
+    function logsRenderFiles() {
+      const cur = LG.files.filter((f) => !f.archived), old = LG.files.filter((f) => f.archived);
+      const when = (f) => esc(sysFmt(f.mtime.replace(' ', 'T')));
+      byId('lg-files').innerHTML = cur.map((f) => {
+        const on = f.name === LG.file;
+        return `<button type="button" onclick="logsSetFile('${esc(f.name)}')" class="text-left px-3.5 py-2 rounded-xl border transition ${on ? 'bg-sky-500/15 border-sky-500/50 text-white' : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-600'}">
+          <span class="block text-xs font-bold">${esc(f.label)}</span><span class="block text-[10px] ${on ? 'text-sky-300' : 'text-slate-500'}">${esc(f.name)} · ${lgHuman(f.size)} · ${when(f)}</span></button>`;
+      }).join('');
+      byId('lg-old-count').textContent = old.length ? `· ${old.length} (${lgHuman(old.reduce((n, f) => n + f.size, 0))})` : '· nenhum';
+      byId('lg-old').innerHTML = old.length ? old.map((f) => {
+        const on = f.name === LG.file;
+        return `<div class="flex items-center gap-2 rounded-xl border px-3 py-2 ${on ? 'bg-sky-500/10 border-sky-500/40' : 'bg-slate-900 border-slate-800'}">
+          <button type="button" onclick="logsSetFile('${esc(f.name)}')" title="Ver este arquivo" class="flex-1 min-w-0 text-left">
+            <span class="block text-xs font-bold text-slate-200">${esc(f.label)} <span class="font-normal text-slate-500">· arquivado em ${when(f)}</span></span>
+            <span class="block text-[10px] text-slate-500 font-mono truncate">${esc(f.name)} · ${lgHuman(f.size)}</span></button>
+          <a href="api.php?r=admin/logs/download&f=${encodeURIComponent(f.name)}" title="Baixar" class="p-2 bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg transition"><i class="fa-solid fa-download"></i></a>
+          <button type="button" onclick="logsDelete('${esc(f.name)}')" title="Apagar este arquivo" class="p-2 bg-slate-950 hover:bg-rose-500/20 text-rose-400 border border-slate-800 rounded-lg transition"><i class="fa-solid fa-trash-can"></i></button>
+        </div>`;
+      }).join('') : '<div class="text-xs text-slate-500 text-center py-4">Nenhum arquivo antigo. Quando um log passa do limite de tamanho, ele aparece aqui e um novo começa.</div>';
+      const sel = LG.files.find((f) => f.name === LG.file), isOld = !!(sel && sel.archived);
+      byId('lg-clear').classList.toggle('hidden', isOld || !sel);
+      byId('lg-del').classList.toggle('hidden', !isOld);
+      byId('lg-dl').href = LG.file ? 'api.php?r=admin/logs/download&f=' + encodeURIComponent(LG.file) : '#';
+      logsRenderUsage();
+    }
+    function logsRenderUsage() {
+      const u = LG.usage; if (!u) return;
+      const L = u.limits, pct = Math.min(100, Math.round(u.total / L.maxTotal * 100));
+      byId('lg-usage-text').innerHTML = `Os logs ocupam <b class="text-white">${lgHuman(u.total)}</b> de ${lgHuman(L.maxTotal)} <span class="text-slate-500">(${u.currentFiles} atual(is) + ${u.archivedFiles} antigo(s))</span>`;
+      const bar = byId('lg-usage-bar'); bar.style.width = Math.max(pct, u.total ? 2 : 0) + '%';
+      bar.className = 'h-full rounded-full transition-all ' + (pct >= 90 ? 'bg-rose-500' : pct >= 70 ? 'bg-amber-500' : 'bg-sky-500');
+      byId('lg-usage-rules').textContent = `Cada log é arquivado ao passar de ${lgHuman(L.maxFile)}; guardamos até ${L.keepFiles} antigo(s) de cada` + (L.keepDays ? ` por até ${L.keepDays} dias` : '') + '. A limpeza é automática (a cada 10 minutos) e os limites ficam em config/config.php (logs).';
+    }
+    function logsRenderLevels() {
+      const c = (LG.data && LG.data.counts) || { info: 0, warn: 0, error: 0 };
+      const n = { all: c.info + c.warn + c.error, warn: c.warn + c.error, error: c.error };
+      byId('lg-levels').innerHTML = LG_LEVELS.map(([k, label]) => {
+        const on = LG.level === k, tone = k === 'error' ? 'bg-rose-600' : k === 'warn' ? 'bg-amber-500' : 'bg-brand-500';
+        return `<button type="button" onclick="logsSetLevel('${k}')" aria-pressed="${on}" class="px-3 py-1.5 rounded-lg transition whitespace-nowrap ${on ? tone + ' text-white' : 'text-slate-400 hover:text-white'}">${label} <span class="opacity-70">${n[k]}</span></button>`;
+      }).join('');
+    }
+    function logsSetFile(f) { LG.file = f; LG.data = null; logsRenderFiles(); logsLoad(true); }
+    function logsSetLevel(l) { LG.level = l; logsLoad(true); }
+    function logsRenderEmpty(msg) {
+      byId('lg-view').innerHTML = `<div class="h-full flex flex-col items-center justify-center text-center gap-2 p-8 text-slate-400 font-sans"><i class="fa-solid fa-circle-check text-3xl text-emerald-500"></i><p class="text-sm">${esc(msg)}</p></div>`;
+    }
+    // destaca o texto buscado sem quebrar o HTML (escapa tudo e só então marca)
+    function lgHl(text, q) {
+      if (!q) return esc(text);
+      const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'); let out = '', last = 0;
+      text.replace(re, (m, i) => { out += esc(text.slice(last, i)) + '<mark class="bg-amber-400/40 text-white rounded px-0.5">' + esc(m) + '</mark>'; last = i + m.length; return m; });
+      return out + esc(text.slice(last));
+    }
+    async function logsLoad(manual) {
+      if (!LG.file || LG.busy) return;
+      LG.busy = true;
+      const q = byId('lg-q').value.trim(), lines = parseInt(byId('lg-lines').value, 10) || 300;
+      const r = await sysApi('GET', `admin/logs&file=${encodeURIComponent(LG.file)}&lines=${lines}&level=${LG.level}&q=${encodeURIComponent(q)}`);
+      LG.busy = false;
+      if (!r.ok) { if (manual) showToast((r.data && r.data.error) || 'Não foi possível ler o log.', 'error'); return; }
+      LG.data = r.data;
+      const v = byId('lg-view'), atBottom = v.scrollHeight - v.scrollTop - v.clientHeight < 40, keep = v.scrollTop, first = !v.dataset.lg;
+      logsRenderLevels();
+      const f = LG.files.find((x) => x.name === LG.file); if (f) { f.size = r.data.size; f.mtime = r.data.mtime; logsRenderFiles(); }
+      byId('lg-updated').textContent = 'atualizado ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const d = r.data, filtered = !!q || LG.level !== 'all';
+      const isOld = !!(f && f.archived);
+      byId('lg-summary').innerHTML = (isOld ? '<span class="text-sky-300 font-bold">Arquivo antigo (só leitura)</span> · ' : '') + `${d.shown} ${d.shown === 1 ? 'linha' : 'linhas'}${d.matched > d.shown ? ` (de ${d.matched} que combinam)` : ''} · ${lgHuman(d.size)} · alterado em ${esc(sysFmt(d.mtime.replace(' ', 'T')))}`
+        + (d.partial ? ' · <span class="text-amber-300">arquivo grande: mostrando só o final (use "Baixar o arquivo inteiro" para ver tudo)</span>' : '');
+      if (!d.rows.length) { logsRenderEmpty(filtered ? 'Nenhuma linha com esse filtro.' : 'Este log está vazio. É um bom sinal: nada foi registrado.'); v.dataset.lg = '1'; return; }
+      let day = '', html = '';
+      for (const row of d.rows) {
+        const dd = lgDay(row.t);
+        if (dd && dd !== day) { day = dd; html += `<div class="sticky top-0 z-10 px-3 py-1 bg-slate-900/95 backdrop-blur text-[10px] font-black uppercase tracking-wider text-slate-400 border-y border-slate-800 font-sans">${dd}</div>`; }
+        const tone = row.l === 'error' ? ['border-rose-500', 'bg-rose-500/5', 'text-rose-200'] : row.l === 'warn' ? ['border-amber-500', 'bg-amber-500/5', 'text-amber-200'] : ['border-transparent', '', 'text-slate-300'];
+        html += `<div class="flex gap-2 px-3 py-0.5 border-l-2 ${tone[0]} ${tone[1]} hover:bg-slate-900/70">
+          <span class="text-slate-500 shrink-0 tabular-nums">${row.t ? esc(row.t.slice(11)) : '        '}</span>
+          ${row.g ? `<span class="shrink-0 self-start mt-0.5 px-1.5 rounded bg-slate-800 text-slate-300 text-[10px] leading-4">${esc(row.g)}</span>` : ''}
+          <span class="min-w-0 whitespace-pre-wrap break-words ${tone[2]}">${lgHl(row.m, q)}</span></div>`;
+      }
+      v.innerHTML = html; v.dataset.lg = '1';
+      if (first || manual === true && atBottom || atBottom) v.scrollTop = v.scrollHeight; else v.scrollTop = keep;   // quem está lendo mais acima não é puxado para o fim
+    }
+    // ---- limpeza: esvaziar o log atual, apagar antigos, aplicar os limites (cada uma pede confirmação e fica na auditoria) ----
+    const lgDoneMsg = (r, fallback) => r.data.freed ? `${fallback} (${lgHuman(r.data.freed)} liberados).` : fallback + '.';
+    async function logsAfter() { LG.data = null; await logsInit(); }
+    async function logsClear() {
+      const f = LG.files.find((x) => x.name === LG.file); if (!f || f.archived) return;
+      if (!(await askConfirm({ tone: 'danger', title: 'Limpar este log?', ok: 'Limpar', html: `<p>O conteúdo de <b class="text-slate-100">${esc(f.label)}</b> (${lgHuman(f.size)}) será apagado. O arquivo continua e volta a receber registros.</p><p class="text-slate-400">Para guardar uma cópia, baixe antes. Isso não pode ser desfeito.</p>` }))) return;
+      const r = await sysApi('POST', 'admin/logs/clear', { file: f.name });
+      if (!r.ok) return showToast((r.data && r.data.error) || 'Não foi possível limpar o log.', 'error');
+      showToast(lgDoneMsg(r, 'Log limpo'), 'success'); logsAfter();
+    }
+    async function logsDelete(name) {
+      const f = LG.files.find((x) => x.name === name); if (!f || !f.archived) return;
+      if (!(await askConfirm({ tone: 'danger', title: 'Apagar este arquivo antigo?', ok: 'Apagar', html: `<p class="font-mono text-slate-100 break-all">${esc(f.name)}</p><p>${lgHuman(f.size)} · arquivado em ${esc(sysFmt(f.mtime.replace(' ', 'T')))}. A exclusão é definitiva.</p>` }))) return;
+      const r = await sysApi('POST', 'admin/logs/delete', { file: f.name });
+      if (!r.ok) return showToast((r.data && r.data.error) || 'Não foi possível apagar o arquivo.', 'error');
+      if (LG.file === f.name) LG.file = '';
+      showToast(lgDoneMsg(r, 'Arquivo apagado'), 'success'); logsAfter();
+    }
+    async function logsPurge() {
+      const days = parseInt(byId('lg-purge-days').value, 10) || 0;
+      const old = LG.files.filter((f) => f.archived && (days === 0 || Date.parse(f.mtime.replace(' ', 'T')) < Date.now() - days * 86400000));
+      if (!old.length) return showToast(days ? `Nenhum arquivo antigo com mais de ${days} dia(s).` : 'Não há arquivos antigos para apagar.', 'info');
+      const bytes = old.reduce((n, f) => n + f.size, 0);
+      if (!(await askConfirm({ tone: 'danger', title: 'Apagar arquivos antigos?', ok: 'Apagar antigos', html: `<p>Serão apagados <b class="text-slate-100">${old.length} arquivo(s)</b> (${lgHuman(bytes)}), ${days ? `os com mais de ${days} dia(s)` : 'todos os antigos'}.</p><p class="text-slate-400">Os logs atuais não são tocados. A exclusão é definitiva.</p>` }))) return;
+      const r = await sysApi('POST', 'admin/logs/purge', { days });
+      if (!r.ok) return showToast((r.data && r.data.error) || 'Não foi possível apagar os arquivos antigos.', 'error');
+      if (LG.files.some((f) => f.name === LG.file && f.archived)) LG.file = '';
+      showToast(r.data.deleted ? lgDoneMsg(r, `${r.data.deleted} arquivo(s) apagado(s)`) : 'Nada foi apagado.', r.data.deleted ? 'success' : 'info'); logsAfter();
+    }
+    async function logsEnforce() {
+      const r = await sysApi('POST', 'admin/logs/enforce', {});
+      if (!r.ok) return showToast((r.data && r.data.error) || 'Não foi possível aplicar os limites.', 'error');
+      const d = r.data;
+      showToast(d.rotated || d.deleted ? `${d.rotated} log(s) arquivado(s), ${d.deleted} antigo(s) apagado(s) (${lgHuman(d.freed)} liberados).` : 'Tudo dentro dos limites. Nada a fazer.', d.rotated || d.deleted ? 'success' : 'info');
+      if (LG.files.some((f) => f.name === LG.file && f.archived) && d.deleted) LG.file = '';
+      logsAfter();
+    }
+    function logsToEnd() { const v = byId('lg-view'); v.scrollTo({ top: v.scrollHeight, behavior: 'smooth' }); }
+    function logsToggleLive() {
+      LG.live = !LG.live;
+      byId('lg-live').setAttribute('aria-pressed', LG.live);
+      byId('lg-live').classList.toggle('border-emerald-500/60', LG.live);
+      byId('lg-live-dot').className = 'w-2 h-2 rounded-full ' + (LG.live ? 'bg-emerald-400 ic-blink' : 'bg-slate-500');
+      if (LG.live) logsLoad(false);
+    }
+    setInterval(() => {
+      const sec = byId('adm-section-system');
+      if (!LG.live || !sec || sec.classList.contains('hidden') || state.sysView !== 'LOGS' || document.hidden || !state.currentUser || state.currentUser.role !== 'ADM') return;
+      logsLoad(false);
+    }, 5000);
+    const logsText = () => ((LG.data && LG.data.rows) || []).map((r) => (r.t ? `[${r.t}] ` : '') + (r.g ? `[${r.g}] ` : '') + r.m).join('\n');
+    async function logsCopy() {
+      const t = logsText(); if (!t) return showToast('Não há linhas na tela para copiar.', 'warning');
+      try { await navigator.clipboard.writeText(t); }
+      catch (_) { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (__) {} ta.remove(); }
+      showToast('Linhas copiadas.', 'success');
+    }
+    function logsDownloadView() {
+      const t = logsText(); if (!t) return showToast('Não há linhas na tela para baixar.', 'warning');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t + '\n'], { type: 'text/plain;charset=utf-8' }));
+      a.download = (LG.file || 'log').replace(/\.log$/, '') + '-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.txt';
+      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    }
 
     async function loadSystemTab() {
       loadBrandingAdmin();
@@ -5831,12 +6062,12 @@ function pfBadge() {
       initAdmDashboard();
     }
 
-    function initTecDashboard() {
-      const filterDateInput = document.getElementById('tec-date-filter');
-      if (!filterDateInput.value) {
-        filterDateInput.value = state.tecFilterDate;
-      }
+    // "Hoje" no fuso do negócio: o servidor informa o dia a cada carga (state.today); sem ele, vale o relógio deste aparelho
+    const bizToday = () => state.today || todayStr;
+    const fmtDay = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || '')); return m ? `${m[3]}/${m[2]}/${m[1]}` : '--/--/----'; };
 
+    function initTecDashboard() {
+      const fi = byId('tec-date-filter'); if (fi && !fi.value) fi.value = bizToday();   // abre sempre em hoje; o técnico pode escolher outra data
       renderTecDashboard();
       teamPulse();
     }
@@ -5877,8 +6108,11 @@ function pfBadge() {
     }
 
     function renderTecDashboard() {
-      const selectedDate = document.getElementById('tec-date-filter').value || todayStr;
+      const fi = byId('tec-date-filter');
+      const selectedDate = (fi && fi.value) || bizToday();
       state.tecFilterDate = selectedDate;
+      const isToday = selectedDate === bizToday();   // o título e as frases dizem "hoje" só quando a data escolhida é hoje
+      const kt = byId('tec-kpi-title'); if (kt) kt.textContent = isToday ? 'Verificações de Hoje' : `Verificações de ${fmtDay(selectedDate).slice(0, 5)}`;
 
       const myAllTasks = state.tasks.filter(t => t.techEmail === state.currentUser.email);
       const myActiveTasks = myAllTasks.filter(t => !t.finalizado && !t.pendente);   // pendentes saem da fila: vão para a área compartilhada
@@ -5924,8 +6158,8 @@ function pfBadge() {
       document.getElementById('tec-kpi-progress-text').innerText = `${dayDone} de ${dayTotal}`;
       document.getElementById('tec-kpi-progress-pct').innerText = dayTotal === 1 ? 'verificação' : 'verificações';
       document.getElementById('tec-kpi-progress-bar').style.width = `${dayPct}%`;
-      document.getElementById('tec-kpi-progress-left').innerText = dayTotal === 0 ? 'Nenhuma verificação nesta data'
-        : dayLeft === 0 ? 'Tudo concluído nesta data'
+      document.getElementById('tec-kpi-progress-left').innerText = dayTotal === 0 ? (isToday ? 'Nenhuma verificação hoje' : 'Nenhuma verificação nesta data')
+        : dayLeft === 0 ? (isToday ? 'Tudo concluído hoje' : 'Tudo concluído nesta data')
         : `Faltam ${dayLeft} ${dayLeft === 1 ? 'verificação' : 'verificações'} (${dayPct}% feito)`;
       document.getElementById('tec-kpi-overdue').innerText = myOverdue;
       document.getElementById('tec-kpi-resolved').innerText = myResolved;
@@ -6015,6 +6249,15 @@ function pfBadge() {
         </div>`;
     }
 
+    // Zera a busca e a prioridade da fila. Concluir ou deixar pendente a verificação buscada chama isto sozinho:
+    // sem isso, o texto da busca ficava no campo e a fila parecia "limpa" mesmo com verificações esperando.
+    function tecResetFilters() {
+      const q = byId('tec-active-search'); if (q) q.value = '';
+      const pf = byId('tec-active-priority-filter'); if (pf) pf.value = 'ALL';
+      state.tecActivePage = 1;
+    }
+    function tecClearFilters() { tecResetFilters(); renderTecDashboard(); }
+
     function startNextTask() {
       const next = state.tasks.filter((t) => t.techEmail === state.currentUser.email && !t.finalizado && !t.pendente && !t.emExecucao).sort(tecQueueSort)[0];
       if (!next) return;
@@ -6085,6 +6328,15 @@ function pfBadge() {
 
       if (paginated.length === 0) {
         grid.innerHTML = '';
+        // Fila vazia de verdade x busca/filtro escondendo a fila (antes os dois casos mostravam "Tudo limpo!")
+        const q = (byId('tec-active-search')?.value || '').trim(), pf = byId('tec-active-priority-filter')?.value || 'ALL';
+        const hidden = activeTasks.length > 0 && (q || pf !== 'ALL');
+        const ico = byId('tec-empty-ico'), msg = byId('tec-empty-msg'), clr = byId('tec-empty-clear');
+        if (ico) ico.className = hidden ? 'fa-solid fa-magnifying-glass text-4xl text-amber-400' : 'fa-solid fa-circle-check text-4xl text-emerald-500';
+        if (msg) msg.textContent = hidden
+          ? `Nenhuma verificação encontrada${q ? ` para “${q}”` : ''}${pf !== 'ALL' ? ` com prioridade ${pf.toLowerCase()}` : ''}. Você tem ${activeTasks.length} na fila.`
+          : 'Tudo limpo! Nenhuma verificação pendente na sua fila.';
+        if (clr) clr.classList.toggle('hidden', !hidden);
         emptyBox.classList.remove('hidden');
         return;
       }
@@ -6422,7 +6674,7 @@ function pfBadge() {
       if (!task) return false;
       if (!isDone) return reopenAsNew(task);
       task.finalizado = isDone;
-      if (isDone) { task.emExecucao = false; task.finishedAt = naiveStr(srvNow()); }   // vai para o topo do histórico na hora; o servidor confirma o horário oficial
+      if (isDone) { task.emExecucao = false; task.finishedAt = naiveStr(srvNow()); tecResetFilters(); }   // vai para o topo do histórico na hora; o servidor confirma o horário oficial
       saveStorage();
       showToast(isDone ? 'Verificação concluída e movida para o histórico!' : 'Verificação reaberta para a fila ativa!', 'success');
       renderTecDashboard();
@@ -6564,7 +6816,7 @@ function pfBadge() {
       pendingLeaveId = null;
       saveStorage();
       workObsBase.delete(t.id);
-      closeModal('modal-pending'); closeModal('modal-work'); currentWorkTaskId = null;
+      closeModal('modal-pending'); closeModal('modal-work'); currentWorkTaskId = null; tecResetFilters();
       showToast('Deixada em "Pendentes de contato". Qualquer técnico pode assumir e continuar.', 'success');
       renderTecDashboard();
     }
@@ -9836,6 +10088,6 @@ function pfBadge() {
     }, true);
 
   </script>
-  <script src="api-adapter.js?v=1.14.7"></script>   <!-- ?v= força o navegador a buscar a versão nova -->
+  <script src="api-adapter.js?v=1.14.11"></script>   <!-- ?v= força o navegador a buscar a versão nova -->
 </body>
 </html>

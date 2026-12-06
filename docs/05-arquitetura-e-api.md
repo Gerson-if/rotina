@@ -271,6 +271,7 @@ Rodam **depois de responder ao usuário**, protegidas por trava no banco (nunca 
 | Métricas do dia | A cada 30 min | Atualiza `daily_metrics` |
 | Fechamento e manutenção | Depois das 00:10 | Fecha o dia anterior; aplica a retenção da auditoria; limpa tentativas antigas |
 | Backup | Diário, depois das 02:30 | Backup automático com rotação |
+| Logs | A cada 10 min | `Logs::enforce()`: arquiva logs acima de `logs.max_mb` e apaga antigos por quantidade, idade e teto da pasta |
 
 Disparam por: **agendador do servidor** (`./rotina cron`, instalado por `./rotina cron-install`, ou `rotina.php worker`; **não dependem de login**),
 e "de carona" por `bootstrap`, `stamp` e pela rota pública `branding/login` (redistribuição). Se `auto_jobs` estiver `false`, só o agendador as dispara.
@@ -290,6 +291,7 @@ O instalador gera o essencial (`db`, `secret`, `tz`). As demais chaves usam o pa
 | `audit_retention_days` | 365 | Retenção da auditoria geral |
 | `auto_jobs` | `true` | Rotinas "de carona" nas requisições (reforço). Com o agendador do servidor pode ficar `true` ou `false` |
 | `backup` | `auto`, `02:30`, 14 diários, 6 mensais, 10 rotulados | Backup automático e rotação |
+| `logs` | `max_mb` 5, `keep_files` 5, `keep_days` 30, `max_total_mb` 100 | Limites de `storage/logs`: tamanho de cada log (passou, vira `nome.AAAAMMDD-HHMMSS.log`), antigos guardados por log, idade máxima (0 = sem limite de idade) e teto da pasta |
 
 **Configuração da Redistribuição** (guardada no banco, em `app_state`, chave `redist`; editada pela tela):
 

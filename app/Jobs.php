@@ -7,6 +7,7 @@ namespace Rotina;
  *   - métricas do dia a cada 30 min
  *   - após 00:10: fecha métricas de ontem + manutenção (retenção da auditoria, conjuntos órfãos, destravar contas)
  *   - backup diário depois do horário configurado
+ *   - a cada 10 min: logs grandes viram arquivo antigo e os antigos em excesso são apagados (Logs::enforce)
  * Quem dispara runDue():
  *   - O AGENDADOR DO SERVIDOR (recomendado, não depende de ninguém logado): `./rotina cron-install` (cron a cada minuto)
  *     ou `php bin/rotina.php worker` (serviço contínuo, veja deploy/rotina-worker.service);
@@ -78,6 +79,15 @@ final class Jobs
                     self::setState('metrics_ts', (string) time());
                     $log('métricas de hoje atualizadas');
                 });
+            });
+        }
+
+        // logs: a cada 10 min arquiva os que passaram do tamanho e apaga os antigos (quantidade, idade e teto da pasta)
+        if ($now - (int) self::state('logs_ts') >= 600) {
+            self::safe('logs', static function () use ($now, $log) {
+                self::setState('logs_ts', (string) $now);
+                $r = Logs::enforce();
+                if ($r['rotated'] || $r['deleted']) $log("logs: {$r['rotated']} arquivado(s), {$r['deleted']} antigo(s) apagado(s) (" . Util::human($r['freed']) . ' liberados)');
             });
         }
 

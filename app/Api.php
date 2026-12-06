@@ -57,6 +57,33 @@ final class Api
                 case 'verification/audit': self::verificationAudit(); return;
                 case 'verification/search': self::verificationSearch(); return;
                 case 'admin/system':          self::admin(); Http::json(System::status()); return;
+                case 'admin/logs':            self::admin();   // Sistema → Logs: lista os arquivos ou lê o fim de um deles
+                                              if (isset($_GET['file'])) Http::json(Logs::read((string) $_GET['file'], (int) ($_GET['lines'] ?? 300), (string) ($_GET['level'] ?? 'all'), Util::cut((string) ($_GET['q'] ?? ''), 120)));
+                                              else { $files = Logs::files(); Http::json(['files' => $files, 'usage' => Logs::usage($files)]); }
+                                              return;
+                // limpeza dos logs: esvaziar o atual, apagar um antigo, apagar vários antigos, aplicar os limites agora (tudo auditado)
+                case 'admin/logs/clear':      self::needPost($method); $u = self::admin(); $b = Http::body(10 * 1024);
+                                              $f = is_string($b['file'] ?? null) ? $b['file'] : '';
+                                              $r = Logs::clear($f);
+                                              Util::audit($u['id'], 'LOG_CLEAR', 'log', $f, ['freed' => $r['freed']], Util::clientIp());
+                                              Http::json(['ok' => true] + $r + ['usage' => Logs::usage()]); return;
+                case 'admin/logs/delete':     self::needPost($method); $u = self::admin(); $b = Http::body(10 * 1024);
+                                              $f = is_string($b['file'] ?? null) ? $b['file'] : '';
+                                              $r = Logs::delete($f);
+                                              Util::audit($u['id'], 'LOG_DELETE', 'log', $f, ['freed' => $r['freed']], Util::clientIp());
+                                              Http::json(['ok' => true] + $r + ['usage' => Logs::usage()]); return;
+                case 'admin/logs/purge':      self::needPost($method); $u = self::admin(); $b = Http::body(10 * 1024);
+                                              if (!isset($b['days']) || !is_int($b['days'])) throw new HttpError(400, 'Informe há quantos dias (0 = todos os antigos).', 'VALIDATION');
+                                              $base = is_string($b['base'] ?? null) ? $b['base'] : '';
+                                              $r = Logs::purge($b['days'], $base);
+                                              Util::audit($u['id'], 'LOG_PURGE', 'log', $base !== '' ? $base : null, ['days' => $b['days'], 'deleted' => $r['deleted'], 'freed' => $r['freed']], Util::clientIp());
+                                              Http::json(['ok' => true] + $r + ['usage' => Logs::usage()]); return;
+                case 'admin/logs/enforce':    self::needPost($method); $u = self::admin();
+                                              $r = Logs::enforce();
+                                              Util::audit($u['id'], 'LOG_ENFORCE', 'log', null, $r, Util::clientIp());
+                                              Http::json(['ok' => true] + $r + ['usage' => Logs::usage()]); return;
+                case 'admin/logs/download':   $u = self::admin(); Util::audit($u['id'], 'LOG_DOWNLOAD', 'log', (string) ($_GET['f'] ?? ''), null, Util::clientIp());
+                                              Logs::download((string) ($_GET['f'] ?? '')); return;
                 case 'admin/redistribution':  $u = self::admin();
                                               if ($method === 'POST') {
                                                   $cfg = Redistribution::save(Http::body(10 * 1024));

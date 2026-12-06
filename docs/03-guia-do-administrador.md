@@ -109,6 +109,26 @@ A lista global de **todas** as verificações, com busca por PPPoE e filtros por
 
 ---
 
+### Logs (ver o que o sistema registrou, sem abrir o servidor)
+Menu **Sistema → Logs**. Mostra o **final** de cada arquivo de `storage/logs`, com o mais novo embaixo:
+- **Sistema** (`app.log`): avisos e erros das rotinas (férias, redistribuição, backup...) e falhas da API.
+- **Atualizações** (`update.log`): o passo a passo de cada atualização, útil quando o atualizador recusa um pacote (por exemplo, o erro 422).
+- **Erros do PHP** (`php-error.log`): erros e avisos do próprio PHP.
+
+Você pode filtrar por **Tudo / Avisos e erros / Só erros**, buscar um texto (PPPoE, nome, parte do erro), escolher quantas linhas ver e ligar o **Ao vivo** (atualiza a cada 5 segundos). Linhas com erro ficam em vermelho e avisos em amarelo. Há botões para **copiar** ou **baixar o que está na tela** e para **baixar o arquivo inteiro** (este download fica registrado na auditoria).
+
+Segurança: só o administrador acessa; só são lidos arquivos `.log` dessa pasta; e **senhas, tokens e cookies aparecem como `***`**. Em arquivos muito grandes a tela mostra só o final (cerca de 512 KB); use *Baixar o arquivo inteiro* para ver tudo.
+
+**Os logs não crescem sem limite.** Quando um log passa de **5 MB**, ele é guardado como **arquivo antigo** (por exemplo `app.20261206-112233.log`) e um novo começa. O sistema mantém os **5 antigos mais recentes de cada log**, apaga os que têm **mais de 30 dias** e não deixa a pasta passar de **100 MB** (nesse caso apaga os antigos mais velhos primeiro). Essa limpeza roda sozinha a cada 10 minutos. A barra *Os logs ocupam x de y* mostra o espaço usado.
+
+O que você pode fazer pela tela:
+- **Arquivos antigos** (lista recolhível): clique num para **ver** o conteúdo (somente leitura), use o ícone de download para **baixar** ou o de lixeira para **apagar** aquele arquivo.
+- **Apagar antigos**: apaga **todos** os antigos ou só os com **mais de 30, 7 ou 1 dia**. Os logs atuais não são tocados.
+- **Limpar este log**: esvazia o log atual (o arquivo continua e volta a receber registros). Baixe antes se quiser guardar uma cópia.
+- **Aplicar limites agora**: faz na hora a limpeza automática (arquiva o que passou do tamanho e apaga o excedente).
+
+Toda ação pede confirmação, é definitiva e fica registrada na auditoria (`LOG_CLEAR`, `LOG_DELETE`, `LOG_PURGE`, `LOG_ENFORCE`). Os limites mudam em `config/config.php` (chave `logs`: `max_mb`, `keep_files`, `keep_days`, `max_total_mb`).
+
 ## 6. Procedimentos
 
 São as opções que o técnico escolhe no atendimento (ex.: "Troca de equipamento").

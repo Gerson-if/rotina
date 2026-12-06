@@ -24,6 +24,12 @@ final class Config
             'keep_monthly' => 6,
             'keep_labeled' => 10,           // pre-update, pre-restore, manual
         ],
+        'logs' => [                         // arquivos de storage/logs: nunca crescem sem limite
+            'max_mb'       => 5,            // tamanho máximo de cada log; passou disso, vira arquivo antigo e um novo começa
+            'keep_files'   => 5,            // quantos arquivos antigos guardar de cada log
+            'keep_days'    => 30,           // apaga antigos com mais de N dias (0 = não apaga por idade)
+            'max_total_mb' => 100,          // teto da pasta de logs inteira: passando, apaga os antigos mais velhos
+        ],
         'db' => ['host' => 'localhost', 'port' => 3306, 'name' => '', 'user' => '', 'password' => ''],
         'secret' => '',
     ];

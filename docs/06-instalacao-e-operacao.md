@@ -164,7 +164,8 @@ Para exportar manualmente: **Exportar → Rápido → SQL**. Antes de importar p
 ## 7. Rotinas agendadas
 
 O que roda: **redistribuição de pendências** (a cada ~1 min, se ligada); métricas do dia a cada 30 min; após 00:10, fechamento do dia
-anterior e manutenção (retenção da auditoria, limpeza de tentativas antigas); backup diário. Usam lock no banco (execuções simultâneas
+anterior e manutenção (retenção da auditoria, limpeza de tentativas antigas); backup diário; a cada 10 min, o limite de tamanho dos logs
+(arquiva o que passou de 5 MB e apaga os antigos em excesso). Usam lock no banco (execuções simultâneas
 não duplicam trabalho).
 
 **Quem dispara (leia: é o que decide se a redistribuição roda sem ninguém logado):**
@@ -215,7 +216,13 @@ sistema aberto** (logado ou na tela de login). Para rodar sozinha, 24 h, rode **
 ./rotina migrate                # aplicar migrations pendentes (a atualização já faz isso)
 curl -s http://IP/api.php?r=healthz      # {"status":"ok",...}  (monitoramento)
 tail -f storage/logs/app.log    # erros da aplicação
+./rotina logs                   # logs atuais e antigos, espaço usado e limites
+./rotina logs-clean             # aplica agora os limites dos logs (arquiva o grande, apaga antigos em excesso)
+./rotina logs-clean --old --days=7   # apaga os arquivos antigos com mais de 7 dias (sem --days: todos os antigos)
+./rotina logs-clean --clear     # também esvazia os logs atuais
 ```
+Os logs têm limite de tamanho (`logs` em `config/config.php`; padrão: 5 MB por arquivo, 5 antigos por log, 30 dias, 100 MB no total) e se
+limpam sozinhos. Pela tela: **Sistema → Logs**.
 Rode sempre pelo `./rotina` (ou `sudo -u www-data php bin/rotina.php`): ele executa como o dono dos arquivos, evitando que backups
 e logs fiquem com dono errado (o que faria o site falhar ao gravá-los).
 Opções avançadas: `config/config.sample.php` (todas comentadas).

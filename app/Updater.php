@@ -56,7 +56,7 @@ final class Updater
         if ($win) { foreach (['C:\\xampp\\php\\php.exe', 'C:\\php\\php.exe', 'C:\\wamp64\\bin\\php\\php.exe'] as $x) $c[] = $x; }
         $c[] = $exe;                                                   // está no PATH?
         foreach (array_unique($c) as $bin) {
-            if ($bin !== $exe && !is_file($bin)) continue;
+            if ($bin !== $exe && !@is_file($bin)) continue;   // @: com open_basedir (hospedagem/aaPanel) caminhos fora da pasta dão aviso a cada checagem
             $o = []; $rc = 1;
             @exec(escapeshellarg($bin) . ' -v 2>&1', $o, $rc);
             $first = (string) ($o[0] ?? '');
@@ -68,6 +68,7 @@ final class Updater
     private static function say(callable $log, string $m): void
     {
         $log($m);
+        Logs::rotateIfNeeded(ROOT . '/storage/logs/update.log');
         @file_put_contents(ROOT . '/storage/logs/update.log', '[' . date('Y-m-d H:i:s') . '] ' . $m . "\n", FILE_APPEND);
     }
 
@@ -129,7 +130,7 @@ final class Updater
     // =========================================================================================
     public static function run(string $source, bool $force, callable $log): void
     {
-        foreach (['Util', 'Config', 'Db', 'Migrator', 'Backup', 'SqlSplitter'] as $c) class_exists('Rotina\\' . $c);   // carrega antes da troca
+        foreach (['Util', 'Config', 'Db', 'Migrator', 'Backup', 'SqlSplitter', 'Logs'] as $c) class_exists('Rotina\\' . $c);   // carrega antes da troca
 
         // ---- 1. pré-checagens ----
         if (!Config::installed()) throw new \RuntimeException('Sistema não instalado.');
