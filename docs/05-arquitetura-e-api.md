@@ -225,6 +225,22 @@ Métodos que alteram dados exigem **POST** e o cabeçalho anti-CSRF; a sessão v
 | `profile/skills` | POST | ADM | Ajusta as habilidades de um técnico: `{userId, skills:[{id, level: null\|0..N, note}]}` (null = automático, 0 = ocultar) |
 | `admin/rank` | POST | ADM | Grava `rules` (regra de XP) e/ou `levels` (nome, XP mínimo, descrição, arte, `fx` e `speed`: animação do elo e velocidade em %, 50 a 200, padrão `auto`/100; de 2 a 10 níveis, `lvl: null` cria um nível novo e quem não vier na lista é removido, com a numeração refeita pela posição). Com `track: "adm"` grava o ranking dos administradores (e `category`) |
 | `admin/rank/art` | POST | ADM | Envia (`image` = data URL) ou remove (`image` = null) a imagem do emblema de `lvl` (`track: "adm"` para os administradores) |
+| `levelup` | GET | logado | Celebração de subida de nível **pendente** da pessoa (`when=late` na primeira conferência ao abrir o sistema; o ADM define se vira celebração, aviso ou nada) (ou `pending: null`) e a configuração pública (`sound`, `volume`, `suspense`, versão dos sons). Não registra nada; na primeira chamada só anota o nível atual |
+| `levelup/ack` | POST | logado | `{lvl}`: a celebração até esse nível foi vista (nunca passa do nível que a pessoa realmente tem) |
+| `levelup/audio` | GET | logado | O som enviado pelo ADM (`kind=prep` ou `reveal`; `v` na URL para cache) |
+| `levelup/decos` | GET | logado | Decorações de perfil: as que algum nível oferece, em que nível abrem, se a pessoa já desbloqueou e qual está usando |
+| `profile/deco` | POST | logado | `{deco: chave \| null}`: equipa uma decoração já desbloqueada (ou tira); `deco` por pessoa também vem no `rank` |
+| `levelup/bg` | GET | logado | A imagem de uma arte de plano de fundo (`id`); cache longo (cada arte tem id próprio e nunca muda) |
+| `profile/bg` | POST | logado | `{bg: chave \| null}`: equipa um plano de fundo já desbloqueado (pronto, ou `u<id>` de arte do ADM) ou tira |
+| `admin/levelup/bg` | POST | ADM | `{name, file (data URL JPG/PNG/WebP, até 3 MB)}`: envia uma arte (de 300×100 a 4096×4096 px; o conteúdo é conferido) |
+| `admin/levelup/bg/gif` | POST | ADM | `{id, name, poster (data URL JPEG do 1º quadro)}`: fecha o envio de um GIF feito em pedaços por `admin/levelup/audio/chunk`. Limites: 4 MB, 1000×500 px, 150 quadros, 30 s, 24 M de pixels; o servidor só lê o cabeçalho e os blocos, sem decodificar. `levelup/bg` aceita `p=1` para o poster |
+| `admin/levelup/bg/delete` | POST | ADM | `{id}`: apaga a arte, retira as recompensas que a usavam e limpa quem a usava |
+| `admin/levelup` | GET | ADM | Estado do painel: configuração geral, sons, celebração de cada nível (`tec` e `adm`) e pessoas (nível, `ack` e situação) |
+| `admin/levelup/save` | POST | ADM | Grava `settings` (`enabled`, `adm`, `sound`, `volume` 0–150, `suspense`) e/ou a celebração de um nível: `track`, `lvl` e `cel` (`on`, `theme`, `msg` até 240, `rewards` até 3 de `{icon, title, desc}`) |
+| `admin/levelup/audio/chunk` | POST | ADM | Um pedaço (corpo cru, até 1 MB) do som: `?id=<24 hex>&o=<offset>`; fora de ordem é recusado |
+| `admin/levelup/audio/finish` | POST | ADM | `{id, kind: prep \| reveal, name}`: fecha o envio (até 8 MB; o tipo é conferido pelos bytes) e guarda em `storage/levelup/` |
+| `admin/levelup/audio` | POST | ADM | `{kind}`: remove o som (volta ao padrão) |
+| `admin/levelup/manage` | POST | ADM | `{action: replay \| seen, userId}` ou `{action: seen_all}`: mostrar de novo, marcar como vista ou marcar todos |
 | `admin/skills` | POST | ADM | Grava o catálogo inteiro (`skills`, quem não vier é excluído) e/ou os graus (`grades`; `lvl` em cada item = grau de origem, `null` = novo, para os ajustes do ADM acompanharem o grau) |
 | `verification/audit` | GET | logado | Linha do tempo de uma verificação |
 | `verification/search` | GET | logado | Busca de verificações concluídas (*Soluções da equipe*) |

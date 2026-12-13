@@ -22,14 +22,16 @@
   <!-- FontAwesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <!-- Google Fonts Inter -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Cinzel:wght@600;700;800&family=Outfit:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <!-- Celebração de subida de nível (overlay criado só quando alguém sobe) -->
+  <link rel="stylesheet" href="levelup.css?v=1.19.0">
 
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
-          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Outfit', 'Inter', 'sans-serif'], epic: ['Cinzel', 'Georgia', 'serif'] },
           colors: {
             brand: {
               50: '#f0f9ff',
@@ -565,6 +567,7 @@
             <button type="button" id="adm-sub-RKLEVELS" data-title="Níveis" onclick="rankGo('LEVELS')" title="Níveis, emblemas e regra de XP" class="nav-sub"><span class="sub-ico"><i class="fa-solid fa-layer-group"></i></span><span class="nav-label">Níveis</span></button>
             <button type="button" id="adm-sub-RKBOARD" data-title="Ranking da equipe" onclick="rankGo('BOARD')" title="Ranking da equipe" class="nav-sub"><span class="sub-ico"><i class="fa-solid fa-trophy"></i></span><span class="nav-label">Ranking da equipe</span></button>
             <button type="button" id="adm-sub-RKSKILLS" data-title="Habilidades" onclick="rankGo('SKILLS')" title="Graus e catálogo de habilidades" class="nav-sub"><span class="sub-ico"><i class="fa-solid fa-medal"></i></span><span class="nav-label">Habilidades</span></button>
+            <button type="button" id="adm-sub-RKCEL" data-title="Celebração" onclick="rankGo('CELEBRATE')" title="Tela de comemoração ao subir de nível" class="nav-sub"><span class="sub-ico"><i class="fa-solid fa-wand-magic-sparkles"></i></span><span class="nav-label">Celebração</span></button>
           </div></div>
           <button type="button" onclick="switchAdmSubTab('NEWSINGLE')" id="adm-subtab-NEWSINGLE" data-title="Atribuição Única" title="Atribuição Única" class="nav-item">
             <span class="nav-ico"><i class="fa-solid fa-plus"></i></span><span class="nav-label">Atribuição Única</span>
@@ -643,9 +646,11 @@
       <!-- Usuário logado: perfil/configurações e sair, juntos aqui no cabeçalho -->
       <div class="flex items-center gap-2 sm:gap-3 shrink-0">
         <div onclick="openModalUserProfile()" title="Meu perfil e configurações" class="flex items-center gap-3 bg-slate-950/80 hover:bg-slate-950 px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl border border-slate-800 cursor-pointer transition">
+          <span id="user-avatar-wrap" class="relative shrink-0 inline-flex">
           <div id="user-avatar" class="w-8 h-8 rounded-lg bg-brand-500/20 text-brand-400 border border-brand-500/30 flex items-center justify-center font-bold text-xs uppercase overflow-hidden">
             US
           </div>
+          </span>
           <div class="text-xs text-left hidden md:block">
             <div id="user-display-name" class="font-bold text-slate-100 flex items-center gap-1.5">
               <span>Carregando...</span>
@@ -2478,6 +2483,27 @@
     </div>
   </div>
 
+  <!-- MODAL: CELEBRAÇÃO DE UM NÍVEL (ADM: tema, mensagem e recompensas; os dados são gravados na hora, ao Salvar) -->
+  <div id="modal-lua" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-[72] flex items-center justify-center p-3 sm:p-4 hidden">
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl animate-fadeIn overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="lua-m-title">
+      <div class="p-4 sm:p-5 border-b border-slate-800 flex justify-between items-start gap-3 shrink-0">
+        <div class="min-w-0">
+          <span id="lua-m-eyebrow" class="mdl-eyebrow block text-[10px] font-black text-amber-400 uppercase tracking-widest">Nível</span>
+          <h3 id="lua-m-title" class="mdl-title font-black text-xl text-white truncate">Celebração</h3>
+        </div>
+        <button type="button" onclick="luaEditClose()" aria-label="Fechar" class="text-slate-400 hover:text-white p-1.5 shrink-0"><i class="fa-solid fa-xmark text-xl"></i></button>
+      </div>
+      <div id="lua-m-body" class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4"></div>
+      <div class="p-3 sm:p-4 border-t border-slate-800 flex justify-between items-center gap-2 shrink-0">
+        <button type="button" onclick="luaEditTest()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-amber-500/20 text-slate-200 hover:text-amber-200 border border-slate-700 text-xs font-bold transition"><i class="fa-solid fa-play mr-1.5"></i>Testar</button>
+        <div class="flex gap-2 text-xs font-bold">
+          <button type="button" onclick="luaEditClose()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition">Cancelar</button>
+          <button type="button" onclick="luaEditSave()" class="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white transition"><i class="fa-solid fa-floppy-disk mr-1.5"></i>Salvar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: ARTE DO EMBLEMA (o ADM escolhe uma arte pronta ou envia a própria imagem) -->
   <div id="modal-rank-art" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-[74] flex items-center justify-center p-3 sm:p-4 hidden">
     <div class="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl animate-fadeIn overflow-hidden">
@@ -2522,6 +2548,16 @@
               <button type="button" id="prof-photo-remove" onclick="profPhotoRemove()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-rose-600/30 text-slate-300 hover:text-rose-200 border border-slate-700 font-bold"><i class="fa-solid fa-trash mr-1.5"></i>Remover</button>
             </div>
             <span class="text-[10px] text-slate-500 mt-1.5 block">A foto é salva na hora e ajustada automaticamente (quadrada).</span>
+          </div>
+        </div>
+        <div id="prof-deco-box" class="hidden pb-3 border-b border-slate-800">
+          <div class="text-slate-300 font-bold uppercase tracking-wider mb-1.5">Decoração do perfil</div>
+          <div id="prof-deco-list" class="flex flex-wrap gap-2.5"></div>
+          <span id="prof-deco-hint" class="text-[10px] text-slate-500 mt-1.5 block"></span>
+          <div id="prof-bg-wrap" class="hidden mt-3">
+            <div class="text-slate-300 font-bold uppercase tracking-wider mb-1.5">Plano de fundo do perfil</div>
+            <div id="prof-bg-list" class="flex flex-wrap gap-2.5"></div>
+            <span id="prof-bg-hint" class="text-[10px] text-slate-500 mt-1.5 block"></span>
           </div>
         </div>
         <button type="button" id="prof-view-box" onclick="openMyProfileFromSettings()" class="hidden w-full items-center gap-3 text-left rounded-xl border border-brand-500/30 bg-brand-500/10 hover:bg-brand-500/20 px-3 py-2.5 transition">
@@ -3284,7 +3320,7 @@
       const mode = state.vf.mode, view = state.usersView;
       mark('adm-sub-BATCH', mode !== 'SINGLE'); mark('adm-sub-SINGLE', mode === 'SINGLE');
       mark('adm-sub-TEAM', view === 'TEAM'); mark('adm-sub-APPROVALS', view === 'APPROVALS'); mark('adm-sub-MANAGE', view === 'MANAGE'); mark('adm-sub-VACATION', view === 'VACATION'); mark('adm-sub-SYSGEN', state.sysView !== 'MONITOR' && state.sysView !== 'LOGS'); mark('adm-sub-SYSMON', state.sysView === 'MONITOR'); mark('adm-sub-SYSLOG', state.sysView === 'LOGS');
-      { const rv = state.rankView, inR = tab === 'RANK'; mark('adm-sub-RKLEVELS', inR && rv === 'LEVELS'); mark('adm-sub-RKBOARD', inR && rv === 'BOARD'); mark('adm-sub-RKSKILLS', inR && rv === 'SKILLS'); }
+      { const rv = state.rankView, inR = tab === 'RANK'; mark('adm-sub-RKLEVELS', inR && rv === 'LEVELS'); mark('adm-sub-RKBOARD', inR && rv === 'BOARD'); mark('adm-sub-RKSKILLS', inR && rv === 'SKILLS'); mark('adm-sub-RKCEL', inR && rv === 'CELEBRATE'); }
       if (state.currentUser && state.currentUser.role === 'ADM') { if (!state.pf.loadedAt && !state.pf.loading) pfLoad(false); pfBadge(); }   // contadores de Pendências já no login, sem precisar abrir a tela
       if (state.currentUser && state.currentUser.role === 'ADM' && !state.vac.loaded && !state.vac.loading) vacLoad(false);   // 1ª vez: traz as férias para o selo do menu
       if (state.currentUser && state.currentUser.role === 'ADM' && !teamState.loaded) teamPreload();   // 1ª vez: traz a equipe para o número do menu já sair certo
@@ -3304,7 +3340,7 @@
       // título da barra superior com a subseção
       const t = g('topbar-title');
       if (t && tab === 'BATCHES') t.textContent = 'Verificação · ' + (mode === 'SINGLE' ? 'Atribuições únicas' : 'Conjuntos');
-      else if (t && tab === 'RANK') t.textContent = 'Ranking & Habilidades · ' + ({ LEVELS: 'Níveis', BOARD: 'Ranking da equipe', SKILLS: 'Habilidades' }[state.rankView] || 'Níveis');
+      else if (t && tab === 'RANK') t.textContent = 'Ranking & Habilidades · ' + ({ LEVELS: 'Níveis', BOARD: 'Ranking da equipe', SKILLS: 'Habilidades', CELEBRATE: 'Celebração' }[state.rankView] || 'Níveis');
       else if (t && tab === 'SYSTEM') t.textContent = 'Sistema · ' + (state.sysView === 'MONITOR' ? 'Monitoramento' : state.sysView === 'LOGS' ? 'Logs' : 'Geral');
       else if (t && tab === 'APPROVALS') t.textContent = 'Equipe & Aprovações · ' + ({ TEAM: 'Equipe', APPROVALS: 'Aprovações', MANAGE: 'Gerenciar usuários', VACATION: 'Férias e afastamentos' }[view] || 'Equipe');
     }
@@ -7799,12 +7835,34 @@ function pfBadge() {
     const avatarInner = (name, id, v) => v > 0
       ? `<img src="${avatarUrl(id, v)}" alt="" class="w-full h-full object-cover" draggable="false" onerror="this.replaceWith(document.createTextNode('${esc(initialsOf(name))}'))">`
       : esc(initialsOf(name));
-    const avatarHtml = (name, size, pi, id, v) => `<div class="relative shrink-0"><div class="${size} rounded-2xl bg-gradient-to-br ${avatarCls(name)} flex items-center justify-center font-black text-white shadow-lg overflow-hidden">${avatarInner(name, id, v || 0)}</div>
+    // decoração de perfil (moldura) de cada pessoa: vem do ranking já carregado (RK.board / RK.adm.board) e só vale se desbloqueada (o servidor confere)
+    const DECO_BY = {}, BG_BY = {};
+    function decoSync() {
+      Object.keys(DECO_BY).forEach((k) => delete DECO_BY[k]);
+      Object.keys(BG_BY).forEach((k) => delete BG_BY[k]);
+      [...(RK.board || []), ...((RK.adm && RK.adm.board) || [])].forEach((b) => {
+        if (b.deco && /^[a-z]{2,16}$/.test(b.deco)) DECO_BY[b.id] = b.deco;
+        if (b.bg && /^(?:[ua]\d{1,9}|[a-z]{2,16})$/.test(b.bg)) BG_BY[b.id] = b.bg;
+      });
+    }
+    // plano de fundo do perfil (recompensa): pronto (classe CSS lu-bg-<chave>), arte estática (u<id>) ou GIF animado (a<id>).
+    // O GIF tem um "poster" (1º quadro): as listas e miniaturas usam o poster; o GIF só anima no perfil e, na equipe, ao passar o mouse (ver levelup.css).
+    const isArt = (k) => /^[ua]\d{1,9}$/.test(k || '');
+    const isAnim = (k) => /^a\d{1,9}$/.test(k || '');
+    const bgUrl = (k, poster) => `api.php?r=levelup/bg&id=${k.slice(1)}${poster ? '&p=1' : ''}`;
+    const bgClass = (k) => isArt(k) ? 'lu-pbg lu-pbg-img' + (isAnim(k) ? ' lu-pbg-anim' : '') : 'lu-pbg lu-bg-' + k;
+    const bgCls = (id) => BG_BY[id] ? ` ${bgClass(BG_BY[id])}${isAnim(BG_BY[id]) ? ' lu-pbg-live' : ''} p-4 rounded-2xl` : '';   // cabeçalho do perfil: o GIF anima
+    // o mesmo plano de fundo, como pré-visualização atrás do cartão da pessoa na equipe (com véu escuro para o texto continuar legível)
+    const teamBgCls = (id) => BG_BY[id] ? ` ${bgClass(BG_BY[id])}${isAnim(BG_BY[id]) ? ' lu-pbg-hover' : ''} lu-pbg-card` : '';   // equipe: o GIF só anima ao passar o mouse
+    const bgStyle = (id) => { const k = BG_BY[id]; if (!k || !isArt(k)) return ''; return isAnim(k) ? ` style="--lu-poster:url(${bgUrl(k, true)});--lu-anim:url(${bgUrl(k)})"` : ` style="background-image:url(${bgUrl(k)})"`; };
+    const decoCls = (id, small) => DECO_BY[id] ? ` lu-deco lu-deco-${DECO_BY[id]}${small ? ' lu-deco-sm' : ''}` : '';
+    const avatarHtml = (name, size, pi, id, v) => `<div class="relative shrink-0${decoCls(id)}"><div class="${size} rounded-2xl bg-gradient-to-br ${avatarCls(name)} flex items-center justify-center font-black text-white shadow-lg overflow-hidden">${avatarInner(name, id, v || 0)}</div>
       <span class="pdot ${pi.dot}">${pi.ring ? '<span class="ic-ring"></span>' : ''}</span></div>`;
 
     function renderHeaderAvatar() {
       const u = state.currentUser, el = byId('user-avatar');
       if (!u || !el) return;
+      const w = byId('user-avatar-wrap'); if (w) w.className = 'relative shrink-0 inline-flex' + decoCls(u.id, true);
       if ((u.avatarV || 0) > 0) el.innerHTML = `<img src="${avatarUrl(u.id, u.avatarV)}" alt="" class="w-full h-full object-cover" draggable="false">`;
       else el.textContent = initialsOf(u.name);
     }
@@ -7813,11 +7871,73 @@ function pfBadge() {
     function profPhotoRefresh() {
       const u = state.currentUser, own = u && byId('prof-user-id').value === u.id;
       byId('prof-photo-box').classList.toggle('hidden', !own);
+      byId('prof-deco-box').classList.toggle('hidden', !own);
       if (!own) return;
+      decoPickerRefresh();
       byId('prof-photo-preview').innerHTML = avatarInner(u.name, u.id, u.avatarV || 0);
       byId('prof-photo-preview').className = `w-20 h-20 text-2xl rounded-2xl bg-gradient-to-br ${avatarCls(u.name)} flex items-center justify-center font-black text-white shadow-lg overflow-hidden shrink-0`;
       byId('prof-photo-remove').classList.toggle('hidden', !(u.avatarV > 0));
       byId('prof-photo-btn-label').textContent = u.avatarV > 0 ? 'Trocar foto' : 'Escolher foto';
+    }
+
+    // ----- decorações de perfil: as que a pessoa já desbloqueou (recompensas das celebrações de nível) e as que ainda faltam -----
+    const DP = { items: [], equipped: null, bgs: [], bgEq: null, loaded: false, busy: false };
+    async function decoPickerRefresh() {
+      const r = await rotinaApi('GET', '/api/levelup/decos');
+      if (r.ok) { DP.items = r.data.items; DP.equipped = r.data.equipped; DP.bgs = (r.data.bgs && r.data.bgs.items) || []; DP.bgEq = r.data.bgs ? r.data.bgs.equipped : null; DP.loaded = true; }
+      decoPickerRender(); bgPickerRender();
+    }
+    function bgPickerRender() {
+      const wrap = byId('prof-bg-wrap'), box = byId('prof-bg-list'), hint = byId('prof-bg-hint'); if (!wrap || !box) return;
+      wrap.classList.toggle('hidden', !DP.bgs.length);
+      if (!DP.bgs.length) return;
+      const thumb = (k) => isArt(k) ? `style="background-image:url(${bgUrl(k, true)})"` : '';
+      const cls = (k) => isArt(k) ? '' : 'lu-bg-' + k;
+      const none = `<button type="button" onclick="bgEquip(null)" aria-pressed="${!DP.bgEq}" title="Sem plano de fundo" class="w-[4.5rem] flex flex-col items-center gap-1 text-[10px] ${!DP.bgEq ? 'text-white' : 'text-slate-400 hover:text-slate-200'}"><span class="lu-bg-thumb flex items-center justify-center bg-slate-900 ${!DP.bgEq ? 'ring-2 ring-brand-400' : ''}"><i class="fa-solid fa-ban text-slate-500"></i></span>Nenhum</button>`;
+      box.innerHTML = none + DP.bgs.map((d) => {
+        const on = DP.bgEq === d.key;
+        return `<button type="button" ${d.unlocked ? `onclick="bgEquip('${esc(d.key)}')"` : 'disabled'} aria-pressed="${on}" title="${esc(d.name)}${d.unlocked ? '' : ' · desbloqueia no nível ' + d.lvl + ' (' + esc(d.lvlName) + ')'}" class="w-[4.5rem] flex flex-col items-center gap-1 text-[10px] ${on ? 'text-white' : d.unlocked ? 'text-slate-400 hover:text-slate-200' : 'text-slate-600 cursor-not-allowed'}">
+          <span class="relative lu-bg-thumb ${cls(d.key)} ${on ? 'ring-2 ring-brand-400' : ''} ${d.unlocked ? '' : 'opacity-40 grayscale'}" ${thumb(d.key)}>${isAnim(d.key) ? '<span class="lu-gif-badge">GIF</span>' : ''}${d.unlocked ? '' : '<i class="fa-solid fa-lock absolute -bottom-1 -right-1 text-[9px] bg-slate-900 rounded-full p-1 text-slate-400"></i>'}</span>
+          <span class="leading-tight text-center truncate w-full">${d.unlocked ? esc(d.name) : 'Nv ' + d.lvl}</span></button>`;
+      }).join('');
+      const got = DP.bgs.filter((d) => d.unlocked).length;
+      hint.textContent = `${got} de ${DP.bgs.length} desbloqueado${DP.bgs.length === 1 ? '' : 's'}. O plano de fundo aparece no seu perfil para toda a equipe.`;
+    }
+    async function bgEquip(key) {
+      if (DP.busy) return; DP.busy = true;
+      try {
+        const r = await rotinaApi('POST', '/api/profile/bg', { bg: key });
+        if (!r.ok) { showToast((r.data && r.data.error) || 'Não foi possível trocar o plano de fundo.', 'error'); return; }
+        DP.bgEq = r.data.bg; bgPickerRender();
+        if (state.currentUser) { if (r.data.bg) BG_BY[state.currentUser.id] = r.data.bg; else delete BG_BY[state.currentUser.id]; }
+        showToast(r.data.bg ? 'Plano de fundo equipado.' : 'Plano de fundo removido.', 'success');
+        rankLoad(true);
+      } finally { DP.busy = false; }
+    }
+    function decoPickerRender() {
+      const box = byId('prof-deco-list'), hint = byId('prof-deco-hint'); if (!box) return;
+      const u = state.currentUser;
+      if (!DP.items.length) { box.innerHTML = ''; hint.textContent = DP.loaded ? 'Ainda não há decorações. O administrador pode oferecê-las como recompensa ao subir de nível.' : ''; return; }
+      const none = `<button type="button" onclick="decoEquip(null)" aria-pressed="${!DP.equipped}" title="Sem decoração" class="w-14 flex flex-col items-center gap-1 text-[10px] ${!DP.equipped ? 'text-white' : 'text-slate-400 hover:text-slate-200'}"><span class="w-11 h-11 rounded-2xl border ${!DP.equipped ? 'border-brand-400 bg-slate-800' : 'border-slate-700 bg-slate-900'} flex items-center justify-center"><i class="fa-solid fa-ban text-slate-500"></i></span>Nenhuma</button>`;
+      box.innerHTML = none + DP.items.map((d) => {
+        const on = DP.equipped === d.key;
+        return `<button type="button" ${d.unlocked ? `onclick="decoEquip('${d.key}')"` : 'disabled'} aria-pressed="${on}" title="${esc(d.name)}${d.unlocked ? '' : ' · desbloqueia no nível ' + d.lvl + ' (' + esc(d.lvlName) + ')'}" class="w-14 flex flex-col items-center gap-1 text-[10px] ${on ? 'text-white' : d.unlocked ? 'text-slate-400 hover:text-slate-200' : 'text-slate-600 cursor-not-allowed'}">
+          <span class="relative m-1 lu-deco lu-deco-${esc(d.key)} lu-deco-sm w-11 h-11 rounded-2xl ${on ? 'bg-slate-700' : 'bg-slate-800'} flex items-center justify-center text-lg ${d.unlocked ? '' : 'opacity-40 grayscale'}">${esc(d.icon)}${d.unlocked ? '' : '<i class="fa-solid fa-lock absolute -bottom-1 -right-1 text-[9px] bg-slate-900 rounded-full p-1 text-slate-400"></i>'}</span>
+          <span class="leading-tight text-center truncate w-full">${d.unlocked ? esc(d.name.replace('Moldura ', '')) : 'Nv ' + d.lvl}</span></button>`;
+      }).join('');
+      const got = DP.items.filter((d) => d.unlocked).length;
+      hint.textContent = `${got} de ${DP.items.length} desbloqueada${DP.items.length === 1 ? '' : 's'}. Elas aparecem ao redor da sua foto para toda a equipe. As bloqueadas abrem ao chegar ao nível indicado.`;
+    }
+    async function decoEquip(key) {
+      if (DP.busy) return; DP.busy = true;
+      try {
+        const r = await rotinaApi('POST', '/api/profile/deco', { deco: key });
+        if (!r.ok) { showToast((r.data && r.data.error) || 'Não foi possível trocar a decoração.', 'error'); return; }
+        DP.equipped = r.data.deco; decoPickerRender();
+        if (state.currentUser) { if (r.data.deco) DECO_BY[state.currentUser.id] = r.data.deco; else delete DECO_BY[state.currentUser.id]; renderHeaderAvatar(); }
+        showToast(r.data.deco ? 'Decoração equipada.' : 'Decoração removida.', 'success');
+        rankLoad(true);
+      } finally { DP.busy = false; }
     }
 
     // recorta no centro (quadrado) e reduz para 256x256 JPEG: leve e padronizada
@@ -7974,7 +8094,7 @@ function pfBadge() {
     // cartão de um ADMINISTRADOR na equipe: sem fila nem indicadores de atendimento; mostra a categoria superior e o nível no ranking dos ADM
     function admMemberCard(m, pi, showAccess) {
       const fmtAbs = (sec) => new Date(Date.now() - sec * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-      return `<div onclick="openTechProfile('${esc(m.id)}')" role="button" tabindex="0" onkeydown="if (event.key === 'Enter') openTechProfile('${esc(m.id)}')" title="Abrir perfil" class="tcard tm-item cursor-pointer bg-slate-900 border border-violet-500/30 rounded-3xl p-5 flex flex-col gap-3 shadow-xl hover:border-violet-400/60 transition">
+      return `<div onclick="openTechProfile('${esc(m.id)}')" role="button" tabindex="0" onkeydown="if (event.key === 'Enter') openTechProfile('${esc(m.id)}')" title="Abrir perfil" class="tcard tm-item cursor-pointer bg-slate-900 border border-violet-500/30 rounded-3xl p-5 flex flex-col gap-3 shadow-xl hover:border-violet-400/60 transition${teamBgCls(m.id)}"${bgStyle(m.id)}>
         <div class="flex items-start gap-3">
           ${avatarHtml(m.name, 'w-14 h-14 text-lg', pi, m.id, m.avatarV)}
           <div class="min-w-0 flex-1">
@@ -8005,7 +8125,7 @@ function pfBadge() {
         .sort((a, b) => rank[a.pi.key] - rank[b.pi.key] || a.m.name.localeCompare(b.m.name));
       if (!items.length) { gridReset(grid, '<div class="md:col-span-2 lg:col-span-3 p-10 text-center text-slate-500 bg-slate-900/50 border border-slate-800 rounded-3xl">Ninguém encontrado com esses filtros.</div>'); return; }
       const techCard = ({ m, pi }) => `
-        <div onclick="openTechProfile('${esc(m.id)}')" role="button" tabindex="0" onkeydown="if (event.key === 'Enter') openTechProfile('${esc(m.id)}')" title="Abrir perfil" class="tcard tm-item cursor-pointer bg-slate-900 border ${pi.border} rounded-3xl p-5 flex flex-col gap-3 shadow-xl hover:border-brand-500/50 transition">
+        <div onclick="openTechProfile('${esc(m.id)}')" role="button" tabindex="0" onkeydown="if (event.key === 'Enter') openTechProfile('${esc(m.id)}')" title="Abrir perfil" class="tcard tm-item cursor-pointer bg-slate-900 border ${pi.border} rounded-3xl p-5 flex flex-col gap-3 shadow-xl hover:border-brand-500/50 transition${teamBgCls(m.id)}"${bgStyle(m.id)}>
           <div class="flex items-start gap-3">
             ${avatarHtml(m.name, 'w-14 h-14 text-lg', pi, m.id, m.avatarV)}
             <div class="min-w-0 flex-1">
@@ -8085,7 +8205,7 @@ function pfBadge() {
       if (!items.length) { gridReset(grid, '<div class="md:col-span-2 xl:col-span-3 p-8 text-center text-slate-500 bg-slate-950 border border-slate-800 rounded-2xl text-sm">Ninguém encontrado com esses filtros.</div>'); return; }
       const fmtAbs = (sec) => new Date(Date.now() - sec * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
       const techCard = ({ m, pi }) => `
-        <div onclick="openTechProfile('${esc(m.id)}')" role="button" tabindex="0" onkeydown="if (event.key === 'Enter') openTechProfile('${esc(m.id)}')" title="Abrir perfil" class="tm-item cursor-pointer bg-slate-950 border ${pi.border} hover:border-brand-500/60 rounded-2xl p-4 space-y-3 transition">
+        <div onclick="openTechProfile('${esc(m.id)}')" role="button" tabindex="0" onkeydown="if (event.key === 'Enter') openTechProfile('${esc(m.id)}')" title="Abrir perfil" class="tm-item cursor-pointer bg-slate-950 border ${pi.border} hover:border-brand-500/60 rounded-2xl p-4 space-y-3 transition${teamBgCls(m.id)}"${bgStyle(m.id)}>
           <div class="flex items-start gap-3">
             ${avatarHtml(m.name, 'w-12 h-12 text-base', pi, m.id, m.avatarV)}
             <div class="min-w-0 flex-1">
@@ -8502,16 +8622,67 @@ function pfBadge() {
       if (typeof done === 'number') RK.lastDone = done;
       if (!RK.loaded || changed || Date.now() - RK.at > 60000) rankLoad(changed);
     }
-    // subiu de nível? avisa uma vez (guarda o último nível visto neste navegador)
+    // subiu de nível? O servidor guarda até qual nível a celebração já foi mostrada a cada pessoa (users.levelup_lvl) e diz se há uma
+    // pendente (GET /api/levelup). Aqui só se pergunta quando o nível mudou (ou na primeira vez da sessão) e se mostra a tela.
+    const LU = { busy: false, lvl: null, queued: null };
     function rankLevelUpCheck() {
-      const me = state.currentUser;
-      if (!me || me.role !== 'TEC' || !RK.me) return;   // (o ADM não recebe aviso de nível)
-      const key = 'rotina_rank_lvl_' + me.id; let prev = 0;
-      try { prev = parseInt(localStorage.getItem(key) || '0', 10) || 0; localStorage.setItem(key, String(RK.me.lvl)); } catch (_) { return; }
-      const L = rankLevel(RK.me.lvl);
-      if (prev && L && RK.me.lvl > prev) showToast(`Você subiu para o Nível ${L.lvl}: ${L.name}!`, 'success');
+      const me = state.currentUser; if (!me) return;
+      const P = me.role === 'ADM' ? RK.adm.me : (me.role === 'TEC' ? RK.me : null); if (!P) return;
+      if (LU.lvl === P.lvl) return;   // o nível não mudou desde a última pergunta
+      luCheck(P.lvl);
+    }
+    async function luCheck(lvl) {
+      if (LU.busy) return; LU.busy = true;
+      try {
+        // 1ª pergunta da sessão = a pessoa acabou de abrir o sistema (pode ter subido de nível enquanto estava fora): o ADM define o que mostrar
+        const r = await rotinaApi('GET', '/api/levelup' + (LU.lvl === null ? '?when=late' : ''));
+        if (!r.ok) return;
+        LU.lvl = lvl;
+        if (r.data.pending) luShow(r.data.pending, r.data.cfg);
+      } finally { LU.busy = false; }
+    }
+    async function luShow(p, cfg) {
+      if (!window.RotinaLevelUp) { showToast(`Você subiu para o Nível ${p.to}: ${p.name}!`, 'success'); rotinaApi('POST', '/api/levelup/ack', { lvl: p.to }); return; }
+      // aba em segundo plano: espera a pessoa voltar (senão a animação roda sem ninguém ver)
+      if (document.hidden) { if (!LU.queued) document.addEventListener('visibilitychange', luResume); LU.queued = [p, cfg]; return; }
+      if (p.notice) { luNotice(p, cfg); return; }   // o ADM prefere um aviso discreto para quem só acessa depois
+      if (RotinaLevelUp.isOpen()) return;
+      // os sons do ADM (até 8 MB cada) só são baixados quando há celebração; se a rede demorar mais de 3 s, abre com o som padrão
+      try { await Promise.race([RotinaLevelUp.preload(cfg), new Promise((ok) => setTimeout(ok, 3000))]); } catch (_) { /* som padrão */ }
+      if (RotinaLevelUp.isOpen()) return;
+      let acked = false;
+      const ack = async () => { const a = await rotinaApi('POST', '/api/levelup/ack', { lvl: p.to }); acked = !!a.ok; };
+      const L = rankLevel(p.to, p.track);
+      RotinaLevelUp.show({
+        from: p.from, to: p.to, levels: p.levels, name: p.name, message: p.message, theme: p.theme, rewards: p.rewards, cfg,
+        artHtml: L ? rankArtRaw(L.art, L.lvl, L.imgV, 70, p.track, true, { seed: 'lu' + p.to }) : '',
+        onOpen: ack, onClose: () => { if (!acked) ack(); },   // registra ao abrir; se a rede falhou, tenta de novo ao fechar
+        onEquip: async (rw) => { const r = rw.bg ? await rotinaApi('POST', '/api/profile/bg', { bg: rw.bg }) : await rotinaApi('POST', '/api/profile/deco', { deco: rw.deco }); if (r.ok) { rankLoad(true); decoPickerRefresh(); } return !!r.ok; },
+      });
+    }
+    // aviso discreto (modo "só avisar" do ADM): fica na tela até a pessoa abrir a celebração ou dispensar; enquanto isso a celebração segue pendente
+    function luNotice(p, cfg) {
+      const old = byId('lu-notice'); if (old) old.remove();
+      const el = document.createElement('div');
+      el.id = 'lu-notice'; el.setAttribute('role', 'status');
+      el.className = 'fixed inset-x-0 top-3 z-[85] flex justify-center px-3 pointer-events-none';   // centraliza sem usar transform (a animação do cartão o sobrescreveria)
+      const sub = p.levels > 1 ? `Do nível ${p.from} para o ${p.to}: ${p.name}` : `Agora você é nível ${p.to}, elo ${p.name}`;
+      el.innerHTML = `<div class="pointer-events-auto w-full max-w-[34rem] rounded-2xl border border-amber-400/40 bg-slate-900/95 backdrop-blur shadow-2xl p-3.5 flex items-center gap-3 animate-fadeIn">
+        <span class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-trophy"></i></span>
+        <div class="min-w-0 flex-1"><div class="text-sm font-bold text-white">Você subiu de nível enquanto estava fora!</div><div class="text-xs text-slate-300 truncate">${esc(sub)}</div></div>
+        <button type="button" id="lu-notice-open" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shrink-0">Ver</button>
+        <button type="button" id="lu-notice-x" aria-label="Dispensar" title="Dispensar" class="w-8 h-8 shrink-0 text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button></div>`;
+      document.body.appendChild(el);
+      byId('lu-notice-open').onclick = () => { el.remove(); luShow({ ...p, notice: false }, cfg); };
+      byId('lu-notice-x').onclick = () => { el.remove(); rotinaApi('POST', '/api/levelup/ack', { lvl: p.to }); };   // dispensar = já viu
+    }
+    function luResume() {
+      if (document.hidden || !LU.queued) return;
+      document.removeEventListener('visibilitychange', luResume);
+      const [p, cfg] = LU.queued; LU.queued = null; luShow(p, cfg);
     }
     function rankAfterLoad() {
+      decoSync(); renderHeaderAvatar();
       rankLevelUpCheck();
       renderHeaderRank();
       const me = state.currentUser;
@@ -8809,7 +8980,8 @@ function pfBadge() {
       ME: ['Meu nível e habilidades', 'Seu nível e XP, o que dá XP e as habilidades da equipe.'],
       LEVELS: ['Níveis', 'A hierarquia completa, com a faixa de XP de cada nível.'],
       BOARD: ['Ranking da equipe', 'Compare o XP de todos: no período inteiro ou nos últimos 30 dias.'],
-      SKILLS: ['Habilidades', 'Graus de maestria e catálogo de habilidades (identificadas automaticamente).']
+      SKILLS: ['Habilidades', 'Graus de maestria e catálogo de habilidades (identificadas automaticamente).'],
+      CELEBRATE: ['Celebração de nível', 'A tela de comemoração quando alguém sobe de nível: ligar, tema, mensagem, recompensas, sons e quem já viu.']
     };
     function renderTecRankPage() {
       const me = byId('tec-rk-me'), pg = byId('tec-rk-page'); if (!me || !pg) return;
@@ -8888,6 +9060,14 @@ function pfBadge() {
     const rkaLv = () => RKA.track === 'adm' ? RKA.admLevels : RKA.levels;
     async function renderAdmRank(fresh) {
       const box = byId('adm-rank-body'); if (!box) return;
+      if (state.rankView === 'CELEBRATE') {   // painel próprio (public/levelup-admin.js): grava na hora, sem rascunho
+        const bt = byId('rk-bar-title'), bs = byId('rk-bar-sub');
+        if (bt) bt.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles text-amber-400"></i> ' + RK_PAGE.CELEBRATE[0];
+        if (bs) bs.textContent = RK_PAGE.CELEBRATE[1];
+        box.__rk = null; sbRenderSubs();
+        if (typeof luaRender === 'function') await luaRender(box, fresh); else box.innerHTML = '<div class="p-10 text-center text-slate-500 bg-slate-900/50 border border-slate-800 rounded-3xl">O painel da celebração não carregou. Atualize a página (Ctrl+F5).</div>';
+        return;
+      }
       if (fresh || !RKA.levels) {
         // usa o que já está carregado (o cabeçalho já buscou o ranking); só vai ao servidor se estiver velho (mais de 20 s) ou ausente
         const old = (x) => !x.loaded || Date.now() - x.at > 20000;
@@ -9448,7 +9628,7 @@ function pfBadge() {
           </div></div>` : '';
       if (isA) {   // perfil de administrador: cabeçalho, acesso, bio e o ranking próprio (sem fila nem indicadores de atendimento)
         box.innerHTML = `
-        <div class="flex items-center gap-4 pb-4 border-b border-slate-800">
+        <div class="flex items-center gap-4 pb-4 border-b border-slate-800${bgCls(u.id)}"${bgStyle(u.id)}>
           ${avatarHtml(u.name, 'w-20 h-20 text-2xl', pi, u.id, u.avatarV)}
           <div class="min-w-0">
             <h3 class="text-xl font-black text-white truncate">${esc(u.name)}${u.me ? ' <span class="chip align-middle">Você</span>' : ''}</h3>
@@ -9480,7 +9660,7 @@ function pfBadge() {
       const card = (ico, label, val, sub, cls) => `<div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5"><div class="text-[10px] font-black uppercase text-slate-500 flex items-center gap-1.5"><i class="fa-solid ${ico} ${cls}"></i>${label}</div><div class="text-2xl font-extrabold text-white mt-1">${val}</div><div class="text-[10px] text-slate-500">${sub}</div></div>`;
 
       box.innerHTML = `
-        <div class="flex items-center gap-4 pb-4 border-b border-slate-800">
+        <div class="flex items-center gap-4 pb-4 border-b border-slate-800${bgCls(u.id)}"${bgStyle(u.id)}>
           ${avatarHtml(u.name, 'w-20 h-20 text-2xl', pi, u.id, u.avatarV)}
           <div class="min-w-0">
             <h3 class="text-xl font-black text-white truncate">${esc(u.name)}${u.me ? ' <span class="chip align-middle">Você</span>' : ''}</h3>
@@ -10068,6 +10248,7 @@ function pfBadge() {
       'modal-pending': () => { pendingLeaveId = null; closeModal('modal-pending'); },
       'modal-confirm': () => cfDone(false),   // Esc = cancelar
       'modal-rka': () => rkaEditClose(),   // Esc = cancelar a edição do cartão
+      'modal-lua': () => luaEditClose(),   // Esc = cancelar a edição da celebração
       'modal-reopen-dest': () => rdDone(false),   // Esc = cancelar
       'modal-confirm-action-delete': () => { deletingActionId = null; closeModal('modal-confirm-action-delete'); },
     };
@@ -10088,6 +10269,8 @@ function pfBadge() {
     }, true);
 
   </script>
-  <script src="api-adapter.js?v=1.14.11"></script>   <!-- ?v= força o navegador a buscar a versão nova -->
+  <script src="api-adapter.js?v=1.19.0"></script>   <!-- ?v= força o navegador a buscar a versão nova -->
+  <script src="levelup.js?v=1.19.0"></script>
+  <script src="levelup-admin.js?v=1.19.0"></script>
 </body>
 </html>

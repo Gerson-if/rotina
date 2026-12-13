@@ -146,12 +146,14 @@ final class AdmRank
     /** Ranking dos administradores aprovados, do maior XP ao menor; empate pelo nome. */
     public static function board(array $levels, array $rules): array
     {
-        $users = Db::all("SELECT id, name, shift, avatar_v FROM users WHERE role = 'ADM' AND status = 'APROVADO'");
+        $users = Db::all("SELECT id, name, shift, avatar_v, deco, pbg FROM users WHERE role = 'ADM' AND status = 'APROVADO'");
         $xp = self::xpByAdm(null, $rules);
-        $rows = array_map(static function ($u) use ($xp, $levels) {
+        $decoMap = LevelUp::decoMap('adm'); $bgMap = LevelUp::bgMap('adm');
+        $rows = array_map(static function ($u) use ($xp, $levels, $decoMap, $bgMap) {
             $x = $xp[$u['id']] ?? ['xp' => 0, 'xp30' => 0, 'acts' => 0, 'counts' => []];
+            $lvl = Rank::levelFor($x['xp'], $levels)['lvl'];
             return ['id' => $u['id'], 'name' => $u['name'], 'avatarV' => (int) $u['avatar_v'], 'xp' => $x['xp'], 'xp30' => $x['xp30'],
-                    'acts' => $x['acts'], 'lvl' => Rank::levelFor($x['xp'], $levels)['lvl']];
+                    'acts' => $x['acts'], 'lvl' => $lvl, 'deco' => LevelUp::effectiveDeco($u['deco'], (int) $lvl, $decoMap), 'bg' => LevelUp::effectiveDeco($u['pbg'], (int) $lvl, $bgMap)];
         }, $users);
         usort($rows, static fn($a, $b) => $b['xp'] <=> $a['xp'] ?: strcasecmp($a['name'], $b['name']));
         return $rows;

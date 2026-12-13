@@ -1,0 +1,371 @@
+/* levelup.css — celebração de subida de nível (baseada no "Template de Ascensão de Nível").
+   Tudo é escopado em #levelUpOverlay (as variáveis de tema NÃO vazam para o resto do sistema) e os nomes de animação levam o prefixo "lu". */
+/* ==========================================================================
+   VARIÁVEIS DE TEMA DO MODAL DE ASCENSÃO
+   Permite alternar facilmente entre Dourado Épico, Cyberpunk Neon e Esmeralda
+   ========================================================================== */
+#levelUpOverlay,
+#levelUpOverlay[data-modal-theme="gold"] {
+  --accent-primary: #fbbf24;      /* Amber 400 */
+  --accent-secondary: #f59e0b;    /* Amber 500 */
+  --accent-bright: #fef08a;       /* Yellow 200 */
+  --accent-glow: rgba(251, 191, 36, 0.45);
+  --accent-glow-strong: rgba(245, 158, 11, 0.75);
+  --card-bg: rgba(17, 20, 32, 0.92);
+  --card-border: rgba(251, 191, 36, 0.45);
+  --badge-bg: radial-gradient(circle at 30% 25%, #fef08a 0%, #f59e0b 45%, #92400e 100%);
+  --btn-bg: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+  --btn-text: #111827;
+  --ray-color: rgba(251, 191, 36, 0.28);
+}
+
+#levelUpOverlay[data-modal-theme="cyberpunk"] {
+  --accent-primary: #22d3ee;      /* Cyan 400 */
+  --accent-secondary: #e879f9;    /* Fuchsia 400 */
+  --accent-bright: #cffafe;       /* Cyan 100 */
+  --accent-glow: rgba(34, 211, 238, 0.45);
+  --accent-glow-strong: rgba(232, 121, 249, 0.75);
+  --card-bg: rgba(13, 12, 29, 0.94);
+  --card-border: rgba(34, 211, 238, 0.55);
+  --badge-bg: radial-gradient(circle at 30% 25%, #67e8f9 0%, #8b5cf6 50%, #c026d3 100%);
+  --btn-bg: linear-gradient(135deg, #22d3ee 0%, #a855f7 100%);
+  --btn-text: #09090b;
+  --ray-color: rgba(34, 211, 238, 0.26);
+}
+
+#levelUpOverlay[data-modal-theme="emerald"] {
+  --accent-primary: #34d399;      /* Emerald 400 */
+  --accent-secondary: #10b981;    /* Emerald 500 */
+  --accent-bright: #a7f3d0;       /* Emerald 200 */
+  --accent-glow: rgba(52, 211, 153, 0.45);
+  --accent-glow-strong: rgba(16, 185, 129, 0.75);
+  --card-bg: rgba(10, 24, 22, 0.93);
+  --card-border: rgba(52, 211, 153, 0.45);
+  --badge-bg: radial-gradient(circle at 30% 25%, #a7f3d0 0%, #10b981 48%, #065f46 100%);
+  --btn-bg: linear-gradient(135deg, #34d399 0%, #059669 100%);
+  --btn-text: #052e16;
+  --ray-color: rgba(52, 211, 153, 0.26);
+}
+
+/* ==========================================================================
+   ANIMAÇÕES DO MODAL DE ASCENSÃO
+   ========================================================================== */
+@keyframes luSpin {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to   { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+@keyframes luAura {
+  0%, 100% { transform: translate(-50%, -50%) scale(0.95); opacity: 0.75; }
+  50%      { transform: translate(-50%, -50%) scale(1.12); opacity: 1; }
+}
+
+@keyframes luCard {
+  0% {
+    opacity: 0;
+    transform: scale(0.76) translateY(18px);
+    filter: blur(10px);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.03) translateY(-3px);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: blur(0px);
+  }
+}
+
+/* Tremor crescente de antecipação antes da revelação */
+@keyframes luTremor {
+  0%   { transform: translate3d(0, 0, 0) scale(0.99); }
+  10%  { transform: translate3d(-2px, 1px, 0) scale(0.99); }
+  20%  { transform: translate3d(2px, -2px, 0) scale(0.99); }
+  32%  { transform: translate3d(-4px, 2px, 0) scale(0.988); }
+  44%  { transform: translate3d(5px, -3px, 0) scale(0.988); }
+  56%  { transform: translate3d(-6px, -3px, 0) scale(0.986); }
+  68%  { transform: translate3d(7px, 4px, 0) scale(0.985); }
+  80%  { transform: translate3d(-9px, 4px, 0) scale(0.985); }
+  90%  { transform: translate3d(10px, -5px, 0) scale(0.985); }
+  96%  { transform: translate3d(-6px, 3px, 0) scale(0.985); }
+  100% { transform: translate3d(0, 0, 0) scale(0.985); }
+}
+
+@keyframes luPop {
+  0%   { transform: scale(0.45); opacity: 0; filter: blur(6px); }
+  55%  { transform: scale(1.24); opacity: 1; filter: blur(0px); }
+  100% { transform: scale(1); opacity: 1; filter: blur(0px); }
+}
+
+@keyframes luExit {
+  0%   { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.55); opacity: 0; filter: blur(5px); }
+}
+
+@keyframes luReward {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes luShimmer {
+  0%   { transform: translateX(-120%) skewX(-20deg); }
+  100% { transform: translateX(220%) skewX(-20deg); }
+}
+
+/* Overlay com desfoque intenso e escurecimento */
+.levelup-overlay {
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  transition: opacity 0.6s ease, visibility 0.6s ease;
+}
+
+.levelup-overlay.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.levelup-overlay.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* Container panorâmico sem bordas retangulares ou linhas de card */
+.levelup-stage {
+  opacity: 0;
+  transform: scale(0.84);
+  background: radial-gradient(
+    ellipse at center,
+    rgba(9, 13, 24, 0.72) 0%,
+    rgba(9, 13, 24, 0.34) 55%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.levelup-stage.is-revealed {
+  pointer-events: auto;
+  animation: luCard 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Tremor da TELA INTEIRA antes da revelação: o sistema e a celebração tremem juntos (mesma animação, ligada por uma única classe no <html>),
+   então as bordas da tela se mexem. Antes só a camada da celebração tremia e encolhia, o que parecia uma janela se mexendo na frente do sistema. */
+@keyframes luShake {
+  0%   { transform: translate3d(0, 0, 0); }
+  10%  { transform: translate3d(-2px, 1px, 0); }
+  20%  { transform: translate3d(3px, -2px, 0); }
+  32%  { transform: translate3d(-5px, 3px, 0); }
+  44%  { transform: translate3d(7px, -4px, 0); }
+  56%  { transform: translate3d(-8px, -4px, 0); }
+  68%  { transform: translate3d(10px, 5px, 0); }
+  80%  { transform: translate3d(-12px, 5px, 0); }
+  90%  { transform: translate3d(13px, -6px, 0); }
+  96%  { transform: translate3d(-7px, 3px, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+html.lu-shaking { overflow: hidden; }
+html.lu-shaking body > *:not(script):not(style):not(link):not(meta):not(template) {
+  animation: luShake 2.6s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  will-change: transform;
+}
+
+/* Raios solares giratórios atrás do emblema */
+.sunburst-rays {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 310px;
+  height: 310px;
+  border-radius: 9999px;
+  background: repeating-conic-gradient(
+    from 0deg,
+    var(--ray-color) 0deg 14deg,
+    transparent 14deg 30deg
+  );
+  mask-image: radial-gradient(circle, rgba(0,0,0,1) 18%, rgba(0,0,0,0) 70%);
+  -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,1) 18%, rgba(0,0,0,0) 70%);
+  animation: luSpin 18s linear infinite;
+  pointer-events: none;
+}
+
+.aura-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 210px;
+  height: 210px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, var(--accent-glow-strong) 0%, transparent 70%);
+  animation: luAura 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Emblema central do nível */
+.level-emblem {
+  background: var(--badge-bg);
+  box-shadow:
+    0 0 35px var(--accent-glow-strong),
+    inset 0 2px 6px rgba(255, 255, 255, 0.6),
+    inset 0 -4px 10px rgba(0, 0, 0, 0.45);
+}
+
+.level-number-pop {
+  animation: luPop 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.level-number-exit {
+  animation: luExit 0.4s ease-in forwards;
+}
+
+.lu-accent {
+  color: var(--accent-primary);
+}
+
+.lu-accent-border {
+  border-color: var(--card-border);
+}
+
+/* Botão principal do modal com brilho deslizante */
+.btn-continue {
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  box-shadow: 0 10px 28px -6px var(--accent-glow-strong);
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-continue:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 34px -6px var(--accent-glow-strong);
+}
+
+.btn-continue:active {
+  transform: scale(0.98);
+}
+
+.btn-continue::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  animation: luShimmer 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Itens de recompensa com animação em cascata */
+.reward-item {
+  opacity: 0;
+  animation: luReward 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Flash sutil de relâmpago na tela (animado via GPU) */
+.lightning-flash {
+  opacity: 0;
+  will-change: opacity;
+  transition: opacity 0.12s ease-out;
+}
+
+/* Estilo leve para o slider de volume */
+
+@media (prefers-reduced-motion: reduce) {
+  .sunburst-rays,
+  .aura-glow,
+  .btn-continue::after {
+    animation: none !important;
+  }
+  html.lu-shaking body > * { animation: none !important; }
+  .lightning-flash {
+    display: none !important;
+  }
+}
+
+/* ---- acréscimos da integração ---- */
+#levelUpOverlay { z-index: 900; }
+#levelUpOverlay .lu-art-badge { position: absolute; right: -6px; bottom: -4px; z-index: 20; width: 74px; height: 74px; display: flex; align-items: center; justify-content: center;
+  opacity: 0; transform: scale(.4); filter: drop-shadow(0 6px 14px rgba(0,0,0,.55)); pointer-events: none; }
+#levelUpOverlay .lu-art-badge.is-in { animation: luPop .8s cubic-bezier(.34,1.56,.64,1) forwards; }
+#levelUpOverlay .lu-mute { position: absolute; top: .25rem; right: .25rem; width: 2.25rem; height: 2.25rem; border-radius: 9999px; background: rgba(255,255,255,.07);
+  color: #e2e8f0; display: inline-flex; align-items: center; justify-content: center; font-size: .95rem; cursor: pointer; transition: background .15s; z-index: 30; }
+#levelUpOverlay .lu-mute:hover { background: rgba(255,255,255,.16); }
+#levelUpOverlay .lu-hint { transition: opacity .4s ease; }
+#levelUpOverlay .lu-preview-tag { background: rgba(255,255,255,.08); }
+#levelUpOverlay .lu-from { font-size: .72rem; letter-spacing: .08em; color: rgba(226,232,240,.75); }
+
+/* ---- decorações de perfil (molduras no avatar), desbloqueadas como recompensa da celebração ----
+   Uso: acrescente "lu-deco lu-deco-<chave>" ao contêiner `relative` do avatar (sem overflow-hidden). A moldura é um anel em degradê
+   desenhado por ::after; o brilho vem de um drop-shadow no próprio contêiner. --lu-r ajusta o arredondamento (padrão: avatares rounded-2xl). */
+.lu-deco { position: relative; filter: drop-shadow(0 0 5px var(--lu-glow, transparent)); }
+.lu-deco::after { content: ''; position: absolute; inset: -4px; border-radius: var(--lu-r, 1.25rem); padding: 3px; background: var(--lu-g, none); pointer-events: none; z-index: 2;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.lu-deco-ouro      { --lu-g: conic-gradient(from 200deg, #fef08a, #f59e0b, #b45309, #fbbf24, #fef08a); --lu-glow: rgba(251,191,36,.55); }
+.lu-deco-prata     { --lu-g: conic-gradient(from 160deg, #f8fafc, #94a3b8, #475569, #cbd5e1, #f8fafc); --lu-glow: rgba(203,213,225,.45); }
+.lu-deco-neon      { --lu-g: conic-gradient(from 0deg, #22d3ee, #a855f7, #e879f9, #22d3ee); --lu-glow: rgba(34,211,238,.6); }
+.lu-deco-esmeralda { --lu-g: conic-gradient(from 90deg, #a7f3d0, #10b981, #065f46, #34d399, #a7f3d0); --lu-glow: rgba(52,211,153,.55); }
+.lu-deco-chama     { --lu-g: conic-gradient(from 300deg, #fde047, #f97316, #dc2626, #f97316, #fde047); --lu-glow: rgba(249,115,22,.6); }
+.lu-deco-chama::after { animation: luFlame 1.8s ease-in-out infinite; }
+.lu-deco-gelo      { --lu-g: conic-gradient(from 45deg, #e0f2fe, #38bdf8, #0369a1, #7dd3fc, #e0f2fe); --lu-glow: rgba(125,211,252,.55); }
+.lu-deco-aurora    { --lu-g: conic-gradient(from 0deg, #34d399, #38bdf8, #a78bfa, #f472b6, #34d399); --lu-glow: rgba(167,139,250,.5); }
+.lu-deco-aurora::after { animation: luHue 7s linear infinite; }
+.lu-deco-coroa     { --lu-g: conic-gradient(from 200deg, #fef08a, #f59e0b, #b45309, #fbbf24, #fef08a); --lu-glow: rgba(251,191,36,.6); }
+.lu-deco-coroa::before { content: '👑'; position: absolute; top: -15px; left: 50%; transform: translateX(-50%); font-size: 15px; line-height: 1; z-index: 3; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+.lu-deco-sm { --lu-r: .8rem; }
+.lu-deco-sm::after { inset: -3px; padding: 2px; }
+.lu-deco-sm.lu-deco-coroa::before { top: -11px; font-size: 11px; }
+@keyframes luHue { to { filter: hue-rotate(360deg); } }
+@keyframes luFlame { 0%, 100% { opacity: 1; } 50% { opacity: .7; } }
+@media (prefers-reduced-motion: reduce) { .lu-deco::after { animation: none !important; } }
+
+/* recompensa que é decoração de perfil, dentro da celebração */
+#levelUpOverlay .lu-deco-tile { width: 2.75rem; height: 2.75rem; border-radius: 1rem; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; background: rgba(255,255,255,.1); flex-shrink: 0; margin: 4px; }
+#levelUpOverlay .lu-equip { margin-top: .4rem; padding: .25rem .7rem; border-radius: 9999px; font-size: 11px; font-weight: 700; background: var(--accent-primary); color: var(--btn-text); transition: transform .15s, opacity .15s; }
+#levelUpOverlay .lu-equip:hover { transform: translateY(-1px); }
+#levelUpOverlay .lu-equip[disabled] { opacity: .7; cursor: default; transform: none; }
+#levelUpOverlay .lu-kind { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-primary); font-weight: 700; }
+
+/* ---- planos de fundo do perfil (recompensa): prontos em CSS (lu-bg-<chave>) ou arte enviada pelo ADM (inline: background-image) ---- */
+.lu-bg-aurora   { background: radial-gradient(120% 90% at 10% 0%, rgba(52,211,153,.4), transparent 55%), radial-gradient(100% 80% at 90% 20%, rgba(167,139,250,.45), transparent 60%), linear-gradient(135deg, #052e2b, #1e1b4b); }
+.lu-bg-porsol   { background: linear-gradient(180deg, #7c2d12 0%, #db2777 48%, #f59e0b 100%); }
+.lu-bg-oceano   { background: radial-gradient(120% 100% at 50% 120%, rgba(14,165,233,.7), transparent 60%), linear-gradient(180deg, #082f49, #0c4a6e 60%, #020617); }
+.lu-bg-floresta { background: radial-gradient(90% 70% at 80% 0%, rgba(190,242,100,.3), transparent 55%), linear-gradient(160deg, #052e16, #14532d 55%, #022c22); }
+.lu-bg-brasas   { background: radial-gradient(100% 80% at 50% 120%, rgba(249,115,22,.8), transparent 60%), linear-gradient(180deg, #450a0a, #7f1d1d 60%, #1c0a02); }
+.lu-bg-galaxia  { background: radial-gradient(2px 2px at 20% 30%, #fff, transparent), radial-gradient(1.5px 1.5px at 70% 60%, #fff, transparent), radial-gradient(2px 2px at 85% 20%, #fde68a, transparent), radial-gradient(1.5px 1.5px at 40% 80%, #fff, transparent), radial-gradient(90% 80% at 30% 40%, rgba(124,58,237,.4), transparent 65%), linear-gradient(160deg, #020617, #1e1b4b); }
+.lu-bg-cidade   { background: linear-gradient(transparent 94%, rgba(34,211,238,.35) 95%) 0 0 / 100% 18px, linear-gradient(90deg, transparent 94%, rgba(232,121,249,.35) 95%) 0 0 / 18px 100%, linear-gradient(180deg, #0f0a2e, #1e0b3b 60%, #0c1a3a); }
+.lu-bg-ouro     { background: linear-gradient(120deg, #78350f, #f59e0b 40%, #fde68a 55%, #b45309 80%, #451a03); }
+.lu-pbg { position: relative; isolation: isolate; }   /* (o tamanho/posição só valem para arte enviada: os prontos têm o seu próprio, ex.: a grade da Cidade Neon) */
+.lu-pbg-img { background-size: cover !important; background-position: center !important; background-repeat: no-repeat; }
+.lu-pbg::before { content: ''; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none; background: linear-gradient(90deg, rgba(2,6,23,.62), rgba(2,6,23,.12)); }
+.lu-bg-thumb { width: 4rem; height: 2.5rem; border-radius: .6rem; flex-shrink: 0; background-size: cover; background-position: center; border: 1px solid rgba(255,255,255,.18); }
+#levelUpOverlay .lu-bg-tile { width: 4.25rem; height: 2.75rem; border-radius: .75rem; flex-shrink: 0; }
+#levelUpOverlay .lu-from-lvl { font-size: 10px; color: rgba(226,232,240,.6); }
+
+/* o indicador de presença (bolinha) fica POR CIMA da moldura: o anel da moldura usa z-index 2, a coroa 3 */
+.lu-deco > .pdot { z-index: 5; }
+
+/* plano de fundo nos cartões da equipe: pré-visualização do que a pessoa equipou; o véu escuro mantém nome, elo e indicadores legíveis */
+.lu-pbg-card::before { background: linear-gradient(180deg, rgba(2,6,23,.5), rgba(2,6,23,.8)); }
+.lu-pbg-card:hover::before { background: linear-gradient(180deg, rgba(2,6,23,.4), rgba(2,6,23,.72)); }
+.lu-pbg-card::before { transition: background .25s; }
+
+/* ---- plano de fundo ANIMADO (GIF): leve por padrão ----
+   Todo GIF tem um "poster" (primeiro quadro, imagem estática). As listas mostram sempre o poster; o GIF de verdade só é baixado/animado:
+     - no perfil (um cartão só): .lu-pbg-live
+     - nos cartões da equipe: só ao passar o mouse ou focar com o teclado (.lu-pbg-hover), e não em equipes grandes (.rk-lite)
+   Com "reduzir movimento" no sistema operacional, fica sempre o poster. As variáveis --lu-poster / --lu-anim vêm inline (url(...)). */
+.lu-pbg-anim { background-image: var(--lu-poster); }
+@media (prefers-reduced-motion: no-preference) {
+  .lu-pbg-anim.lu-pbg-live { background-image: var(--lu-anim); }
+  .lu-pbg-anim.lu-pbg-hover:hover, .lu-pbg-anim.lu-pbg-hover:focus-visible { background-image: var(--lu-anim); }
+  .rk-lite .lu-pbg-anim.lu-pbg-hover:hover, .rk-lite .lu-pbg-anim.lu-pbg-hover:focus-visible { background-image: var(--lu-poster); }
+}
+.lu-gif-badge { position: absolute; left: 3px; bottom: 3px; padding: 0 .3rem; border-radius: .3rem; background: rgba(2,6,23,.78); color: #fff; font-size: 8px; font-weight: 800; letter-spacing: .05em; line-height: 1.35; pointer-events: none; }

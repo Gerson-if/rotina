@@ -48,6 +48,22 @@ final class Api
                 case 'avatar':         self::avatar(); return;
                 case 'rank':           self::rank(); return;
                 case 'rank/art':       Auth::require(); Rank::serveArt((int) ($_GET['lvl'] ?? 0), ($_GET['track'] ?? '') === 'adm' ? 'adm' : 'tec'); return;
+                case 'levelup':        $u = Auth::require(); Http::json(LevelUp::pending($u, ($_GET['when'] ?? '') === 'late' ? 'late' : 'live')); return;   // when=late: primeira conferência ao abrir o sistema   // celebração de subida de nível pendente
+                case 'levelup/ack':    self::needPost($method); $u = Auth::require(); $b = Http::body(1024); Http::json(['ok' => true, 'lvl' => LevelUp::ack($u, $b['lvl'] ?? null)]); return;
+                case 'levelup/decos':  $u = Auth::require(); Http::json(LevelUp::decosFor($u)); return;   // decorações de perfil: catálogo, desbloqueadas e em uso
+                case 'profile/bg':     self::needPost($method); $u = Auth::require(); $b = Http::body(1024); $d = LevelUp::equipBg($u, $b['bg'] ?? null); Util::audit($u['id'], 'PROFILE_BG', 'user', $u['id'], ['bg' => $d], Util::clientIp()); Http::json(['ok' => true, 'bg' => $d]); return;
+                case 'levelup/bg':     Auth::require(); LevelUp::serveBg((int) ($_GET['id'] ?? 0), ($_GET['p'] ?? '') === '1'); return;   // imagem de uma arte de plano de fundo
+                case 'admin/levelup/bg':        self::needPost($method); self::adminLevelUpBg(); return;
+                case 'admin/levelup/bg/gif':    self::needPost($method); self::adminLevelUpBgGif(); return;
+                case 'admin/levelup/bg/delete': self::needPost($method); self::adminLevelUpBgDelete(); return;
+                case 'profile/deco':   self::needPost($method); $u = Auth::require(); $b = Http::body(1024); $d = LevelUp::equip($u, $b['deco'] ?? null); Util::audit($u['id'], 'PROFILE_DECO', 'user', $u['id'], ['deco' => $d], Util::clientIp()); Http::json(['ok' => true, 'deco' => $d]); return;
+                case 'levelup/audio':  Auth::require(); LevelUp::serveAudio((string) ($_GET['kind'] ?? '')); return;
+                case 'admin/levelup':        Http::json(self::adminLevelUpState()); return;   // GET: estado completo do painel (só ADM)
+                case 'admin/levelup/save':   self::needPost($method); self::adminLevelUpSave(); return;
+                case 'admin/levelup/audio':  self::needPost($method); self::adminLevelUpAudioRemove(); return;
+                case 'admin/levelup/audio/chunk':  self::needPost($method); self::admin(); Http::json(LevelUp::audioChunk((string) ($_GET['id'] ?? ''), (int) ($_GET['o'] ?? 0))); return;
+                case 'admin/levelup/audio/finish': self::needPost($method); self::adminLevelUpAudioFinish(); return;
+                case 'admin/levelup/manage': self::needPost($method); self::adminLevelUpManage(); return;
                 case 'skills':         self::skills(); return;
                 case 'profile/skills': self::needPost($method); self::saveUserSkills(); return;
                 case 'admin/rank':     self::needPost($method); self::adminRank(); return;
@@ -631,6 +647,105 @@ final class Api
                 'me' => $me['role'] === 'ADM' ? AdmRank::forUser($me['id'], $al, $ar) : null,
             ],
         ]);
+    }
+
+    // ---------------------------------------------------------------- celebração de subida de nível (gerenciada pelo ADM)
+    private static function adminLevelUpState(): array
+    {
+        self::admin();
+        return LevelUp::adminState();
+    }
+
+    /**
+     * ADM: grava as configurações gerais (settings) e/ou a celebração de UM nível (track + lvl + cel).
+     * Corpo: {settings?: {enabled, adm, sound, volume, suspense}, track?: 'tec'|'adm', lvl?: n, cel?: {on, theme, msg, rewards: [{icon, title, desc}]}}
+     */
+    private static function adminLevelUpSave(): void
+    {
+        $u = self::admin();
+        $b = Http::body(16 * 1024);
+        if (!array_key_exists('settings', $b) && !array_key_exists('cel', $b)) throw new HttpError(400, 'Nada para salvar.', 'VALIDATION');
+        if (array_key_exists('settings', $b)) {
+            if (!is_array($b['settings'])) throw new HttpError(400, 'Configuração inválida.', 'VALIDATION');
+            $r = LevelUp::saveSettings($b['settings']);
+            Util::audit($u['id'], 'LEVELUP_CONFIG', 'system', null, $r, Util::clientIp());
+        }
+        if (array_key_exists('cel', $b)) {
+            $lvl = $b['lvl'] ?? null;
+            if (!is_array($b['cel']) || !is_int($lvl)) throw new HttpError(400, 'Celebração inválida.', 'VALIDATION');
+            $track = ($b['track'] ?? '') === 'adm' ? 'adm' : 'tec';
+            LevelUp::saveCelebration($track, $lvl, $b['cel']);
+            Util::audit($u['id'], 'LEVELUP_LEVEL', 'system', ($track === 'adm' ? 'adm:' : '') . $lvl, null, Util::clientIp());
+        }
+        Http::json(['ok' => true] + LevelUp::adminState());
+    }
+
+    /** ADM: fecha o envio em pedaços de um som da celebração. Corpo: {id, kind: 'prep'|'reveal', name}. */
+    private static function adminLevelUpAudioFinish(): void
+    {
+        $u = self::admin();
+        Http::rateLimit('luaudio:' . $u['id'], 30, 3600, 'Muitas trocas de som. Tente mais tarde.');
+        $b = Http::body(10 * 1024);
+        $kind = is_string($b['kind'] ?? null) ? $b['kind'] : '';
+        $audio = LevelUp::audioFinish((string) ($b['id'] ?? ''), $kind, $b['name'] ?? '');
+        Util::audit($u['id'], 'LEVELUP_AUDIO', 'system', $kind, ['size' => $audio[$kind]['size'] ?? 0], Util::clientIp());
+        Http::json(['ok' => true, 'audio' => $audio]);
+    }
+
+    /** ADM: envia uma arte de plano de fundo de perfil. Corpo: {name, file (data URL JPG/PNG/WebP)}. */
+    private static function adminLevelUpBg(): void
+    {
+        $u = self::admin();
+        Http::rateLimit('lubg:' . $u['id'], 60, 3600, 'Muitos envios de arte. Tente mais tarde.');
+        $b = Http::body(4 * 1024 * 1024);   // até 3 MB de imagem vira ~4 MB em base64
+        $cat = LevelUp::bgSave($b['name'] ?? '', $b['file'] ?? null);
+        Util::audit($u['id'], 'LEVELUP_BG', 'system', null, ['nome' => (string) ($b['name'] ?? '')], Util::clientIp());
+        Http::json(['ok' => true] + LevelUp::adminState());
+    }
+
+    /** ADM: fecha o envio (em pedaços) de um GIF animado. Corpo: {id, name, poster (data URL JPEG do primeiro quadro)}. */
+    private static function adminLevelUpBgGif(): void
+    {
+        $u = self::admin();
+        Http::rateLimit('lubg:' . $u['id'], 60, 3600, 'Muitos envios de arte. Tente mais tarde.');
+        $b = Http::body(800 * 1024);
+        LevelUp::bgSaveGif((string) ($b['id'] ?? ''), $b['name'] ?? '', $b['poster'] ?? null);
+        Util::audit($u['id'], 'LEVELUP_BG', 'system', null, ['nome' => (string) ($b['name'] ?? ''), 'gif' => true], Util::clientIp());
+        Http::json(['ok' => true] + LevelUp::adminState());
+    }
+
+    /** ADM: apaga uma arte. Corpo: {id}. */
+    private static function adminLevelUpBgDelete(): void
+    {
+        $u = self::admin();
+        $b = Http::body(1024);
+        $changed = LevelUp::bgDelete($b['id'] ?? null);
+        Util::audit($u['id'], 'LEVELUP_BG_DELETE', 'system', (string) ($b['id'] ?? ''), ['niveis' => $changed], Util::clientIp());
+        Http::json(['ok' => true, 'changed' => $changed] + LevelUp::adminState());
+    }
+
+    /** ADM: remove um dos sons (volta ao som padrão). Corpo: {kind}. */
+    private static function adminLevelUpAudioRemove(): void
+    {
+        $u = self::admin();
+        $b = Http::body(1024);
+        $kind = is_string($b['kind'] ?? null) ? $b['kind'] : '';
+        $audio = LevelUp::audioRemove($kind);
+        Util::audit($u['id'], 'LEVELUP_AUDIO_REMOVE', 'system', $kind, null, Util::clientIp());
+        Http::json(['ok' => true, 'audio' => $audio]);
+    }
+
+    /** ADM: por pessoa, mostrar a celebração de novo ('replay') ou marcá-la como vista ('seen'); ou 'seen_all' (todos). Corpo: {action, userId?}. */
+    private static function adminLevelUpManage(): void
+    {
+        $u = self::admin();
+        $b = Http::body(1024);
+        $action = is_string($b['action'] ?? null) ? $b['action'] : '';
+        $target = is_string($b['userId'] ?? null) ? $b['userId'] : null;
+        if ($target !== null && !preg_match(Util::ID_RE, $target)) throw new HttpError(400, 'Pessoa inválida.', 'VALIDATION');
+        $n = LevelUp::manage($action, $target);
+        Util::audit($u['id'], 'LEVELUP_MANAGE', 'user', $target, ['acao' => $action, 'pessoas' => $n], Util::clientIp());
+        Http::json(['ok' => true, 'affected' => $n, 'people' => LevelUp::people()]);
     }
 
     /** Catálogo de habilidades, graus e o que cada técnico aprovado tem (automático + ajustes do ADM). Qualquer usuário logado. */
