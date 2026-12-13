@@ -1,0 +1,120 @@
+/* hextech-profile.css — janela "Meu Perfil" no estilo do cliente do LoL (Hextech).
+ * Baseada no protótipo "Redesign Meu Perfil · estilo LoL Hextech", adaptada à identidade do sistema:
+ * a moldura é a do LoL (ouro, bronze, azul-marinho, fonte Cinzel, estandarte suspenso, brasões hexagonais), mas o "ciano mágico" do
+ * protótipo virou o AZUL DA MARCA do sistema (brand-400 #38bdf8 / brand-500 #0284c7), e os ícones/dados são os do próprio sistema.
+ * Tudo escopado em .hx (não afeta o resto da tela). */
+
+.hx {
+  --hx-gold: #C8AA6E;
+  --hx-gold-bright: #F0E6D2;
+  --hx-bronze: #785A28;
+  --hx-bronze-dark: #463714;
+  --hx-acc: #38bdf8;          /* azul da marca (no protótipo era o ciano #0AC8B9) */
+  --hx-acc-d: #0284c7;
+  --hx-acc-rgb: 56, 189, 248;
+  font-family: 'Inter', system-ui, sans-serif;
+  color: var(--hx-gold-bright);
+}
+
+/* ---- janela ---- */
+.hx-window { animation: hxWin .28s cubic-bezier(.16, 1, .3, 1) both; }
+@keyframes hxWin { from { opacity: 0; transform: scale(.97) translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* trocar de aba = página nova dentro da MESMA janela (só o conteúdo faz um leve fade) */
+.hx-pane { animation: hxPane .2s ease-out both; }
+@keyframes hxPane { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* rolagem Hextech */
+.hx-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.hx-scroll::-webkit-scrollbar-track { background: rgba(1, 10, 19, .65); }
+.hx-scroll::-webkit-scrollbar-thumb { background: var(--hx-bronze-dark); border-radius: 3px; }
+.hx-scroll::-webkit-scrollbar-thumb:hover { background: var(--hx-gold); }
+.hx-scroll { scrollbar-width: thin; scrollbar-color: var(--hx-bronze-dark) rgba(1, 10, 19, .65); }
+
+/* ---- plano de fundo (splash art) a sangrar na janela ---- */
+.hx-splash { position: absolute; inset: 0; z-index: 0; transition: opacity .5s ease; }
+.hx-splash-none { background: radial-gradient(ellipse at 70% 25%, #112A46 0%, #091428 55%, #010A13 100%); }
+
+/* ---- estandarte vertical suspenso ---- */
+.hx-banner-outer {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 34px), 50% 100%, 0 calc(100% - 34px));
+  background: linear-gradient(180deg, #C8AA6E 0%, #785A28 55%, #C89B3C 100%);
+  padding: 1.5px;
+  filter: drop-shadow(0 18px 34px rgba(0, 0, 0, .8));
+}
+.hx-banner-inner {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 33px), 50% 100%, 0 calc(100% - 33px));
+  background: linear-gradient(180deg, rgba(9, 20, 40, .95) 0%, rgba(1, 10, 19, .97) 100%);
+  position: relative;
+}
+.hx-banner-inner::before {
+  content: ''; position: absolute; inset: 6px; pointer-events: none;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 30px), 50% 100%, 0 calc(100% - 30px));
+  border: 1px solid rgba(200, 170, 110, .22);
+}
+
+/* ---- brasão hexagonal (ranking / taxa de sucesso / TMA) ---- */
+.hx-crest-outer {
+  clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+  background: linear-gradient(145deg, #F0E6D2 0%, #C89B3C 45%, #463714 100%);
+  padding: 2px; transition: transform .25s ease, filter .25s ease;
+}
+.hx-crest-outer:hover { transform: translateY(-4px) scale(1.02); filter: drop-shadow(0 0 18px rgba(var(--hx-acc-rgb), .4)); }
+.hx-crest-inner {
+  clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+  background: radial-gradient(circle at 50% 25%, #102645 0%, #010A13 90%);
+}
+.hx-level-hex { clip-path: polygon(15% 0%, 85% 0%, 100% 50%, 85% 100%, 15% 100%, 0% 50%); }
+
+/* ---- botões Hextech ---- */
+.hx-btn { transition: all .2s ease; }
+.hx-btn-primary { background: linear-gradient(180deg, #1E2328 0%, #091428 100%); border: 1.5px solid var(--hx-gold); box-shadow: inset 0 0 10px rgba(200, 170, 110, .12), 0 4px 12px rgba(0, 0, 0, .45); }
+.hx-btn-primary:hover { border-color: var(--hx-gold-bright); background: linear-gradient(180deg, #132C47 0%, #091428 100%); box-shadow: inset 0 0 16px rgba(200, 170, 110, .28), 0 0 14px rgba(200, 170, 110, .3); }
+.hx-btn-acc { background: linear-gradient(180deg, #075985 0%, #0c2a45 100%); border: 1.5px solid var(--hx-acc); box-shadow: inset 0 0 14px rgba(var(--hx-acc-rgb), .25), 0 4px 16px rgba(var(--hx-acc-rgb), .2); }
+.hx-btn-acc:hover { border-color: #bae6fd; background: linear-gradient(180deg, #0369a1 0%, #0c3556 100%); box-shadow: inset 0 0 20px rgba(var(--hx-acc-rgb), .45), 0 0 22px rgba(var(--hx-acc-rgb), .4); }
+.hx-btn-gold { background: linear-gradient(180deg, #4B3816 0%, #241908 100%); border: 1.5px solid var(--hx-gold); box-shadow: inset 0 0 12px rgba(200, 170, 110, .2), 0 4px 14px rgba(0, 0, 0, .45); }
+.hx-btn-gold:hover { border-color: var(--hx-gold-bright); background: linear-gradient(180deg, #684E20 0%, #33240C 100%); box-shadow: inset 0 0 16px rgba(240, 230, 210, .3), 0 0 18px rgba(200, 170, 110, .4); }
+.hx-btn[disabled] { opacity: .55; cursor: not-allowed; }
+
+/* ---- avatar redondo com as molduras (decorações) reais do sistema ---- */
+.hx-avatar.lu-deco { --lu-r: 9999px; }
+.hx-avatar.lu-deco::after { inset: -5px; padding: 3px; }
+.hx-avatar.lu-deco-coroa::before { top: -20px; font-size: 20px; }
+.hx-avatar-core { border: 3px solid var(--hx-bronze); box-shadow: 0 0 0 2px #010A13; }
+.hx-avatar.lu-deco .hx-avatar-core { border-color: rgba(1, 10, 19, .9); }
+
+/* ---- grades de Personalização ---- */
+.hx-tile { transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease; }
+.hx-tile:hover:not([disabled]) { transform: translateY(-2px); }
+.hx-tile[aria-pressed="true"] { border-color: var(--hx-gold-bright) !important; box-shadow: 0 0 0 1px var(--hx-gold-bright), 0 0 14px rgba(200, 170, 110, .45); }
+.hx-bg-thumb { background-size: cover; background-position: center; }
+
+/* ---- indicadores ---- */
+.hx-bar { transform-origin: bottom; animation: hxBar .6s ease both; }
+@keyframes hxBar { from { transform: scaleY(.2); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---- trechos do sistema (verificações, férias, emblemas) dentro da janela: mesmas funções, visual Hextech ---- */
+.hx-legacy .bg-slate-950, .hx-legacy .bg-slate-900 { background-color: rgba(1, 10, 19, .72) !important; }
+.hx-legacy .bg-slate-800 { background-color: rgba(70, 55, 20, .55) !important; }
+.hx-legacy .border-slate-800, .hx-legacy .border-slate-700 { border-color: rgba(120, 90, 40, .55) !important; }
+.hx-legacy .text-white, .hx-legacy .text-slate-100, .hx-legacy .text-slate-200 { color: var(--hx-gold-bright) !important; }
+.hx-legacy .text-slate-300, .hx-legacy .text-slate-400 { color: #b9b3a3 !important; }
+.hx-legacy .text-slate-500, .hx-legacy .text-slate-600 { color: #8f8a7c !important; }
+.hx-legacy .text-brand-300, .hx-legacy .text-brand-400 { color: var(--hx-acc) !important; }
+.hx-legacy .border-brand-500, .hx-legacy .border-brand-500\/40 { border-color: var(--hx-acc) !important; }
+.hx-legacy .bg-brand-500\/10, .hx-legacy .bg-brand-500\/20 { background-color: rgba(var(--hx-acc-rgb), .18) !important; }
+.hx-legacy .bg-brand-500 { background-color: rgba(var(--hx-acc-rgb), .3) !important; border-color: var(--hx-acc) !important; }
+.hx-legacy .rounded-xl, .hx-legacy .rounded-2xl, .hx-legacy .rounded-lg { border-radius: 2px !important; }
+.hx-legacy .skeleton { border-radius: 2px; }
+.hx-legacy input, .hx-legacy select { color-scheme: dark; }
+
+/* ---- conta & segurança ---- */
+.hx-input { width: 100%; padding: .65rem .9rem; background: rgba(1, 10, 19, .9); border: 1px solid var(--hx-bronze); border-radius: 2px; color: var(--hx-gold-bright); font-size: .875rem; outline: none; transition: border-color .15s, box-shadow .15s; }
+.hx-input:focus { border-color: var(--hx-acc); box-shadow: 0 0 0 1px var(--hx-acc); }
+.hx-input::placeholder { color: #8f8a7c; }
+.hx-label { display: block; margin-bottom: .35rem; font-family: 'Cinzel', Georgia, serif; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--hx-gold); }
+
+@media (prefers-reduced-motion: reduce) {
+  .hx-window, .hx-bar, .hx-pane { animation: none !important; }
+  .hx-tile:hover:not([disabled]), .hx-crest-outer:hover { transform: none; }
+}

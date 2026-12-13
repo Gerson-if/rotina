@@ -273,7 +273,7 @@ Menu **Ranking & Habilidades**, com três subitens direto na barra lateral (sem 
 
 **Pendência (XP pequeno).** Na regra de XP há o campo *Pendência deixada (sem concluir)* (padrão 2). Quem verificou e deixou a verificação pendente de contato ganha esse valor **uma vez por verificação**; se ele mesmo concluir depois, vale só a conclusão. O técnico **não é avisado** disso: o sistema só soma, e o valor não aparece na tela dele. Coloque 0 para desligar.
 
-**Sua bio:** em *Meu Perfil (ADM)* use *Ver meu perfil e escrever minha bio* e depois *Editar bio* (até 500 caracteres).
+**Sua bio:** clique no seu nome no canto superior (*Meu perfil e configurações*): a janela de perfil abre direto; use *Editar bio* no estandarte da esquerda (até 500 caracteres). Foto, decoração, plano de fundo, nome, e-mail, senha, cargo e turno ficam nas abas *Personalização* e *Conta & Segurança* da mesma janela.
 
 - **Níveis e emblemas:** os 6 níveis. Para cada um você edita **nome**, **XP mínimo** e **descrição**, e escolhe a **arte do emblema** clicando nele:
   uma das **16 artes prontas** ou **sua própria imagem** (JPG, PNG ou WebP; é cortada em quadrado 256 × 256 e **fica guardada na hora**; fundo transparente é

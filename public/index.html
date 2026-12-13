@@ -25,6 +25,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Cinzel:wght@600;700;800&family=Outfit:wght@500;700;800;900&display=swap" rel="stylesheet">
   <!-- Celebração de subida de nível (overlay criado só quando alguém sobe) -->
   <link rel="stylesheet" href="levelup.css?v=1.19.0">
+  <!-- Janela de perfil no estilo Hextech (LoL) -->
+  <link rel="stylesheet" href="hextech-profile.css?v=1.20.1">
 
   <script>
     tailwind.config = {
@@ -33,6 +35,7 @@
         extend: {
           fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Outfit', 'Inter', 'sans-serif'], epic: ['Cinzel', 'Georgia', 'serif'] },
           colors: {
+            hex: { black: '#010A13', deep: '#091428', gold: '#C8AA6E', goldBright: '#F0E6D2', goldMid: '#C89B3C', bronze: '#785A28', bronzeDark: '#463714', cyan: '#38bdf8', cyanDark: '#0284c7', muted: '#A09B8C' },   // janela de perfil (hextech-profile.css)
             brand: {
               50: '#f0f9ff',
               100: '#e0f2fe',
@@ -2357,11 +2360,9 @@
   </div>
 
   <!-- MODAL: PERFIL DO TÉCNICO (bio, presença, TMA e taxa de sucesso) -->
-  <div id="modal-tech-profile" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-[72] flex items-center justify-center p-3 sm:p-4 hidden">
-    <div class="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl animate-fadeIn overflow-hidden">
-      <div class="flex justify-end p-3 pb-0 shrink-0"><button onclick="closeModal('modal-tech-profile')" class="text-slate-400 hover:text-white p-1.5"><i class="fa-solid fa-xmark text-xl"></i></button></div>
-      <div id="tp-body" class="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 pb-6 -mt-2"></div>
-    </div>
+  <div id="modal-tech-profile" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[72] flex items-center justify-center p-2 sm:p-4 hidden" onclick="if (event.target === this) closeModal('modal-tech-profile')">
+    <!-- a janela de perfil (estilo Hextech) é desenhada aqui por public/hextech-profile.js; sem esse arquivo, renderProfile() usa o layout antigo -->
+    <div id="tp-body" class="w-full max-w-6xl"></div>
   </div>
 
   <!-- MODAL: AUDITORIA DA VERIFICAÇÃO (linha do tempo de cada PPPoE) -->
@@ -7338,6 +7339,8 @@ function pfBadge() {
     function openModalUserProfile(userId = null) {
       const u = userId ? state.users.find(usr => usr.id === userId) : state.currentUser;
       if (!u) return;
+      // o próprio perfil (clique no cabeçalho "Meu perfil e configurações") abre DIRETO a janela de perfil, com Personalização e Conta & Segurança
+      if (u.id === state.currentUser.id && typeof hxRenderProfile === 'function') { openTechProfile(u.id); return; }
 
       document.getElementById('prof-user-id').value = u.id;
       document.getElementById('prof-name').value = u.name;
@@ -9577,6 +9580,7 @@ function pfBadge() {
 
     async function openTechProfile(id) {
       if (!id) return;
+      if (typeof hxReset === 'function') hxReset();   // limpa prévia e rascunho da conta da janela
       profileState = { id, data: null, period: profileState.period || 'd30', editing: false, view: 'overview', seq: profileState.seq + 1 };
       const seq = profileState.seq;
       renderProfile();
@@ -9605,6 +9609,7 @@ function pfBadge() {
     }
 
     function renderProfile(keepEdit) {
+      if (typeof hxRenderProfile === 'function') { hxRenderProfile(keepEdit); return; }   // janela estilo Hextech (public/hextech-profile.js)
       const box = byId('tp-body'), P = profileState, d = P.data;
       if (!d) { box.innerHTML = '<div class="space-y-3 pt-4"><div class="skeleton h-24"></div><div class="skeleton h-32"></div><div class="skeleton h-40"></div></div>'; return; }
       const typingInList = !!(byId('tp-vf') && byId('tp-vf').contains(document.activeElement) && /^(INPUT|SELECT)$/.test(document.activeElement.tagName));
@@ -10272,5 +10277,6 @@ function pfBadge() {
   <script src="api-adapter.js?v=1.19.0"></script>   <!-- ?v= força o navegador a buscar a versão nova -->
   <script src="levelup.js?v=1.19.0"></script>
   <script src="levelup-admin.js?v=1.19.0"></script>
+  <script src="hextech-profile.js?v=1.20.1"></script>
 </body>
 </html>
