@@ -50,6 +50,14 @@ final class Api
                 case 'rank/art':       Auth::require(); Rank::serveArt((int) ($_GET['lvl'] ?? 0), ($_GET['track'] ?? '') === 'adm' ? 'adm' : 'tec'); return;
                 case 'levelup':        $u = Auth::require(); Http::json(LevelUp::pending($u, ($_GET['when'] ?? '') === 'late' ? 'late' : 'live')); return;   // when=late: primeira conferência ao abrir o sistema   // celebração de subida de nível pendente
                 case 'levelup/ack':    self::needPost($method); $u = Auth::require(); $b = Http::body(1024); Http::json(['ok' => true, 'lvl' => LevelUp::ack($u, $b['lvl'] ?? null)]); return;
+                case 'missions/me':    $u = Auth::require(); Http::json(Missions::check($u)); return;   // conquistas novas desde a última vez (aviso em tela) + quantas ainda não vistas
+                case 'missions/seen':  self::needPost($method); $u = Auth::require(); Missions::markSeen($u); Http::json(['ok' => true]); return;
+                case 'missions/title': self::needPost($method); $u = Auth::require(); $b = Http::body(1024); $t = Missions::equip($u, $b['id'] ?? null); Util::audit($u['id'], 'MISSION_TITLE', 'user', $u['id'], ['missao' => $t], Util::clientIp()); Http::json(['ok' => true, 'id' => $t]); return;
+                case 'admin/missions':         self::admin(); Http::json(Missions::adminState()); return;
+                case 'admin/missions/save':    self::needPost($method); self::adminMissionSave(); return;
+                case 'admin/missions/delete':  self::needPost($method); self::adminMissionDelete(); return;
+                case 'admin/missions/move':    self::needPost($method); $u = self::admin(); $b = Http::body(1024); Http::json(['ok' => true] + Missions::move($b['id'] ?? null, $b['dir'] ?? null)); return;
+                case 'admin/missions/recalc':  self::needPost($method); self::adminMissionRecalc(); return;
                 case 'levelup/decos':  $u = Auth::require(); Http::json(LevelUp::decosFor($u)); return;   // decorações de perfil: catálogo, desbloqueadas e em uso
                 case 'profile/bg':     self::needPost($method); $u = Auth::require(); $b = Http::body(1024); $d = LevelUp::equipBg($u, $b['bg'] ?? null); Util::audit($u['id'], 'PROFILE_BG', 'user', $u['id'], ['bg' => $d], Util::clientIp()); Http::json(['ok' => true, 'bg' => $d]); return;
                 case 'levelup/bg':     Auth::require(); LevelUp::serveBg((int) ($_GET['id'] ?? 0), ($_GET['p'] ?? '') === '1'); return;   // imagem de uma arte de plano de fundo
@@ -344,7 +352,7 @@ final class Api
 
     // ---------------------------------------------------------------- equipe, presença e perfil
     public const ONLINE_SECONDS = 75;      // o navegador avisa a cada ~15 s; passou disso, está offline
-    private const TMA_MAX_SECONDS = 8 * 3600; // atendimentos acima de 8 h (esquecidos abertos) não entram no TMA
+    public const TMA_MAX_SECONDS = 8 * 3600; // atendimentos acima de 8 h (esquecidos abertos) não entram no TMA
 
     private static function logout(): void
     {
@@ -426,6 +434,7 @@ final class Api
                 'stats' => null, 'daily' => [], 'tmaMaxHours' => self::TMA_MAX_SECONDS / 3600,
                 'admin' => $me['role'] === 'ADM' ? ['lastLoginAt' => $u['last_login_at']] : null,
                 'rank' => AdmRank::forUser($id, $lv, AdmRank::rules()), 'skills' => [],
+                'achievements' => Missions::forProfile($me, $u),
             ]);
             return;
         }
@@ -466,6 +475,7 @@ final class Api
             'admin' => $adminInfo,
             'rank' => Rank::forUser($id, Rank::levels(), Rank::rules()),
             'skills' => Skills::byUser($id)[$id] ?? [],
+            'achievements' => Missions::forProfile($me, $u),   // o próprio vê tudo com progresso; os outros, só o conquistado
             // só o ADM recebe o quadro completo para ajustar (automático x ajuste de cada habilidade)
             'skillsEdit' => $me['role'] === 'ADM' ? (Skills::compute([$id], true)[$id] ?? []) : null,
         ]);
@@ -712,6 +722,37 @@ final class Api
         LevelUp::bgSaveGif((string) ($b['id'] ?? ''), $b['name'] ?? '', $b['poster'] ?? null);
         Util::audit($u['id'], 'LEVELUP_BG', 'system', null, ['nome' => (string) ($b['name'] ?? ''), 'gif' => true], Util::clientIp());
         Http::json(['ok' => true] + LevelUp::adminState());
+    }
+
+    /** ADM: cria ou edita uma missão. Corpo: {id?, name, descr, icon, metric, target, min_n, rarity, title, track, active}. */
+    private static function adminMissionSave(): void
+    {
+        $u = self::admin();
+        $b = Http::body(4 * 1024);
+        $id = $b['id'] ?? null;
+        $state = Missions::save($id === null || $id === '' ? null : $id, $b);
+        Util::audit($u['id'], 'MISSION_SAVE', 'system', $id === null ? null : (string) $id, ['nome' => (string) ($b['name'] ?? '')], Util::clientIp());
+        Http::json(['ok' => true] + $state);
+    }
+
+    /** ADM: apaga uma missão (some o que ela concedeu). Corpo: {id}. */
+    private static function adminMissionDelete(): void
+    {
+        $u = self::admin();
+        $b = Http::body(1024);
+        $state = Missions::delete($b['id'] ?? null);
+        Util::audit($u['id'], 'MISSION_DELETE', 'system', (string) ($b['id'] ?? ''), null, Util::clientIp());
+        Http::json(['ok' => true] + $state);
+    }
+
+    /** ADM: mede todo mundo agora (as conquistas também são avaliadas quando a pessoa abre o sistema e pela manutenção diária). */
+    private static function adminMissionRecalc(): void
+    {
+        $u = self::admin();
+        Http::rateLimit('misrecalc:' . $u['id'], 10, 3600, 'Muitos recálculos. Tente mais tarde.');
+        $r = Missions::evaluateAll();
+        Util::audit($u['id'], 'MISSION_RECALC', 'system', null, $r, Util::clientIp());
+        Http::json(['ok' => true] + $r + Missions::adminState());
     }
 
     /** ADM: apaga uma arte. Corpo: {id}. */

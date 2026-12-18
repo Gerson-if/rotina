@@ -118,3 +118,15 @@
   .hx-window, .hx-bar, .hx-pane { animation: none !important; }
   .hx-tile:hover:not([disabled]), .hx-crest-outer:hover { transform: none; }
 }
+
+/* ---- conquistas e títulos ---- */
+.ach-t-comum { color: #cbd5e1; } .ach-t-raro { color: #38bdf8; } .ach-t-epico { color: #c084fc; } .ach-t-lendario { color: #fbbf24; text-shadow: 0 0 8px rgba(251, 191, 36, .35); }
+/* ponto dourado no botão do perfil (cabeçalho) quando há conquista que a pessoa ainda não viu */
+.ach-dot { position: relative; }
+.ach-dot::after { content: ''; position: absolute; top: -4px; right: -4px; width: 11px; height: 11px; border-radius: 9999px; background: #fbbf24; border: 2px solid #020617; box-shadow: 0 0 10px rgba(251, 191, 36, .85); animation: achPulse 1.8s ease-in-out infinite; }
+@keyframes achPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }
+.hx-ach { transition: transform .18s ease, box-shadow .18s ease; }
+.hx-ach:hover { transform: translateY(-2px); }
+.hx-ach-new { animation: achNew 2.4s ease-in-out infinite; }
+@keyframes achNew { 0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0); } 50% { box-shadow: 0 0 18px 1px rgba(251, 191, 36, .45); } }
+@media (prefers-reduced-motion: reduce) { .ach-dot::after, .hx-ach-new { animation: none !important; } .hx-ach:hover { transform: none; } }

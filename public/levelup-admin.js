@@ -11,7 +11,9 @@
 (function () {
   'use strict';
 
-  const LUA = { data: null, loading: false, busy: false, edit: null, playing: null, search: '', up: {}, bgBusy: false, bgMsg: '' };
+  const LUA = { data: null, loading: false, busy: false, edit: null, playing: null, search: '', up: {}, bgBusy: false, bgMsg: '', sec: 'geral', pgB: 1, pgP: 1 };
+  const PER_B = 4, PER_P = 6;   // artes e pessoas por página: cada seção cabe na tela sem rolar muito
+  const SECS = [['geral', 'fa-sliders', 'Geral'], ['sons', 'fa-music', 'Sons'], ['fundos', 'fa-image', 'Planos de fundo'], ['niveis', 'fa-layer-group', 'Níveis'], ['pessoas', 'fa-users', 'Quem já viu']];
   const THEMES = [['auto', 'Automático', '#94a3b8'], ['gold', 'Dourado', '#fbbf24'], ['cyberpunk', 'Ciberpunk', '#22d3ee'], ['emerald', 'Esmeralda', '#34d399']];
   const KIND_INFO = {
     prep: ['Suspense', 'Toca em loop durante o tremor e os relâmpagos, e fica ao fundo depois.', 'fa-wave-square', 'text-fuchsia-300'],
@@ -108,7 +110,8 @@
   }
 
   function bgCard(D) {
-    const items = D.bgs.map((b) => `<div class="rounded-2xl bg-slate-950 border border-slate-800 p-2.5 flex items-center gap-3">
+    const pages = Math.max(1, Math.ceil(D.bgs.length / PER_B)); if (LUA.pgB > pages) LUA.pgB = pages;
+    const items = D.bgs.slice((LUA.pgB - 1) * PER_B, LUA.pgB * PER_B).map((b) => `<div class="rounded-2xl bg-slate-950 border border-slate-800 p-2.5 flex items-center gap-3">
         <span class="relative lu-bg-thumb" style="width:5.5rem;height:3.4rem;background-image:url(api.php?r=levelup/bg&id=${b.id}&p=1)">${b.animated ? '<span class="lu-gif-badge">GIF</span>' : ''}</span>
         <div class="min-w-0 flex-1"><div class="text-xs font-bold text-white truncate">${esc(b.name)}</div><div class="text-[11px] text-slate-400">${b.w}×${b.h} px${b.animated ? ` · ${b.frames} quadros · ${(b.ms / 1000).toFixed(1).replace('.', ',')} s` : ''} · ${fmtSize(b.size)} · ${b.uses ? `oferecida em ${b.uses} nível(is)` : 'ainda sem uso'}</div></div>
         <button type="button" onclick="luaBgDelete(${b.id})" ${LUA.busy ? 'disabled' : ''} class="w-9 h-9 shrink-0 rounded-xl bg-slate-900 hover:bg-rose-600/30 text-slate-300 hover:text-rose-200 border border-slate-800 transition disabled:opacity-40" title="Apagar arte"><i class="fa-solid fa-trash text-xs"></i></button></div>`).join('');
@@ -116,6 +119,7 @@
       `Opcional. Os <b class="text-slate-200">8 planos de fundo prontos</b> já aparecem ao criar uma recompensa. Aqui você envia <b class="text-slate-200">artes suas</b> (até ${D.bgCount}): imagem JPG, PNG ou WebP (uma faixa larga, de preferência <b class="text-slate-200">1600×500</b>, reduzida automaticamente) ou <b class="text-slate-200">GIF animado</b>. Depois, escolha a arte em <i>Recompensas → Plano de fundo</i> de cada nível.
        <span class="block mt-1.5 text-slate-400"><i class="fa-solid fa-film text-fuchsia-300 mr-1"></i><b class="text-slate-300">GIF:</b> até ${fmtSize(D.gif.maxBytes)}, ${D.gif.maxW}×${D.gif.maxH} px, ${D.gif.maxFrames} quadros e ${D.gif.maxMs / 1000} s por ciclo (sugestão: <b class="text-slate-300">800×300</b>, até 100 quadros). Para não pesar, <b class="text-slate-300">só anima no perfil e ao passar o mouse na Equipe</b>; nas listas e miniaturas aparece o primeiro quadro, e com "reduzir movimento" ativo fica sempre parado.</span>`,
       `<div class="space-y-2">${items || '<div class="text-xs text-slate-500">Nenhuma arte enviada ainda.</div>'}</div>
+       ${D.bgs.length > PER_B ? `<div class="flex items-center justify-between flex-wrap gap-2 pt-3">${vfPager(D.bgs.length, LUA.pgB, PER_B, 'luaBgPage')}</div>` : ''}
        <div class="mt-3 flex items-center gap-2 flex-wrap"><button type="button" onclick="byId('lua-bg-file').click()" ${LUA.busy || LUA.bgBusy || D.bgs.length >= D.bgCount ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition disabled:opacity-50"><i class="fa-solid fa-upload mr-1.5 text-brand-400"></i>${LUA.bgBusy ? esc(LUA.bgMsg || 'Enviando...') : 'Enviar arte'}</button>
          <span class="text-[11px] text-slate-500">O nome da arte é o do arquivo.</span>
          <input type="file" id="lua-bg-file" accept="image/jpeg,image/png,image/webp,image/gif,.gif" class="hidden" onchange="luaBgPick(this)"></div>`);
@@ -151,11 +155,12 @@
     seen: ['bg-emerald-500/15 text-emerald-300', 'fa-check', 'Já viu'],
     new: ['bg-slate-700/60 text-slate-300', 'fa-circle-dot', 'Ainda não conferido'],
   };
-  function peopleCard(D) {
+  // lista de pessoas (com busca e paginação); desenhada à parte para a busca não perder o foco do campo
+  function peopleList(D) {
     const q = LUA.search.trim().toLowerCase(), order = { pending: 0, new: 1, seen: 2 };
     const rows = D.people.filter((p) => !q || p.name.toLowerCase().includes(q))
       .sort((a, b) => order[a.state] - order[b.state] || b.lvl - a.lvl || a.name.localeCompare(b.name, 'pt-BR'));
-    const nPend = D.people.filter((p) => p.state === 'pending').length;
+    const pages = Math.max(1, Math.ceil(rows.length / PER_P)); if (LUA.pgP > pages) LUA.pgP = pages;
     const line = (p) => {
       const L = levelsOf(p.track).find((x) => x.lvl === p.lvl), S = STATE_CHIP[p.state];
       return `<div class="flex items-center gap-3 bg-slate-950 border border-slate-800 rounded-2xl px-3 py-2.5">
@@ -168,18 +173,29 @@
           <button type="button" onclick="luaManage('seen', '${esc(p.id)}')" ${p.state === 'seen' || LUA.busy ? 'disabled' : ''} title="Marcar como vista (não celebrar)" class="w-9 h-9 rounded-xl bg-slate-900 hover:bg-emerald-500/20 text-slate-300 hover:text-emerald-300 border border-slate-800 transition flex items-center justify-center disabled:opacity-30 disabled:hover:bg-slate-900 disabled:hover:text-slate-300"><i class="fa-solid fa-check text-xs"></i></button>
         </div></div>`;
     };
+    return `<div class="space-y-1.5">${rows.slice((LUA.pgP - 1) * PER_P, LUA.pgP * PER_P).map(line).join('') || '<div class="text-xs text-slate-500 p-3">Ninguém encontrado.</div>'}</div>
+      ${rows.length > PER_P ? `<div class="flex items-center justify-between flex-wrap gap-2 pt-3">${vfPager(rows.length, LUA.pgP, PER_P, 'luaPplPage')}</div>` : ''}`;
+  }
+  function peopleCard(D) {
+    const nPend = D.people.filter((p) => p.state === 'pending').length;
     return rkaCard('fa-users text-emerald-400', 'Quem já viu',
       `A celebração aparece quando a pessoa abre o sistema (ou na hora, se estiver com ele aberto). <b class="text-slate-200">Mostrar de novo</b> repete a do nível atual; <b class="text-slate-200">Marcar como vista</b> cancela uma pendente. ${nPend ? `Agora: <b class="text-amber-300">${nPend}</b> aguardando ver.` : 'Agora: ninguém aguardando.'}`,
-      `<div class="flex flex-wrap items-center gap-2">
+      `<div class="flex flex-wrap items-center gap-2 mb-3">
         <input type="search" placeholder="Buscar pessoa..." value="${esc(LUA.search)}" oninput="luaSearch(this.value)" class="flex-1 min-w-[10rem] ${rkaInput}">
         <button type="button" onclick="luaSeenAll()" ${LUA.busy ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition disabled:opacity-50"><i class="fa-solid fa-check-double mr-1.5 text-emerald-400"></i>Marcar todos como vistos</button></div>
-       <div id="lua-people" class="space-y-1.5 max-h-[28rem] overflow-y-auto pr-1">${rows.map(line).join('') || '<div class="text-xs text-slate-500 p-3">Ninguém encontrado.</div>'}</div>`);
+       <div id="lua-people">${peopleList(D)}</div>`);
   }
 
+  // uma seção por vez (sub-abas): sem rolar por uma página enorme
   function paint(box) {
     const D = LUA.data; if (!D) return;
-    box.innerHTML = generalCard(D) + audioCard(D) + bgCard(D) + levelsCard(D) + peopleCard(D);
+    const nav = `<div class="flex flex-wrap gap-2" role="tablist" aria-label="Seções da celebração">${SECS.map(([k, ico, l]) => `<button type="button" role="tab" aria-selected="${LUA.sec === k}" onclick="luaSec('${k}')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 ${LUA.sec === k ? 'bg-brand-500 text-white' : 'bg-slate-900 text-slate-300 border border-slate-800 hover:border-slate-600'}"><i class="fa-solid ${ico}"></i>${l}</button>`).join('')}</div>`;
+    const cards = { geral: generalCard, sons: audioCard, fundos: bgCard, niveis: levelsCard, pessoas: peopleCard };
+    box.innerHTML = nav + (cards[LUA.sec] || generalCard)(D);
   }
+  window.luaSec = function (k) { LUA.sec = k; repaint(); };
+  window.luaBgPage = function (n) { LUA.pgB = Math.max(1, n); repaint(); };
+  window.luaPplPage = function (n) { LUA.pgP = Math.max(1, n); const el = $('lua-people'); if (el && LUA.data) el.innerHTML = peopleList(LUA.data); };
 
   // ------------------------------------------------------------------ ações: configurações gerais
   async function post(path, body) {
@@ -192,10 +208,8 @@
     repaint();
   };
   window.luaSearch = function (v) {
-    LUA.search = v;
-    const el = $('lua-people'); if (!el || !LUA.data) return;
-    const tmp = document.createElement('div'); tmp.innerHTML = peopleCard(LUA.data);
-    const n = tmp.querySelector('#lua-people'); if (n) el.innerHTML = n.innerHTML;
+    LUA.search = v; LUA.pgP = 1;
+    const el = $('lua-people'); if (el && LUA.data) el.innerHTML = peopleList(LUA.data);
   };
 
   // ------------------------------------------------------------------ sons

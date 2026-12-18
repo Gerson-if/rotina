@@ -225,6 +225,14 @@ Métodos que alteram dados exigem **POST** e o cabeçalho anti-CSRF; a sessão v
 | `profile/skills` | POST | ADM | Ajusta as habilidades de um técnico: `{userId, skills:[{id, level: null\|0..N, note}]}` (null = automático, 0 = ocultar) |
 | `admin/rank` | POST | ADM | Grava `rules` (regra de XP) e/ou `levels` (nome, XP mínimo, descrição, arte, `fx` e `speed`: animação do elo e velocidade em %, 50 a 200, padrão `auto`/100; de 2 a 10 níveis, `lvl: null` cria um nível novo e quem não vier na lista é removido, com a numeração refeita pela posição). Com `track: "adm"` grava o ranking dos administradores (e `category`) |
 | `admin/rank/art` | POST | ADM | Envia (`image` = data URL) ou remove (`image` = null) a imagem do emblema de `lvl` (`track: "adm"` para os administradores) |
+| `missions/me` | GET | logado | Mede a pessoa e devolve as conquistas **novas ainda não avisadas** (`fresh`, marcadas como avisadas) e quantas ela ainda não viu (`unseen`) |
+| `missions/seen` | POST | logado | Marca as conquistas como vistas (some o ponto dourado) |
+| `missions/title` | POST | logado | `{id \| null}`: usa o título de uma conquista **já conquistada** (ou tira) |
+| `admin/missions` | GET | ADM | O catálogo de missões (com quantas pessoas conquistaram cada uma), as métricas disponíveis e os limites |
+| `admin/missions/save` | POST | ADM | Cria ou edita (`id`) uma missão: `name`, `descr`, `icon`, `metric`, `target`, `min_n`, `rarity`, `title`, `track` (`tec`, `adm`, `all`), `active` |
+| `admin/missions/delete` | POST | ADM | `{id}`: apaga a missão (as conquistas somem em cascata e quem usava o título volta a nenhum) |
+| `admin/missions/move` | POST | ADM | `{id, dir: up \| down}`: muda a ordem de exibição |
+| `admin/missions/recalc` | POST | ADM | Mede todos os técnicos e administradores agora |
 | `levelup` | GET | logado | Celebração de subida de nível **pendente** da pessoa (`when=late` na primeira conferência ao abrir o sistema; o ADM define se vira celebração, aviso ou nada) (ou `pending: null`) e a configuração pública (`sound`, `volume`, `suspense`, versão dos sons). Não registra nada; na primeira chamada só anota o nível atual |
 | `levelup/ack` | POST | logado | `{lvl}`: a celebração até esse nível foi vista (nunca passa do nível que a pessoa realmente tem) |
 | `levelup/audio` | GET | logado | O som enviado pelo ADM (`kind=prep` ou `reveal`; `v` na URL para cache) |

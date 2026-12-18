@@ -251,7 +251,7 @@ Opções avançadas: `config/config.sample.php` (todas comentadas).
 public/        ÚNICA pasta exposta na web: index.html, api-adapter.js, levelup.js, levelup-admin.js, levelup.css, api.php, install.php (some após instalar)
 app/           código PHP (Api, Sync, Auth, Backup, Updater, Installer, Migrator, Jobs...)
 bin/rotina.php ferramenta de terminal   ·   ./rotina  atalho que roda como o dono dos arquivos
-migrations/    001 a 030 (lista em docs/05-arquitetura-e-api.md)   (novas: 031_...sql)
+migrations/    001 a 031 (lista em docs/05-arquitetura-e-api.md)   (novas: 032_...sql)
 config/        config.php (gerado pelo instalador, privado) · config.sample.php
 storage/       backups, logs, releases (cópias para rollback) — privado
 deploy/        modelos de Apache (IP e subpasta) e Nginx

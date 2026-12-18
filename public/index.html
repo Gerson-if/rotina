@@ -26,7 +26,7 @@
   <!-- Celebração de subida de nível (overlay criado só quando alguém sobe) -->
   <link rel="stylesheet" href="levelup.css?v=1.19.0">
   <!-- Janela de perfil no estilo Hextech (LoL) -->
-  <link rel="stylesheet" href="hextech-profile.css?v=1.20.1">
+  <link rel="stylesheet" href="hextech-profile.css?v=1.21.1">
 
   <script>
     tailwind.config = {
@@ -570,6 +570,7 @@
             <button type="button" id="adm-sub-RKLEVELS" data-title="Níveis" onclick="rankGo('LEVELS')" title="Níveis, emblemas e regra de XP" class="nav-sub"><span class="sub-ico"><i class="fa-solid fa-layer-group"></i></span><span class="nav-label">Níveis</span></button>
             <button type="button" id="adm-sub-RKBOARD" data-title="Ranking da equipe" onclick="rankGo('BOARD')" title="Ranking da equipe" class="nav-sub"><span class="sub-ico"><i class="fa-solid fa-trophy"></i></span><span class="nav-label">Ranking da equipe</span></button>
             <button type="button" id="adm-sub-RKSKILLS" data-title="Habilidades" onclick="rankGo('SKILLS')" title="Graus e catálogo de habilidades" class="nav-sub"><span class="sub-ico"><i class="fa-solid fa-medal"></i></span><span class="nav-label">Habilidades</span></button>
+            <button type="button" id="adm-sub-RKMIS" data-title="Missões" onclick="rankGo('MISSIONS')" title="Missões, conquistas e títulos do perfil" class="nav-sub"><span class="sub-ico"><i class="fa-solid fa-trophy"></i></span><span class="nav-label">Missões</span></button>
             <button type="button" id="adm-sub-RKCEL" data-title="Celebração" onclick="rankGo('CELEBRATE')" title="Tela de comemoração ao subir de nível" class="nav-sub"><span class="sub-ico"><i class="fa-solid fa-wand-magic-sparkles"></i></span><span class="nav-label">Celebração</span></button>
           </div></div>
           <button type="button" onclick="switchAdmSubTab('NEWSINGLE')" id="adm-subtab-NEWSINGLE" data-title="Atribuição Única" title="Atribuição Única" class="nav-item">
@@ -648,7 +649,7 @@
 
       <!-- Usuário logado: perfil/configurações e sair, juntos aqui no cabeçalho -->
       <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-        <div onclick="openModalUserProfile()" title="Meu perfil e configurações" class="flex items-center gap-3 bg-slate-950/80 hover:bg-slate-950 px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl border border-slate-800 cursor-pointer transition">
+        <div id="hdr-profile-btn" onclick="openModalUserProfile()" title="Meu perfil e configurações" class="flex items-center gap-3 bg-slate-950/80 hover:bg-slate-950 px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl border border-slate-800 cursor-pointer transition">
           <span id="user-avatar-wrap" class="relative shrink-0 inline-flex">
           <div id="user-avatar" class="w-8 h-8 rounded-lg bg-brand-500/20 text-brand-400 border border-brand-500/30 flex items-center justify-center font-bold text-xs uppercase overflow-hidden">
             US
@@ -2484,6 +2485,21 @@
     </div>
   </div>
 
+  <!-- MODAL: MISSÃO (ADM: criar/editar; o conteúdo é desenhado por public/missions-admin.js) -->
+  <div id="modal-mis" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-[72] flex items-center justify-center p-3 sm:p-4 hidden">
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl animate-fadeIn overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="mis-m-title">
+      <div class="p-4 sm:p-5 border-b border-slate-800 flex justify-between items-start gap-3 shrink-0">
+        <div class="min-w-0"><span id="mis-m-eyebrow" class="mdl-eyebrow block text-[10px] font-black text-amber-400 uppercase tracking-widest">Missão</span><h3 id="mis-m-title" class="mdl-title font-black text-xl text-white truncate">Nova missão</h3></div>
+        <button type="button" onclick="misaClose()" aria-label="Fechar" class="text-slate-400 hover:text-white p-1.5 shrink-0"><i class="fa-solid fa-xmark text-xl"></i></button>
+      </div>
+      <div id="mis-m-body" class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4"></div>
+      <div class="p-3 sm:p-4 border-t border-slate-800 flex justify-end gap-2 shrink-0 text-xs font-bold">
+        <button type="button" onclick="misaClose()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition">Cancelar</button>
+        <button type="button" onclick="misaSave()" class="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white transition"><i class="fa-solid fa-floppy-disk mr-1.5"></i>Salvar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: CELEBRAÇÃO DE UM NÍVEL (ADM: tema, mensagem e recompensas; os dados são gravados na hora, ao Salvar) -->
   <div id="modal-lua" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-[72] flex items-center justify-center p-3 sm:p-4 hidden">
     <div class="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl animate-fadeIn overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="lua-m-title">
@@ -3321,7 +3337,7 @@
       const mode = state.vf.mode, view = state.usersView;
       mark('adm-sub-BATCH', mode !== 'SINGLE'); mark('adm-sub-SINGLE', mode === 'SINGLE');
       mark('adm-sub-TEAM', view === 'TEAM'); mark('adm-sub-APPROVALS', view === 'APPROVALS'); mark('adm-sub-MANAGE', view === 'MANAGE'); mark('adm-sub-VACATION', view === 'VACATION'); mark('adm-sub-SYSGEN', state.sysView !== 'MONITOR' && state.sysView !== 'LOGS'); mark('adm-sub-SYSMON', state.sysView === 'MONITOR'); mark('adm-sub-SYSLOG', state.sysView === 'LOGS');
-      { const rv = state.rankView, inR = tab === 'RANK'; mark('adm-sub-RKLEVELS', inR && rv === 'LEVELS'); mark('adm-sub-RKBOARD', inR && rv === 'BOARD'); mark('adm-sub-RKSKILLS', inR && rv === 'SKILLS'); mark('adm-sub-RKCEL', inR && rv === 'CELEBRATE'); }
+      { const rv = state.rankView, inR = tab === 'RANK'; mark('adm-sub-RKLEVELS', inR && rv === 'LEVELS'); mark('adm-sub-RKBOARD', inR && rv === 'BOARD'); mark('adm-sub-RKSKILLS', inR && rv === 'SKILLS'); mark('adm-sub-RKCEL', inR && rv === 'CELEBRATE'); mark('adm-sub-RKMIS', inR && rv === 'MISSIONS'); }
       if (state.currentUser && state.currentUser.role === 'ADM') { if (!state.pf.loadedAt && !state.pf.loading) pfLoad(false); pfBadge(); }   // contadores de Pendências já no login, sem precisar abrir a tela
       if (state.currentUser && state.currentUser.role === 'ADM' && !state.vac.loaded && !state.vac.loading) vacLoad(false);   // 1ª vez: traz as férias para o selo do menu
       if (state.currentUser && state.currentUser.role === 'ADM' && !teamState.loaded) teamPreload();   // 1ª vez: traz a equipe para o número do menu já sair certo
@@ -3341,7 +3357,7 @@
       // título da barra superior com a subseção
       const t = g('topbar-title');
       if (t && tab === 'BATCHES') t.textContent = 'Verificação · ' + (mode === 'SINGLE' ? 'Atribuições únicas' : 'Conjuntos');
-      else if (t && tab === 'RANK') t.textContent = 'Ranking & Habilidades · ' + ({ LEVELS: 'Níveis', BOARD: 'Ranking da equipe', SKILLS: 'Habilidades', CELEBRATE: 'Celebração' }[state.rankView] || 'Níveis');
+      else if (t && tab === 'RANK') t.textContent = 'Ranking & Habilidades · ' + ({ LEVELS: 'Níveis', BOARD: 'Ranking da equipe', SKILLS: 'Habilidades', CELEBRATE: 'Celebração', MISSIONS: 'Missões' }[state.rankView] || 'Níveis');
       else if (t && tab === 'SYSTEM') t.textContent = 'Sistema · ' + (state.sysView === 'MONITOR' ? 'Monitoramento' : state.sysView === 'LOGS' ? 'Logs' : 'Geral');
       else if (t && tab === 'APPROVALS') t.textContent = 'Equipe & Aprovações · ' + ({ TEAM: 'Equipe', APPROVALS: 'Aprovações', MANAGE: 'Gerenciar usuários', VACATION: 'Férias e afastamentos' }[view] || 'Equipe');
     }
@@ -7839,12 +7855,14 @@ function pfBadge() {
       ? `<img src="${avatarUrl(id, v)}" alt="" class="w-full h-full object-cover" draggable="false" onerror="this.replaceWith(document.createTextNode('${esc(initialsOf(name))}'))">`
       : esc(initialsOf(name));
     // decoração de perfil (moldura) de cada pessoa: vem do ranking já carregado (RK.board / RK.adm.board) e só vale se desbloqueada (o servidor confere)
-    const DECO_BY = {}, BG_BY = {};
+    const DECO_BY = {}, BG_BY = {}, TITLE_BY = {};
     function decoSync() {
       Object.keys(DECO_BY).forEach((k) => delete DECO_BY[k]);
       Object.keys(BG_BY).forEach((k) => delete BG_BY[k]);
+      Object.keys(TITLE_BY).forEach((k) => delete TITLE_BY[k]);
       [...(RK.board || []), ...((RK.adm && RK.adm.board) || [])].forEach((b) => {
         if (b.deco && /^[a-z]{2,16}$/.test(b.deco)) DECO_BY[b.id] = b.deco;
+        if (b.title) TITLE_BY[b.id] = { t: b.title, r: ['comum', 'raro', 'epico', 'lendario'].includes(b.titleR) ? b.titleR : 'comum' };   // título de conquista em uso
         if (b.bg && /^(?:[ua]\d{1,9}|[a-z]{2,16})$/.test(b.bg)) BG_BY[b.id] = b.bg;
       });
     }
@@ -7858,6 +7876,8 @@ function pfBadge() {
     // o mesmo plano de fundo, como pré-visualização atrás do cartão da pessoa na equipe (com véu escuro para o texto continuar legível)
     const teamBgCls = (id) => BG_BY[id] ? ` ${bgClass(BG_BY[id])}${isAnim(BG_BY[id]) ? ' lu-pbg-hover' : ''} lu-pbg-card` : '';   // equipe: o GIF só anima ao passar o mouse
     const bgStyle = (id) => { const k = BG_BY[id]; if (!k || !isArt(k)) return ''; return isAnim(k) ? ` style="--lu-poster:url(${bgUrl(k, true)});--lu-anim:url(${bgUrl(k)})"` : ` style="background-image:url(${bgUrl(k)})"`; };
+    // título de conquista (da missão cumprida), em itálico sob o nome, na cor da raridade
+    const titleLine = (id) => TITLE_BY[id] ? `<div class="ach-t ach-t-${TITLE_BY[id].r} text-[10px] font-semibold italic truncate" title="Título de conquista">«${esc(TITLE_BY[id].t)}»</div>` : '';
     const decoCls = (id, small) => DECO_BY[id] ? ` lu-deco lu-deco-${DECO_BY[id]}${small ? ' lu-deco-sm' : ''}` : '';
     const avatarHtml = (name, size, pi, id, v) => `<div class="relative shrink-0${decoCls(id)}"><div class="${size} rounded-2xl bg-gradient-to-br ${avatarCls(name)} flex items-center justify-center font-black text-white shadow-lg overflow-hidden">${avatarInner(name, id, v || 0)}</div>
       <span class="pdot ${pi.dot}">${pi.ring ? '<span class="ic-ring"></span>' : ''}</span></div>`;
@@ -8101,7 +8121,7 @@ function pfBadge() {
         <div class="flex items-start gap-3">
           ${avatarHtml(m.name, 'w-14 h-14 text-lg', pi, m.id, m.avatarV)}
           <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-1.5 flex-wrap"><h4 class="font-extrabold text-white truncate">${esc(m.name)}</h4>${m.me ? '<span class="chip">Você</span>' : ''}</div>
+            <div class="flex items-center gap-1.5 flex-wrap"><h4 class="font-extrabold text-white truncate">${esc(m.name)}</h4>${m.me ? '<span class="chip">Você</span>' : ''}</div>${titleLine(m.id)}
             <div class="mt-0.5"><span class="chip !text-violet-200 !border-violet-500/40 !bg-violet-500/10"><i class="fa-solid fa-user-shield"></i>Administrador · ${esc(RK.adm.category)}</span></div>
             <div class="text-[11px] font-bold mt-1 flex items-center gap-1.5 ${pi.txt} truncate">${pi.label}</div>
             ${rankChipHtml(m.id, 'ADM')}
@@ -8132,7 +8152,7 @@ function pfBadge() {
           <div class="flex items-start gap-3">
             ${avatarHtml(m.name, 'w-14 h-14 text-lg', pi, m.id, m.avatarV)}
             <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-1.5 flex-wrap"><h4 class="font-extrabold text-white truncate">${esc(m.name)}</h4>${m.me ? '<span class="chip">Você</span>' : ''}</div>
+              <div class="flex items-center gap-1.5 flex-wrap"><h4 class="font-extrabold text-white truncate">${esc(m.name)}</h4>${m.me ? '<span class="chip">Você</span>' : ''}</div>${titleLine(m.id)}
               <div class="text-[11px] font-bold mt-0.5 flex items-center gap-1.5 ${pi.txt} truncate">${pi.label}</div>
               <div class="text-[10px] text-slate-500 mt-0.5">Turno ${esc(m.shift)}</div>${vacTag(m)}
               ${rankChipHtml(m.id, m.role)}
@@ -8212,7 +8232,7 @@ function pfBadge() {
           <div class="flex items-start gap-3">
             ${avatarHtml(m.name, 'w-12 h-12 text-base', pi, m.id, m.avatarV)}
             <div class="min-w-0 flex-1">
-              <h4 class="font-extrabold text-white truncate">${esc(m.name)}</h4>
+              <h4 class="font-extrabold text-white truncate">${esc(m.name)}</h4>${titleLine(m.id)}
               <div class="text-[11px] font-bold mt-0.5 flex items-center gap-1.5 ${pi.txt} truncate">${pi.label}</div>
               ${rankChipHtml(m.id, m.role)}
               <div class="text-[10px] text-slate-500 mt-1 truncate">Turno ${esc(m.shift)}${m.email ? ' · ' + esc(m.email) : ''}</div>${vacTag(m)}
@@ -8606,15 +8626,36 @@ function pfBadge() {
     function rankRange(i, track) { const l = rkLevels(track), L = l[i], N = l[i + 1]; return N ? `${fmtNum(L.min)} – ${fmtNum(N.min - 1)} XP` : `${fmtNum(L.min)}+ XP`; }
 
     // ---------- carregamento ----------
+    // Carrega o ranking. À prova de "carregando para sempre": se a requisição falhar (rede, servidor) ou algum passo secundário de rankAfterLoad der erro,
+    // a página é redesenhada mesmo assim, uma nova tentativa é agendada (até 3) e, esgotadas, aparece um aviso com botão "Tentar de novo" (em vez de esqueletos eternos).
+    function rankRepaint() {
+      try {
+        if (rkIsAdm()) { if (state.admSubTab === 'RANK' && !['CELEBRATE', 'MISSIONS'].includes(state.rankView)) renderAdmRank(false); }
+        else if (state.tecMainSection === 'RANK') renderTecRankPage();
+        if (!rkIsAdm()) renderTecRankCard();
+      } catch (e) { console.error('rankRepaint:', e); }
+    }
     async function rankLoad(force) {
-      if (RK.loading) { if (force) RK.again = true; return RK.loading; }
+      if (RK.loading && Date.now() - (RK.loadStart || 0) < 20000) { if (force) RK.again = true; return RK.loading; }   // (passou de 20 s: a anterior está presa, começa outra)
       if (!force && RK.loaded && Date.now() - RK.at < 60000) return RK;
+      RK.loadStart = Date.now();
+      const tok = RK.tok = (RK.tok || 0) + 1;
       RK.loading = (async () => {
+        let ok = false;
         try {
           const r = await rotinaApi('GET', '/api/rank');
-          if (r.ok) { Object.assign(RK, { levels: r.data.levels, rules: r.data.rules, board: r.data.board, me: r.data.me, adm: r.data.adm || RK.adm, loaded: true, at: Date.now() }); rankAfterLoad(); }
-        } finally { RK.loading = null; }
-        if (RK.again) { RK.again = false; rankLoad(true); }
+          if (r.ok) {
+            Object.assign(RK, { levels: r.data.levels, rules: r.data.rules, board: r.data.board, me: r.data.me, adm: r.data.adm || RK.adm, loaded: true, at: Date.now(), failed: 0 });
+            ok = true;
+            try { rankAfterLoad(); } catch (e) { console.error('rankAfterLoad:', e); rankRepaint(); }   // um erro num passo secundário não pode deixar a página sem desenhar
+          }
+        } catch (e) { console.error('rankLoad:', e); }
+        finally { if (RK.tok === tok) RK.loading = null; }
+        if (!ok) {
+          RK.failed = (RK.failed || 0) + 1;
+          rankRepaint();
+          if (RK.failed <= 3) setTimeout(() => rankLoad(true), 1500 * RK.failed);
+        } else if (RK.again) { RK.again = false; rankLoad(true); }
         return RK;
       })();
       return RK.loading;
@@ -8624,6 +8665,32 @@ function pfBadge() {
       const changed = typeof done === 'number' && RK.lastDone != null && done !== RK.lastDone;
       if (typeof done === 'number') RK.lastDone = done;
       if (!RK.loaded || changed || Date.now() - RK.at > 60000) rankLoad(changed);
+    }
+    // conquistas (missões): ao abrir o sistema e quando o número de concluídas muda, pergunta "tem conquista nova?". O aviso sai UMA vez por conquista
+    // (o servidor marca como avisada); o ponto dourado no cabeçalho fica até a pessoa ver as conquistas no perfil.
+    const ACH = { seen: null, busy: false, unseen: 0 };
+    function achDot() { const b = byId('hdr-profile-btn'); if (b) b.classList.toggle('ach-dot', ACH.unseen > 0); }
+    async function achCheck() {
+      if (ACH.busy || !state.currentUser) return; ACH.busy = true;
+      try {
+        const r = await rotinaApi('GET', '/api/missions/me');
+        if (!r.ok) return;
+        ACH.unseen = r.data.unseen; achDot();
+        const f = r.data.fresh || [];
+        if (f.length === 1) showToast(`${f[0].icon} Conquista desbloqueada: ${f[0].name}! Título «${f[0].title}» liberado. Veja no seu perfil.`, 'success');
+        else if (f.length > 1) showToast(`🏆 ${f.length} conquistas desbloqueadas! Veja no seu perfil.`, 'success');
+        if (f.length && !byId('modal-tech-profile').classList.contains('hidden') && profileState.data && profileState.data.user.me) {   // perfil aberto: atualiza as conquistas
+          const p = await rotinaApi('GET', '/api/profile?id=' + encodeURIComponent(profileState.id));
+          if (p.ok && profileState.data) { profileState.data.achievements = p.data.achievements; renderProfile(true); }
+        }
+      } finally { ACH.busy = false; }
+    }
+    function achMaybe() {
+      const me = state.currentUser; if (!me) return;
+      const P = me.role === 'ADM' ? RK.adm.me : (me.role === 'TEC' ? RK.me : null); if (!P) return;
+      const key = (P.done != null ? P.done : P.acts) + ':' + P.lvl;
+      if (ACH.seen === key) return;
+      ACH.seen = key; achCheck();
     }
     // subiu de nível? O servidor guarda até qual nível a celebração já foi mostrada a cada pessoa (users.levelup_lvl) e diz se há uma
     // pendente (GET /api/levelup). Aqui só se pergunta quando o nível mudou (ou na primeira vez da sessão) e se mostra a tela.
@@ -8687,6 +8754,7 @@ function pfBadge() {
     function rankAfterLoad() {
       decoSync(); renderHeaderAvatar();
       rankLevelUpCheck();
+      achMaybe();
       renderHeaderRank();
       const me = state.currentUser;
       if (me && me.role === 'TEC') {
@@ -8699,13 +8767,26 @@ function pfBadge() {
       if (!byId('modal-tech-profile').classList.contains('hidden') && profileState.data) renderProfile(true);
     }
     async function skLoad(force) {
-      if (SK.loading) return SK.loading;
+      if (SK.loading && Date.now() - (SK.loadStart || 0) < 20000) return SK.loading;
       if (!force && SK.loaded && Date.now() - SK.at < 60000) return SK;
+      SK.loadStart = Date.now();
+      const tok = SK.tok = (SK.tok || 0) + 1;
       SK.loading = (async () => {
+        let ok = false;
         try {
           const r = await rotinaApi('GET', '/api/skills');
-          if (r.ok) { Object.assign(SK, { catalog: r.data.catalog, grades: r.data.grades && r.data.grades.length ? r.data.grades : SK_DEF_GRADES, team: r.data.team, loaded: true, at: Date.now() }); skAfterLoad(); }
-        } finally { SK.loading = null; }
+          if (r.ok) {
+            Object.assign(SK, { catalog: r.data.catalog, grades: r.data.grades && r.data.grades.length ? r.data.grades : SK_DEF_GRADES, team: r.data.team, loaded: true, at: Date.now(), failed: 0 });
+            ok = true;
+            try { skAfterLoad(); } catch (e) { console.error('skAfterLoad:', e); }
+          }
+        } catch (e) { console.error('skLoad:', e); }
+        finally { if (SK.tok === tok) SK.loading = null; }
+        if (!ok) {
+          SK.failed = (SK.failed || 0) + 1;
+          try { const me = state.currentUser; if (me && me.role === 'TEC' && state.tecMainSection === 'RANK') renderTecSkillsArea(); } catch (_) { /* a tela mostra o aviso na próxima */ }
+          if (SK.failed <= 3) setTimeout(() => skLoad(true), 1500 * SK.failed);
+        }
         return SK;
       })();
       return SK.loading;
@@ -8822,6 +8903,10 @@ function pfBadge() {
     // ---------- dashboard do técnico ----------
     function renderTecRankCard() {
       const box = byId('tec-rank-card'); if (!box) return;
+      if (!RK.loaded && RK.failed > 3 && !RK.loading) {   // esgotou as tentativas: avisa e deixa tentar de novo
+        rkPaint(box, '<div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 text-sm text-slate-400 flex items-center justify-between gap-3 flex-wrap"><span><i class="fa-solid fa-triangle-exclamation text-amber-400 mr-2"></i>Não foi possível carregar o seu ranking agora.</span><button type="button" onclick="RK.failed = 0; rankLoad(true)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold">Tentar de novo</button></div>');
+        return;
+      }
       if (!RK.loaded) { rkPaint(box, `<div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl"><div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 flex items-center gap-4"><span class="rk-slot" style="width:96px;height:96px"><span class="skeleton" style="width:84px;height:84px;border-radius:22%"></span></span><div class="flex-1 space-y-2"><div class="skeleton h-3 w-1/3"></div><div class="skeleton h-5 w-1/2"></div><div class="skeleton h-2.5 w-full"></div></div></div></div>`); return; }
       if (!RK.me) { rkPaint(box, '<div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 text-sm text-slate-400">Seu ranking aparece assim que você concluir a primeira verificação.</div>'); return; }
       const me = state.currentUser;
@@ -8836,7 +8921,11 @@ function pfBadge() {
     }
     function renderTecSkillsArea() {
       const box = byId('tec-skills-area'); if (!box) return;
-      if (!SK.loaded) { box.innerHTML = '<div class="skeleton h-28"></div>'; return; }
+      if (!SK.loaded) {
+        box.innerHTML = SK.failed > 3 && !SK.loading ? '<div class="p-4 text-center text-xs text-slate-400">Não foi possível carregar as habilidades. <button type="button" onclick="SK.failed = 0; skLoad(true)" class="ml-1 font-bold text-brand-400 hover:text-brand-300">Tentar de novo</button></div>' : '<div class="skeleton h-28"></div>';
+        if (!SK.loading && !(SK.failed > 3)) skLoad(true);
+        return;
+      }
       const me = state.currentUser, mine = (SK.team.find((t) => t.id === me.id) || { skills: [] }).skills;
       const mineHtml = mine.length ? mine.map((s) => skBadge(s, { who: me.name })).join('')
         : '<span class="text-xs text-slate-500">Ainda sem emblemas. Eles aparecem sozinhos conforme você conclui verificações; o administrador também pode conceder.</span>';
@@ -8984,6 +9073,7 @@ function pfBadge() {
       LEVELS: ['Níveis', 'A hierarquia completa, com a faixa de XP de cada nível.'],
       BOARD: ['Ranking da equipe', 'Compare o XP de todos: no período inteiro ou nos últimos 30 dias.'],
       SKILLS: ['Habilidades', 'Graus de maestria e catálogo de habilidades (identificadas automaticamente).'],
+      MISSIONS: ['Missões e conquistas', 'Metas medidas nos dados reais do sistema. Ao cumprir, a pessoa ganha a conquista e um título para usar no perfil.'],
       CELEBRATE: ['Celebração de nível', 'A tela de comemoração quando alguém sobe de nível: ligar, tema, mensagem, recompensas, sons e quem já viu.']
     };
     function renderTecRankPage() {
@@ -8994,7 +9084,15 @@ function pfBadge() {
       me.classList.toggle('hidden', v !== 'ME'); pg.classList.toggle('hidden', v === 'ME');
       tecRenderSubs();
       if (v === 'ME') { renderTecRankCard(); renderTecSkillsArea(); return; }
-      if (!RK.loaded) { pg.innerHTML = '<div class="space-y-3"><div class="skeleton h-20"></div><div class="skeleton h-20"></div><div class="skeleton h-20"></div></div>'; return; }
+      if (!RK.loaded) {
+        if (RK.failed > 3 && !RK.loading) {   // esgotou as tentativas: avisa e deixa tentar de novo (nada de esqueleto eterno)
+          pg.innerHTML = '<div class="p-8 text-center bg-slate-900/50 border border-slate-800 rounded-3xl space-y-3"><i class="fa-solid fa-triangle-exclamation text-2xl text-amber-400"></i><p class="text-sm text-slate-300">Não foi possível carregar o ranking agora.</p><button type="button" onclick="RK.failed = 0; renderTecRankPage(); rankLoad(true)" class="px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold transition"><i class="fa-solid fa-rotate-right mr-1.5"></i>Tentar de novo</button></div>';
+          return;
+        }
+        pg.innerHTML = '<div class="space-y-3"><div class="skeleton h-20"></div><div class="skeleton h-20"></div><div class="skeleton h-20"></div></div>';
+        if (!RK.loading) rankLoad(true);   // auto-recuperação: se nada está carregando, começa agora
+        return;
+      }
       rkPaint(pg, rankTrackTabs(RK.track) + (v === 'LEVELS' ? rankLevelsHtml(RK.track) : rankBoardHtml(RK.track)));
     }
 
@@ -9063,6 +9161,14 @@ function pfBadge() {
     const rkaLv = () => RKA.track === 'adm' ? RKA.admLevels : RKA.levels;
     async function renderAdmRank(fresh) {
       const box = byId('adm-rank-body'); if (!box) return;
+      if (state.rankView === 'MISSIONS') {   // painel próprio (public/missions-admin.js): grava na hora, sem rascunho
+        const bt = byId('rk-bar-title'), bs = byId('rk-bar-sub');
+        if (bt) bt.innerHTML = '<i class="fa-solid fa-trophy text-amber-400"></i> ' + RK_PAGE.MISSIONS[0];
+        if (bs) bs.textContent = RK_PAGE.MISSIONS[1];
+        box.__rk = null; sbRenderSubs();
+        if (typeof misaRender === 'function') await misaRender(box, fresh); else box.innerHTML = '<div class="p-10 text-center text-slate-500 bg-slate-900/50 border border-slate-800 rounded-3xl">O painel de missões não carregou. Atualize a página (Ctrl+F5).</div>';
+        return;
+      }
       if (state.rankView === 'CELEBRATE') {   // painel próprio (public/levelup-admin.js): grava na hora, sem rascunho
         const bt = byId('rk-bar-title'), bs = byId('rk-bar-sub');
         if (bt) bt.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles text-amber-400"></i> ' + RK_PAGE.CELEBRATE[0];
@@ -9740,7 +9846,7 @@ function pfBadge() {
     }
 
     // ----- verificações do técnico no perfil (aba própria): linhas compactas, filtros, agrupamento e paginação -----
-    const PV_LIMIT = 20;
+    const PV_LIMIT = 10;   // 10 por página: a lista cabe na janela do perfil sem rolar muito
     let pv = { id: null, tab: 'done', q: '', from: '', to: '', result: '', page: 1, showDates: false, items: [], total: 0, counts: null, loading: false, err: '', seq: 0, openId: null, timer: null };
 
     function pvInit(id) { clearTimeout(pv.timer); pv = { id, tab: 'done', q: '', from: '', to: '', result: '', page: 1, showDates: false, items: [], total: 0, counts: null, loading: false, err: '', seq: pv.seq + 1, openId: null, timer: null }; }
@@ -10253,6 +10359,7 @@ function pfBadge() {
       'modal-pending': () => { pendingLeaveId = null; closeModal('modal-pending'); },
       'modal-confirm': () => cfDone(false),   // Esc = cancelar
       'modal-rka': () => rkaEditClose(),   // Esc = cancelar a edição do cartão
+      'modal-mis': () => misaClose(),   // Esc = cancelar a edição da missão
       'modal-lua': () => luaEditClose(),   // Esc = cancelar a edição da celebração
       'modal-reopen-dest': () => rdDone(false),   // Esc = cancelar
       'modal-confirm-action-delete': () => { deletingActionId = null; closeModal('modal-confirm-action-delete'); },
@@ -10277,6 +10384,7 @@ function pfBadge() {
   <script src="api-adapter.js?v=1.19.0"></script>   <!-- ?v= força o navegador a buscar a versão nova -->
   <script src="levelup.js?v=1.19.0"></script>
   <script src="levelup-admin.js?v=1.19.0"></script>
-  <script src="hextech-profile.js?v=1.20.1"></script>
+  <script src="hextech-profile.js?v=1.21.1"></script>
+  <script src="missions-admin.js?v=1.21.1"></script>
 </body>
 </html>

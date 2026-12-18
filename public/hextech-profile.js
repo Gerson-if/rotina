@@ -12,9 +12,18 @@
 (function () {
   'use strict';
 
-  const HX = { acct: null, prev: null, show: false, dpAsked: false };
+  const HX = { acct: null, prev: null, show: false, dpAsked: false, ach: 'all', seenSent: false, ov: 'resumo', achPage: 1, cust: 'photo', bgPage: 1 };
+  const ACH_PER = 6, BG_PER = 8;   // itens por página (Conquistas e planos de fundo): tudo cabe na janela sem rolar muito
+  // paginação: usa o paginador do sistema (vfPager), no visual da janela
+  const pager = (total, page, per, fn) => total > per ? `<div class="hx-legacy flex items-center justify-between flex-wrap gap-2 pt-1">${vfPager(total, page, per, fn)}</div>` : '';
+  const RAR = {   // raridade das conquistas: nome e cores (no estilo do cliente do LoL)
+    comum:    { n: 'Comum',    c: '#A09B8C', l: '#E7E1D0', m: '#8C7A55', d: '#3B3320' },
+    raro:     { n: 'Raro',     c: '#38bdf8', l: '#E0F2FE', m: '#38bdf8', d: '#0C4A6E' },
+    epico:    { n: 'Épico',    c: '#c084fc', l: '#F3E8FF', m: '#A855F7', d: '#3B0764' },
+    lendario: { n: 'Lendário', c: '#fbbf24', l: '#FEF3C7', m: '#F59E0B', d: '#78350F' },
+  };
   const $ = (id) => document.getElementById(id);
-  const TABS = [['overview', 'Visão Geral', 'fa-id-badge'], ['verifs', 'Verificações', 'fa-list-check'], ['custom', 'Personalização', 'fa-wand-magic-sparkles'], ['account', 'Conta & Segurança', 'fa-shield-halved']];
+  const TABS = [['overview', 'Visão Geral', 'fa-id-badge'], ['achieve', 'Conquistas', 'fa-trophy'], ['verifs', 'Verificações', 'fa-list-check'], ['custom', 'Personalização', 'fa-wand-magic-sparkles'], ['account', 'Conta & Segurança', 'fa-shield-halved']];
 
   // ------------------------------------------------------------------ pequenas peças
   const panel = (inner, extra) => `<section class="bg-hex-black/75 backdrop-blur-md border border-hex-bronze/70 rounded-sm p-4 sm:p-5 ${extra || ''}">${inner}</section>`;
@@ -40,11 +49,11 @@
     const board = RK.loaded ? (tr === 'adm' ? RK.adm.board : RK.board) : [];
     const pos = board.findIndex((x) => x.id === u.id) + 1;
     let view = P.view;
-    const allowed = ['overview'];
+    const allowed = ['overview', 'achieve'];
     if (!isA) allowed.push('verifs');
     if (own) allowed.push('custom', 'account');
     if (!allowed.includes(view)) view = 'overview';
-    return { P, d, u, isA, own, tr, rk, L, N, pos, view, allowed, pi: presenceInfo(u), ad: d.admin || null };
+    return { P, d, u, isA, own, tr, rk, L, N, pos, view, allowed, pi: presenceInfo(u), ad: d.admin || null, a: d.achievements || null };
   }
 
   // ------------------------------------------------------------------ cabeçalho com as abas
@@ -52,7 +61,8 @@
     const tab = ([k, label, ico]) => {
       if (!c.allowed.includes(k)) return '';
       const on = c.view === k;
-      const badge = k === 'verifs' ? '<span id="tp-tab-badge" class="inline-flex items-center gap-1"></span>' : '';
+      const badge = k === 'verifs' ? '<span id="tp-tab-badge" class="inline-flex items-center gap-1"></span>'
+        : (k === 'achieve' && c.own && c.a && c.a.unseen > 0 ? `<span class="min-w-[18px] h-[18px] px-1 rounded-full bg-amber-400 text-hex-black text-[10px] font-extrabold inline-flex items-center justify-center shadow-[0_0_8px_rgba(251,191,36,.7)]">${c.a.unseen}</span>` : '');
       return `<button type="button" role="tab" aria-selected="${on}" onclick="profileSet('view','${k}')" class="relative py-1.5 font-epic text-[11px] sm:text-xs font-bold tracking-[0.13em] uppercase transition-colors inline-flex items-center gap-1.5 ${on ? 'text-hex-goldBright' : 'text-hex-muted hover:text-hex-goldBright'}">
         <i class="fa-solid ${ico} text-[11px] ${on ? 'text-hex-gold' : ''}"></i><span>${label}</span>${badge}
         ${on ? '<span class="absolute left-0 right-0 -bottom-[14px] h-[2px] bg-gradient-to-r from-transparent via-hex-gold to-transparent shadow-[0_0_8px_#C8AA6E]"></span>' : ''}</button>`;
@@ -66,7 +76,6 @@
       </div>
       <nav class="flex flex-wrap items-center gap-4 sm:gap-6 order-3 lg:order-2 w-full lg:w-auto justify-center border-t lg:border-t-0 border-hex-bronze/30 pt-2.5 lg:pt-0" role="tablist">${TABS.map(tab).join('')}</nav>
       <div class="flex items-center gap-2 order-2 lg:order-3">
-        ${c.own ? `<button type="button" onclick="profileSet('view','custom')" title="Alterar plano de fundo e decoração" aria-label="Alterar plano de fundo e decoração" class="w-8 h-8 rounded-full border border-hex-bronze/80 hover:border-hex-gold bg-hex-deep/90 text-hex-gold hover:text-hex-goldBright flex items-center justify-center transition-all hover:shadow-[0_0_12px_rgba(200,170,110,0.4)]"><i class="fa-solid fa-image text-sm"></i></button>` : ''}
         <button type="button" onclick="closeModal('modal-tech-profile')" aria-label="Fechar" title="Fechar (Esc)" class="w-8 h-8 rounded-full border border-hex-bronze/80 hover:border-rose-400 bg-hex-deep/90 text-hex-muted hover:text-white flex items-center justify-center transition-colors"><i class="fa-solid fa-xmark text-sm"></i></button>
       </div></header>`;
   }
@@ -111,6 +120,7 @@
         ${photoBtns}
         <div class="mt-3.5 w-full">
           <h2 class="font-epic text-base font-bold text-hex-goldBright tracking-wide leading-snug break-words">${esc(u.name)}</h2>
+          ${c.a && c.a.title ? `<p class="ach-t ach-t-${esc(c.a.title.r)} text-xs font-semibold italic mt-0.5" title="Título de conquista">«${esc(c.a.title.t)}»</p>` : ''}
           ${L ? `<p class="font-epic text-xs font-semibold text-hex-cyan tracking-[0.12em] uppercase mt-0.5">${esc(L.name)}</p>` : ''}
           ${isA && RK.loaded ? `<p class="text-[10px] text-hex-muted mt-0.5 uppercase tracking-wider">${esc(RK.adm.category || 'Administrador')}</p>` : ''}
           <div id="tp-presence" class="inline-flex items-center gap-1.5 mt-2 px-2.5 py-0.5 rounded-full bg-black/30 border border-hex-bronze/50 text-[11px] font-medium ${pi.txt}">${pi.label}</div>
@@ -158,9 +168,10 @@
     const adminBlock = ad ? panel(`${h4('fa-user-shield', 'Visão do administrador', 'text-hex-cyan')}
         <div class="text-[11px] text-hex-muted mt-2 mb-2 flex flex-wrap gap-x-4 gap-y-1"><span>Último login: <b class="text-hex-goldBright">${ad.lastLoginAt ? esc(fmtDT(ad.lastLoginAt)) : 'nunca'}</b></span><span>Visto por último: <b class="text-hex-goldBright">${u.online ? 'agora' : (seenAbs || 'nunca')}</b></span></div>
         <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">${adCell('Em aberto', ad.open, 'text-hex-goldBright')}${adCell('Atendendo', ad.running, 'text-sky-300')}${adCell('Atrasadas', ad.late, ad.late ? 'text-rose-300' : 'text-hex-goldBright')}${adCell('Pend. contato', ad.pendingLeft, ad.pendingLeft ? 'text-orange-300' : 'text-hex-goldBright')}${adCell('Deixou pend. (30d)', ad.pend30Left, 'text-orange-300')}${adCell('Retomou (30d)', ad.pend30Took, 'text-teal-300')}</div>`, '') : '';
-    return `<section class="space-y-5">
-      <div class="flex flex-wrap items-center justify-between gap-3">${title('Painel de Performance', 'Indicadores')}
-        <div class="inline-flex p-0.5 rounded-sm bg-hex-black/90 border border-hex-bronze/70">${period('d30', 'Últimos 30 dias')}${period('all', 'Todo o período')}</div></div>
+    const sub = HX.ov === 'atividade' ? 'atividade' : (HX.ov === 'ferias' && own ? 'ferias' : 'resumo');
+    const subs = [['resumo', 'Resumo', 'fa-gauge-high'], ['atividade', 'Atividade', 'fa-chart-column']].concat(own ? [['ferias', 'Férias', 'fa-umbrella-beach']] : []);
+    const subNav = subs.map(([k, l, ico]) => `<button type="button" onclick="hxOv('${k}')" aria-pressed="${sub === k}" class="px-3 py-1.5 rounded-sm text-xs font-semibold transition-all border inline-flex items-center gap-1.5 ${sub === k ? 'bg-hex-gold/15 text-hex-goldBright border-hex-gold/70' : 'text-hex-muted hover:text-hex-goldBright border-hex-bronze/50'}"><i class="fa-solid ${ico} text-[11px] ${sub === k ? 'text-hex-gold' : ''}"></i>${l}</button>`).join('');
+    const resumoHtml = `
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center py-1">
         ${rankCrest}
         <div class="flex flex-col items-center text-center bg-hex-black/75 backdrop-blur-md border border-hex-gold/70 rounded-sm p-5 shadow-[0_0_24px_rgba(200,170,110,0.16)] sm:-my-2">
@@ -182,12 +193,81 @@
         ${stat('fa-wrench', 'text-amber-400', 'O.S. Criadas', st.os, st.total ? `${Math.round(st.os * 100 / st.total)}% das concluídas` : '—')}
       </div>
       ${adminBlock}
+`;
+    const feriasHtml = `
       ${own ? `<div class="hx-legacy bg-hex-black/70 backdrop-blur-md border border-hex-bronze/60 rounded-sm px-4">${vacMineHtml()}</div>` : ''}
+`;
+    const atividadeHtml = `
       ${panel(`<div class="flex items-center justify-between mb-3">${h4('fa-chart-column', 'Concluídas nos últimos 14 dias')}<span class="text-xs font-semibold text-hex-cyan">${d.daily.reduce((s, x) => s + x.n, 0)} concluídas</span></div>
         <div class="h-28 flex items-end justify-between gap-1.5 sm:gap-2 pt-3 px-1 border-t border-hex-bronze/30">
           ${d.daily.map((x, i) => `<div class="flex-1 flex flex-col items-center justify-end h-full gap-1" title="${esc(vfDate(x.date))}: ${x.n}"><span class="text-[9px] text-hex-muted">${x.n || ''}</span><div class="hx-bar w-full rounded-t-sm ${x.n ? 'bg-gradient-to-t from-hex-cyanDark to-hex-cyan' : 'bg-hex-bronzeDark/60'}" style="height:${x.n ? Math.max(8, x.n / max * 80) : 4}%;animation-delay:${i * 30}ms"></div></div>`).join('')}</div>
         <div class="flex items-center justify-between text-[10px] text-hex-muted mt-2 px-1"><span>${esc(vfDate(d.daily[0].date).slice(0, 5))}</span><span>hoje</span></div>
         <p class="text-[10px] text-hex-muted/80 mt-3 pt-2.5 border-t border-hex-bronze/30 leading-relaxed">Taxa de sucesso = verificações marcadas como <strong class="text-hex-goldBright">Resolvido</strong> ÷ concluídas. TMA = tempo entre iniciar e concluir; atendimentos acima de ${d.tmaMaxHours} h (esquecidos abertos) não entram na média.</p>`, 'bg-hex-black/75')}
+`;
+    const periodToggle = `<div class="inline-flex p-0.5 rounded-sm bg-hex-black/90 border border-hex-bronze/70">${period('d30', 'Últimos 30 dias')}${period('all', 'Todo o período')}</div>`;
+    return `<section class="space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">${title(sub === 'resumo' ? 'Painel de Performance' : sub === 'atividade' ? 'Últimos 14 dias' : 'Afastamentos', sub === 'resumo' ? 'Indicadores' : sub === 'atividade' ? 'Atividade' : 'Férias')}${sub === 'resumo' ? periodToggle : ''}</div>
+      <nav class="flex flex-wrap gap-2" aria-label="Páginas da visão geral">${subNav}</nav>
+      ${sub === 'resumo' ? resumoHtml : sub === 'atividade' ? atividadeHtml : feriasHtml}
+    </section>`;
+  }
+
+  // ------------------------------------------------------------------ aba: Conquistas (missões cumpridas e seus títulos)
+  const fmtDay = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
+  function achVal(c, x, v) {   // valor formatado com a unidade da métrica
+    const n = (t) => fmtNum(Math.round(t * 10) / 10);
+    if (v == null) return '—';
+    return x.metric === 'success_rate' ? n(v) + '%' : x.metric === 'tma_minutes' ? n(v) + ' min' : n(v);
+  }
+  function achCard(c, x) {
+    const r = RAR[x.rarity] || RAR.comum, mt = c.a.metrics && c.a.metrics[x.metric], eq = c.a.title && c.a.title.id === x.id;
+    const crest = `<div class="hx-crest-outer w-16 h-16 shrink-0" style="background:linear-gradient(145deg,${r.l} 0%,${r.m} 45%,${r.d} 100%)"><div class="hx-crest-inner w-full h-full flex items-center justify-center text-2xl ${x.unlocked ? '' : 'grayscale opacity-40'}">${esc(x.icon)}</div></div>`;
+    let tail;
+    if (x.unlocked) {
+      tail = `<p class="text-[11px] mt-1.5" style="color:${r.c}"><i class="fa-solid fa-trophy mr-1"></i>Conquistada em ${esc(fmtDay(x.unlockedAt))}</p>
+        <div class="flex flex-wrap items-center gap-2 mt-2"><span class="text-[11px] text-hex-muted">Título: <b class="ach-t ach-t-${esc(x.rarity)} italic">«${esc(x.title)}»</b></span>
+          ${c.own ? (eq ? '<span class="px-2 py-0.5 rounded-sm bg-emerald-500/15 border border-emerald-400/50 text-[10px] font-bold text-emerald-300"><i class="fa-solid fa-check mr-1"></i>Em uso</span>' : `<button type="button" onclick="hxUseTitle(${x.id})" class="hx-btn hx-btn-gold px-2.5 py-1 rounded-sm font-epic text-[10px] font-bold tracking-widest uppercase text-hex-goldBright">Usar título</button>`) : ''}</div>`;
+    } else {
+      const cmp = mt && mt.cmp === '<=', need = x.min > 0 && x.sample < x.min;
+      tail = `<div class="mt-2"><div class="h-2 rounded-full bg-hex-deep border border-hex-bronze/50 overflow-hidden"><div class="h-full" style="width:${Math.max(2, x.pct)}%;background:linear-gradient(90deg,${r.d},${r.c});transition:width .8s ease"></div></div>
+        <div class="flex items-center justify-between gap-2 mt-1 text-[11px] text-hex-muted"><span>${achVal(c, x, x.value)} <span class="text-hex-muted/70">/ ${cmp ? '≤ ' : ''}${achVal(c, x, x.target)}</span></span><span>${x.pct}%</span></div>
+        ${need ? `<p class="text-[10px] text-amber-300/90 mt-0.5">Precisa de ${fmtNum(x.min)} ${x.metric === 'tma_minutes' ? 'atendimentos medidos' : 'concluídas'} para valer (você tem ${fmtNum(x.sample)}).</p>` : ''}</div>
+        <p class="text-[10px] text-hex-muted/80 mt-1">Título que libera: <b class="ach-t ach-t-${esc(x.rarity)} italic">«${esc(x.title)}»</b></p>`;
+    }
+    return `<div class="hx-ach ${x.isNew ? 'hx-ach-new' : ''} relative rounded-sm border p-3.5 flex gap-3.5 ${x.unlocked ? 'bg-hex-black/80' : 'bg-hex-black/55'}" style="border-color:${x.unlocked ? r.c : 'rgba(120,90,40,.55)'}">
+      ${crest}<div class="min-w-0 flex-1">
+        <div class="flex items-center gap-2 flex-wrap"><h4 class="font-epic text-sm font-bold ${x.unlocked ? 'text-hex-goldBright' : 'text-hex-muted'} tracking-wide">${esc(x.name)}</h4>
+          <span class="px-1.5 py-0.5 rounded-sm border text-[9px] font-epic font-bold tracking-widest uppercase" style="color:${r.c};border-color:${r.c}80">${r.n}</span>
+          ${x.isNew ? '<span class="px-1.5 py-0.5 rounded-sm bg-amber-400 text-hex-black text-[9px] font-extrabold tracking-widest uppercase">Nova</span>' : ''}</div>
+        <p class="text-xs text-hex-muted mt-0.5 leading-snug">${esc(x.descr)}</p>${tail}</div></div>`;
+  }
+  function achievementsHtml(c) {
+    const a = c.a;
+    if (!a) return '<div class="h-60 skeleton"></div>';
+    const list = a.list.slice();
+    const f = c.own ? HX.ach : 'done';
+    let shown = list.filter((x) => f === 'all' ? true : f === 'done' ? x.unlocked : !x.unlocked);
+    shown.sort((p, q) => (q.isNew - p.isNew) || (q.unlocked - p.unlocked) || (p.unlocked ? String(q.unlockedAt).localeCompare(String(p.unlockedAt)) : q.pct - p.pct));
+    const pct = a.total ? Math.round(a.unlocked * 100 / a.total) : 0;
+    const byR = Object.keys(RAR).map((k) => [k, list.filter((x) => x.unlocked && x.rarity === k).length]).filter(([, n]) => n);
+    const chip = (k, label, n) => `<button type="button" onclick="hxAchFilter('${k}')" class="px-3 py-1.5 rounded-sm text-xs font-semibold transition-all border ${HX.ach === k ? 'bg-hex-cyan/25 text-hex-goldBright border-hex-cyan/70' : 'text-hex-muted hover:text-hex-goldBright border-transparent'}">${label} <span class="opacity-70">${n}</span></button>`;
+    const nDone = list.filter((x) => x.unlocked).length;
+    const eqm = a.title;
+    const pages = Math.max(1, Math.ceil(shown.length / ACH_PER)); if (HX.achPage > pages) HX.achPage = pages; if (HX.achPage < 1) HX.achPage = 1;
+    const pageItems = shown.slice((HX.achPage - 1) * ACH_PER, HX.achPage * ACH_PER);
+    return `<section class="space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">${title('Missões cumpridas', 'Conquistas')}
+        ${c.own ? `<div class="inline-flex p-0.5 rounded-sm bg-hex-black/90 border border-hex-bronze/70">${chip('all', 'Todas', list.length)}${chip('done', 'Conquistadas', nDone)}${chip('doing', 'Em andamento', list.length - nDone)}</div>` : ''}</div>
+      ${panel(`<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3"><div class="min-w-[220px] flex-1">
+          <div class="flex items-baseline justify-between gap-2"><span class="font-epic text-2xl font-extrabold text-hex-goldBright">${a.unlocked}<span class="text-hex-muted text-base"> / ${a.total}</span></span><span class="text-xs text-hex-cyan font-semibold">${pct}% conquistado</span></div>
+          <div class="h-2.5 mt-2 rounded-full bg-hex-deep border border-hex-bronze/50 overflow-hidden"><div class="h-full bg-gradient-to-r from-hex-cyanDark via-hex-cyan to-sky-200" style="width:${Math.max(a.unlocked ? 3 : 0, pct)}%;transition:width .8s ease"></div></div>
+          ${byR.length ? `<div class="flex flex-wrap gap-1.5 mt-2.5">${byR.map(([k, n]) => `<span class="px-1.5 py-0.5 rounded-sm border text-[10px] font-bold" style="color:${RAR[k].c};border-color:${RAR[k].c}70">${RAR[k].n}: ${n}</span>`).join('')}</div>` : ''}</div>
+        <div class="text-right"><div class="font-epic text-[10px] tracking-[0.16em] uppercase text-hex-gold">Título em uso</div>
+          ${eqm ? `<div class="ach-t ach-t-${esc(eqm.r)} text-sm font-semibold italic mt-0.5">«${esc(eqm.t)}»</div>${c.own ? '<button type="button" onclick="hxUseTitle(null)" class="mt-1 text-[11px] font-semibold text-hex-cyan hover:text-hex-goldBright underline underline-offset-4 decoration-hex-cyan/50">Remover título</button>' : ''}`
+            : `<div class="text-xs text-hex-muted mt-0.5">${c.own ? 'Nenhum. Escolha um título nas conquistas abaixo.' : 'Nenhum.'}</div>`}</div></div>`)}
+      ${shown.length ? `<div class="grid grid-cols-1 xl:grid-cols-2 gap-3.5">${pageItems.map((x) => achCard(c, x)).join('')}</div>${pager(shown.length, HX.achPage, ACH_PER, 'hxAchPage')}`
+        : `<div class="text-center py-10 text-sm text-hex-muted bg-hex-black/60 border border-dashed border-hex-bronze/60 rounded-sm">${c.own ? (f === 'done' ? 'Nenhuma conquista ainda. Cumpra missões para ganhar títulos!' : 'Nada por aqui.') : (c.isA ? 'Este administrador' : 'Esta pessoa') + ' ainda não tem conquistas.'}</div>`}
+      <p class="text-[10px] text-hex-muted/80 leading-relaxed">As conquistas são permanentes. O progresso é medido nos dados reais do sistema (concluídas, taxa de sucesso, TMA, nível...) e atualiza sozinho. O título em uso aparece sob o seu nome no perfil e na Equipe.</p>
     </section>`;
   }
 
@@ -219,19 +299,28 @@
         <span class="text-[10px] leading-tight ${d.unlocked ? 'text-hex-goldBright' : 'text-hex-muted'} truncate w-full">${d.unlocked ? esc(d.name) : 'Nv ' + d.lvl}</span></button>`;
     };
     const gotD = DP.items.filter((d) => d.unlocked).length, gotB = DP.bgs.filter((d) => d.unlocked).length;
-    return panel(`<div class="border-b border-hex-bronze/40 pb-3 mb-4"><h3 class="font-epic text-sm font-bold tracking-[0.15em] uppercase text-hex-goldBright">Aparência do Perfil</h3>
-        <p class="text-xs text-hex-muted mt-0.5">Decorações e planos de fundo são recompensas de nível: toque para equipar. As bloqueadas mostram uma prévia (não salva) ao tocar.</p></div>
-      <div class="space-y-6">
+    const sec = ['photo', 'deco', 'bg'].includes(HX.cust) ? HX.cust : 'photo';
+    const nav = [['photo', 'Foto', 'fa-camera'], ['deco', 'Decoração', 'fa-id-badge'], ['bg', 'Plano de fundo', 'fa-image']].map(([k, l, ico]) => `<button type="button" onclick="hxCust('${k}')" aria-pressed="${sec === k}" class="px-3 py-1.5 rounded-sm text-xs font-semibold transition-all border inline-flex items-center gap-1.5 ${sec === k ? 'bg-hex-gold/15 text-hex-goldBright border-hex-gold/70' : 'text-hex-muted hover:text-hex-goldBright border-hex-bronze/50'}"><i class="fa-solid ${ico} text-[11px] ${sec === k ? 'text-hex-gold' : ''}"></i>${l}</button>`).join('');
+    const photoHtml = `
         <div class="space-y-2"><h4 class="font-epic text-xs font-bold tracking-[0.14em] uppercase text-hex-gold">Foto de Perfil</h4>
           <div class="flex flex-wrap items-center gap-3">
             <button type="button" onclick="pickPhoto()" class="hx-btn hx-btn-acc px-4 py-2 rounded-sm font-epic text-[11px] font-bold tracking-widest uppercase text-hex-goldBright inline-flex items-center gap-2"><i class="fa-solid fa-camera text-hex-cyan"></i>${u.avatarV > 0 ? 'Trocar foto' : 'Escolher foto'}</button>
             ${u.avatarV > 0 ? '<button type="button" onclick="profPhotoRemove()" class="hx-btn hx-btn-primary px-4 py-2 rounded-sm font-epic text-[11px] font-bold tracking-widest uppercase text-hex-muted hover:text-hex-goldBright inline-flex items-center gap-2"><i class="fa-solid fa-trash"></i>Remover</button>' : ''}</div>
           <p class="text-[11px] text-hex-muted">A foto é salva na hora e ajustada automaticamente (quadrada).</p></div>
+`;
+    const decoHtml = `
         <div class="space-y-2.5"><div class="flex items-center justify-between"><h4 class="font-epic text-xs font-bold tracking-[0.14em] uppercase text-hex-gold">Decoração do Perfil</h4><span class="text-[11px] text-hex-cyan font-medium">${DP.loaded ? `${gotD} de ${DP.items.length} desbloqueada${DP.items.length === 1 ? '' : 's'}` : ''}</span></div>
           ${!DP.loaded ? '<div class="skeleton h-20"></div>' : DP.items.length ? `<div class="grid grid-cols-3 sm:grid-cols-5 gap-2.5">${none('deco', decoCur)}${DP.items.map(decoTile).join('')}</div><p class="text-[11px] text-hex-muted">Aparece ao redor da sua foto para toda a equipe. As bloqueadas abrem ao chegar ao nível indicado.</p>` : '<p class="text-[11px] text-hex-muted">Ainda não há decorações. O administrador pode oferecê-las como recompensa ao subir de nível.</p>'}</div>
-        <div class="space-y-2.5"><div class="flex items-center justify-between"><h4 class="font-epic text-xs font-bold tracking-[0.14em] uppercase text-hex-gold">Plano de Fundo do Perfil</h4><span class="text-[11px] text-hex-cyan font-medium">${DP.loaded ? `${gotB} de ${DP.bgs.length} desbloqueado${DP.bgs.length === 1 ? '' : 's'}` : ''}</span></div>
-          ${!DP.loaded ? '<div class="skeleton h-24"></div>' : DP.bgs.length ? `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">${none('bg', bgCur)}${DP.bgs.map(bgTile).join('')}</div><p class="text-[11px] text-hex-muted">Aparece como fundo do seu perfil (esta janela) e nos seus cartões da Equipe. Os animados (GIF) só se movem aqui e ao passar o mouse na Equipe.</p>` : '<p class="text-[11px] text-hex-muted">Ainda não há planos de fundo. O administrador pode oferecê-los como recompensa ao subir de nível.</p>'}</div>
-      </div>`);
+`;
+    // planos de fundo: paginados (o "Nenhum" é o primeiro item da primeira página)
+    const bgItems = [null].concat(DP.bgs), bgPages = Math.max(1, Math.ceil(bgItems.length / BG_PER));
+    if (HX.bgPage > bgPages) HX.bgPage = bgPages;
+    const bgHtml = `<div class="space-y-2.5"><div class="flex items-center justify-between"><h4 class="font-epic text-xs font-bold tracking-[0.14em] uppercase text-hex-gold">Plano de Fundo do Perfil</h4><span class="text-[11px] text-hex-cyan font-medium">${DP.loaded ? `${gotB} de ${DP.bgs.length} desbloqueado${DP.bgs.length === 1 ? '' : 's'}` : ''}</span></div>
+      ${!DP.loaded ? '<div class="skeleton h-24"></div>' : DP.bgs.length ? `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">${bgItems.slice((HX.bgPage - 1) * BG_PER, HX.bgPage * BG_PER).map((d) => d === null ? none('bg', bgCur) : bgTile(d)).join('')}</div>${pager(bgItems.length, HX.bgPage, BG_PER, 'hxBgPage')}<p class="text-[11px] text-hex-muted">Aparece como fundo do seu perfil (esta janela) e nos seus cartões da Equipe. Os animados (GIF) só se movem aqui e ao passar o mouse na Equipe.</p>` : '<p class="text-[11px] text-hex-muted">Ainda não há planos de fundo. O administrador pode oferecê-los como recompensa ao subir de nível.</p>'}</div>`;
+    return panel(`<div class="border-b border-hex-bronze/40 pb-3 mb-4"><h3 class="font-epic text-sm font-bold tracking-[0.15em] uppercase text-hex-goldBright">Aparência do Perfil</h3>
+        <p class="text-xs text-hex-muted mt-0.5">Decorações e planos de fundo são recompensas de nível: toque para equipar. As bloqueadas mostram uma prévia (não salva) ao tocar.</p></div>
+      <nav class="flex flex-wrap gap-2 mb-4" aria-label="Seções da personalização">${nav}</nav>
+      ${sec === 'photo' ? photoHtml : sec === 'deco' ? decoHtml : bgHtml}`);
   }
 
   // ------------------------------------------------------------------ aba: Conta & Segurança
@@ -283,7 +372,7 @@
       <div aria-hidden="true" class="absolute inset-0 z-0 bg-gradient-to-t from-[#010A13] via-transparent to-[#010A13]/82 pointer-events-none"></div>
       <div id="hx-head" class="relative z-20 shrink-0"></div>
       <div id="hx-scroll" class="hx-scroll relative z-10 flex-1 min-h-0 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 content-start">
-        <aside id="hx-aside" class="lg:col-span-4 px-4 sm:px-6 pb-6 pt-0 flex justify-center lg:justify-start items-start"></aside>
+        <aside id="hx-aside" class="hx-scroll lg:col-span-4 px-4 sm:px-6 pb-6 pt-0 flex justify-center lg:justify-start items-start lg:sticky lg:top-0 lg:self-start lg:max-h-[calc(min(94vh,880px)-76px)] lg:overflow-y-auto"></aside>
         <main id="hx-main" class="lg:col-span-8 p-4 sm:p-6"></main>
       </div></div>`;
     return $('hx-win');
@@ -321,12 +410,16 @@
 
     // conteúdo da aba: trocar de aba = página nova (rola ao topo, entra com um leve fade); atualizar a mesma aba mantém a rolagem
     const changed = HX.view !== c.view || HX.uid !== c.u.id, main = $('hx-main'), sc = $('hx-scroll');
-    const body = c.view === 'verifs' ? verifsHtml() : c.view === 'custom' ? customHtml(c) : c.view === 'account' ? accountHtml(c) : overviewHtml(c);
+    const body = c.view === 'achieve' ? achievementsHtml(c) : c.view === 'verifs' ? verifsHtml() : c.view === 'custom' ? customHtml(c) : c.view === 'account' ? accountHtml(c) : overviewHtml(c);
     const replaced = put('hx-main', body);
     if (changed) {
       if (sc) sc.scrollTop = 0;
       main.classList.remove('hx-pane'); void main.offsetWidth; main.classList.add('hx-pane');
       HX.view = c.view; HX.uid = c.u.id;
+    }
+    if (c.view === 'achieve' && c.own && c.a && c.a.unseen > 0 && !HX.seenSent) {   // viu as conquistas novas: some o ponto do cabeçalho (os selos "Nova" ficam enquanto a aba está aberta)
+      HX.seenSent = true;
+      setTimeout(() => { rotinaApi('POST', '/api/missions/seen', {}); if (typeof ACH !== 'undefined') { ACH.unseen = 0; achDot(); } if (profileState.data && profileState.data.achievements) { profileState.data.achievements.unseen = 0; put('hx-head', headerHtml(ctxOf())); } }, 1500);
     }
     if (replaced || changed) {
       if (c.view === 'verifs') pvRender();   // a lista (com filtros e páginas) é a do sistema
@@ -336,7 +429,7 @@
   const hxRefresh = () => { if (typeof profileState !== 'undefined' && profileState.data && $('hx-win')) window.hxRenderProfile(false); };
 
   // ------------------------------------------------------------------ ações
-  window.hxReset = function () { HX.acct = null; HX.prev = null; HX.dpAsked = false; HX.view = null; HX.uid = null; const b = $('tp-body'); if (b) b.innerHTML = ''; };   // nova abertura: janela nova (com a animação de entrada)
+  window.hxReset = function () { HX.acct = null; HX.prev = null; HX.dpAsked = false; HX.seenSent = false; HX.ach = 'all'; HX.ov = 'resumo'; HX.achPage = 1; HX.cust = 'photo'; HX.bgPage = 1; HX.view = null; HX.uid = null; const b = $('tp-body'); if (b) b.innerHTML = ''; };   // nova abertura: janela nova (com a animação de entrada)
   window.hxEquip = async function (kind, key) {
     HX.prev = null;
     if (kind === 'deco') await decoEquip(key); else await bgEquip(key);
@@ -348,6 +441,21 @@
     hxRefresh();
   };
   window.hxPreviewOff = function () { HX.prev = null; hxRefresh(); };
+  window.hxAchFilter = function (f) { HX.ach = f; HX.achPage = 1; hxRefresh(); };
+  window.hxAchPage = function (n) { HX.achPage = Math.max(1, n); hxRefresh(); const sc = $('hx-scroll'); if (sc) sc.scrollTop = 0; };
+  window.hxOv = function (k) { HX.ov = k; hxRefresh(); };
+  window.hxCust = function (k) { HX.cust = k; HX.bgPage = 1; hxRefresh(); };
+  window.hxBgPage = function (n) { HX.bgPage = Math.max(1, n); hxRefresh(); };
+  // usar (ou tirar) o título de uma conquista: vale no perfil e nos cartões da Equipe
+  window.hxUseTitle = async function (id) {
+    const r = await rotinaApi('POST', '/api/missions/title', { id });
+    if (!r.ok) { showToast((r.data && r.data.error) || 'Não foi possível trocar o título.', 'error'); return; }
+    const a = profileState.data && profileState.data.achievements;
+    if (a) { const m = a.list.find((x) => x.id === r.data.id); a.title = m ? { id: m.id, t: m.title, r: m.rarity } : null; }
+    const me = state.currentUser; if (me) { if (a && a.title) TITLE_BY[me.id] = { t: a.title.t, r: a.title.r }; else delete TITLE_BY[me.id]; }
+    showToast(id == null ? 'Título removido.' : 'Título equipado.', 'success');
+    hxRefresh(); rankLoad(true);
+  };
 
   window.hxAcctSet = function (k, v) {
     if (!HX.acct) return;

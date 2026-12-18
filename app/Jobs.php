@@ -150,6 +150,7 @@ final class Jobs
                     AND verification_id NOT IN (SELECT id FROM verifications)', [(int) Config::get('audit_retention_days')])->rowCount();
         $f = Branding::cleanStale();   // pedaços de envios de plano de fundo abandonados
         $f += LevelUp::cleanStale();     // pedaços de envios de som da celebração abandonados
+        try { Missions::evaluateAll(); } catch (\Throwable $e) { /* conquistas não podem derrubar a manutenção */ }   // quem não abriu o sistema também ganha as conquistas
         return "auditoria removida=$a conjuntos órfãos=$b desbloqueios=$c limites antigos=$d histórico órfão=$e envios abandonados=$f";
     }
 }

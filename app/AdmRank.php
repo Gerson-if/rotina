@@ -148,12 +148,13 @@ final class AdmRank
     {
         $users = Db::all("SELECT id, name, shift, avatar_v, deco, pbg FROM users WHERE role = 'ADM' AND status = 'APROVADO'");
         $xp = self::xpByAdm(null, $rules);
-        $decoMap = LevelUp::decoMap('adm'); $bgMap = LevelUp::bgMap('adm');
-        $rows = array_map(static function ($u) use ($xp, $levels, $decoMap, $bgMap) {
+        $decoMap = LevelUp::decoMap('adm'); $bgMap = LevelUp::bgMap('adm'); $titles = Missions::titleMap();
+        $rows = array_map(static function ($u) use ($xp, $levels, $decoMap, $bgMap, $titles) {
             $x = $xp[$u['id']] ?? ['xp' => 0, 'xp30' => 0, 'acts' => 0, 'counts' => []];
             $lvl = Rank::levelFor($x['xp'], $levels)['lvl'];
             return ['id' => $u['id'], 'name' => $u['name'], 'avatarV' => (int) $u['avatar_v'], 'xp' => $x['xp'], 'xp30' => $x['xp30'],
-                    'acts' => $x['acts'], 'lvl' => $lvl, 'deco' => LevelUp::effectiveDeco($u['deco'], (int) $lvl, $decoMap), 'bg' => LevelUp::effectiveDeco($u['pbg'], (int) $lvl, $bgMap)];
+                    'acts' => $x['acts'], 'lvl' => $lvl, 'deco' => LevelUp::effectiveDeco($u['deco'], (int) $lvl, $decoMap), 'bg' => LevelUp::effectiveDeco($u['pbg'], (int) $lvl, $bgMap),
+                    'title' => $titles[$u['id']]['t'] ?? null, 'titleR' => $titles[$u['id']]['r'] ?? null];
         }, $users);
         usort($rows, static fn($a, $b) => $b['xp'] <=> $a['xp'] ?: strcasecmp($a['name'], $b['name']));
         return $rows;
